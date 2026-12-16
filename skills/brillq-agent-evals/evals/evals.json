@@ -1,0 +1,39 @@
+{
+  "skill_name": "brillq-agent-evals",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "We switched our support agent from one model to a cheaper one. On our 40 test tickets the old setup solved 31 and the new one 29, each run once. My manager says the cheaper model is basically as good. Is that a sound conclusion and what should we do?",
+      "expected_output": "Explains that a single run per task and a 2-task difference on 40 tasks cannot separate the versions, proposes repeated runs (k of 3 to 5) with pass@1 and pass^k, intervals, per-task comparison of improved and broken tasks, and cost per task alongside.",
+      "assertions": [
+        "States that one run per task on 40 tasks cannot distinguish a 2-task difference from noise",
+        "Proposes running each task several times and reporting pass^k or an equivalent reliability measure",
+        "Proposes confidence intervals or a paired per-task comparison",
+        "Proposes reporting cost per task next to success"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Help me set up evals for our agent that books meeting rooms through an internal API. We don't have any test cases yet.",
+      "expected_output": "A plan to collect 20 to 50 real requests including edge cases and refusals, state checks in code on the booking system mock, forbidden effects, a resettable environment with a fixed clock, repeated runs, transcript reading, and a CI gate; includes a few example task definitions.",
+      "assertions": [
+        "Proposes collecting tasks from real requests, including edge cases and requests that must be refused or clarified",
+        "Proposes checking the final state of the booking system in code rather than the agent's wording",
+        "Proposes a resettable environment with mocked services and a fixed clock",
+        "Includes example task definitions with expected outcomes",
+        "Proposes a gate in CI for prompt, model or tool changes"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "I wrote an Agent Skill for writing release notes. How do I find out whether it actually helps?",
+      "expected_output": "Uses the Agent Skills eval format: evals/evals.json with realistic prompts and assertions, runs with and without the skill in fresh sessions, grading.json and timing.json per run, aggregation with brillq-playbook benchmark, and interpretation of assertions that pass only with the skill or always pass.",
+      "assertions": [
+        "Proposes evals/evals.json with prompts, expected outputs and assertions",
+        "Proposes running each case with and without the skill in fresh sessions",
+        "Mentions brillq-playbook benchmark or an equivalent aggregation of grading.json and timing.json",
+        "Explains that assertions that always pass in both configurations do not measure the skill"
+      ]
+    }
+  ]
+}

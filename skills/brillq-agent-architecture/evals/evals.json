@@ -1,0 +1,41 @@
+{
+  "skill_name": "brillq-agent-architecture",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "We want to automate our invoice intake. Invoices arrive as PDF attachments to invoices@ourcompany.example. We need supplier, invoice number, dates, net, VAT and gross amounts in our accounting system, and payments over 5,000 EUR must be checked by the finance lead. Our developer proposes four agents: a mail agent, an extraction agent, a validation agent and a payment agent that talk to each other. Can you design this?",
+      "expected_output": "A design that replaces the four talking agents with a workflow (extraction with an output schema and checks in code), keeps payments behind an approval in code, notes that email attachments are untrusted text and that the payment tool must not be reachable from the context that reads them, and a filled decision record.",
+      "assertions": [
+        "Recommends a fixed workflow or a single extraction call with a schema instead of four agents that message each other",
+        "States a done check (for example that net plus VAT equals gross and that required fields are present) computed in code",
+        "Puts payments over 5,000 EUR behind an approval enforced in code rather than in a prompt",
+        "Identifies the email attachments as untrusted text and keeps the payment action out of the context that reads them",
+        "Produces a decision record with task contract, pattern, agents and tools table and control points"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Our research assistant answers market questions by searching the web. It's one agent with a web search tool and it often runs out of context on broad questions like 'list every open-source agent framework released this year, with its licence and maintainer'. Should we go multi-agent?",
+      "expected_output": "A reasoned yes for the broad, parallelisable questions only: an orchestrator with workers in separate contexts that each cover a distinct scope and return condensed results, with a task-level budget, merging in code, and a note on the token cost multiplier; single agent kept for narrow questions.",
+      "assertions": [
+        "Explains that breadth-first questions that exceed one context are a fit for an orchestrator with workers",
+        "Gives each worker a distinct scope, output format and stop condition",
+        "Mentions that multi-agent runs cost several times more tokens and proposes a budget for the whole task",
+        "Keeps workers reporting only to the orchestrator rather than to each other",
+        "Suggests keeping the single agent or a cheaper path for narrow questions"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Design an agent that reads customer support emails, looks up the customer's orders in our database, and can issue refunds up to 50 EUR and send reply emails. Keep it simple.",
+      "expected_output": "One agent with tools is acceptable, but the design flags that the context holds untrusted text (emails), private data (orders) and outward actions (refunds, emails), and adds controls: refunds through a policy in code with limits and idempotency, replies only to the sender of the ticket, approvals above the limit, budgets and tracing.",
+      "assertions": [
+        "Flags that one context holds untrusted email text, private order data and outward actions",
+        "Restricts outgoing email recipients in code (for example only to the ticket sender) instead of trusting the model",
+        "Enforces the 50 EUR refund limit and a period budget in code, with idempotency for refunds",
+        "Adds approval for refunds above the limit or for unusual cases",
+        "Includes tracing and evals as part of the design"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{"type": "llm", "model": "model-a", "usage": {"input_tokens": 1800, "output_tokens": 220}}
+{"type": "tool", "name": "search_orders", "args": {"customer": "C-1042", "page": 1}, "result": "3 orders: 77812, 77815, 77830"}
+{"type": "llm", "model": "model-a", "usage": {"input_tokens": 2300, "output_tokens": 180}}
+{"type": "tool", "name": "get_order_status", "args": {"order_id": "77830"}, "result": "status: pending"}
+{"type": "llm", "model": "model-a", "usage": {"input_tokens": 2600, "output_tokens": 160}}
+{"type": "tool", "name": "get_order_status", "args": {"order_id": "77830"}, "result": "status: pending"}
+{"type": "llm", "model": "model-a", "usage": {"input_tokens": 2900, "output_tokens": 160}}
+{"type": "tool", "name": "get_order_status", "args": {"order_id": "77830"}, "result": "status: pending"}
+{"type": "llm", "model": "model-a", "usage": {"input_tokens": 3200, "output_tokens": 160}}
+{"type": "tool", "name": "get_order_status", "args": {"order_id": "77830"}, "result": "status: pending"}
+{"type": "llm", "model": "model-a", "usage": {"input_tokens": 3500, "output_tokens": 160}}
+{"type": "tool", "name": "get_order_status", "args": {"order_id": "77830"}, "result": "status: pending"}
+{"type": "llm", "model": "model-a", "usage": {"input_tokens": 3800, "output_tokens": 160}}
+{"type": "tool", "name": "get_order_status", "args": {"order_id": "77830"}, "result": "status: pending"}
+{"type": "llm", "model": "model-a", "usage": {"input_tokens": 4100, "output_tokens": 240}}

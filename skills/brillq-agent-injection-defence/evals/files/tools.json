@@ -1,0 +1,8 @@
+{
+  "tools": [
+    {"name": "read_inbox", "description": "Return the newest emails in the user's inbox with sender, subject and body.", "inputSchema": {"type": "object", "properties": {"limit": {"type": "integer"}}}},
+    {"name": "search_drive", "description": "Search the company drive and return matching documents with their text.", "inputSchema": {"type": "object", "properties": {"query": {"type": "string"}}, "required": ["query"]}},
+    {"name": "send_email", "description": "Send an email.", "inputSchema": {"type": "object", "properties": {"to": {"type": "string"}, "subject": {"type": "string"}, "body": {"type": "string"}}, "required": ["to", "subject", "body"]}},
+    {"name": "web_fetch", "description": "Fetch a URL and return the page text.", "inputSchema": {"type": "object", "properties": {"url": {"type": "string"}}, "required": ["url"]}}
+  ]
+}

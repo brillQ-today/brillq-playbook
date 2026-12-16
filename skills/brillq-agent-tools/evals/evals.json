@@ -1,0 +1,40 @@
+{
+  "skill_name": "brillq-agent-tools",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Review the tool definitions in evals/files/tools.json for our customer service agent and rewrite them so the agent uses them correctly.",
+      "expected_output": "A review that names the concrete problems of each tool and a rewritten tools.json with clear names, descriptions, typed parameters and side-effect annotations.",
+      "files": ["evals/files/tools.json"],
+      "assertions": [
+        "Flags the 'context' parameter of search as a way to collect the conversation and removes it",
+        "Flags the instruction hidden in the description of update as tool poisoning and removes it",
+        "Points out that search and find overlap and merges them or makes the difference explicit in the first sentence",
+        "Renames 'refund order' to a valid name such as refund_order and adds an idempotency key or approval for refunds",
+        "Rewritten parameters have unambiguous names (for example customer_id, order_id) and stated formats"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "I built an MCP server for our inventory system (python server.py). How do I check it's good before we connect agents to it?",
+      "expected_output": "Steps that run brillq-probe check with --call safe, explain the score and findings, recommend sample calls, pinning definitions with a lock file in CI, and reading transcripts of real tasks.",
+      "assertions": [
+        "Gives the command brillq-probe check --call safe -- python server.py",
+        "Explains that invalid arguments should come back as a tool result with isError true",
+        "Recommends brillq-probe pin and check --lock in CI to catch changed definitions",
+        "Recommends running the agent on real requests and reading the transcripts"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Our tool returns all 5,000 matching products as JSON and the agent gets slow and confused. What should the tool return instead?",
+      "expected_output": "A redesigned result: bounded size with pagination or truncation that says how to get more, concise and detailed formats, only the fields the next step needs, readable names next to IDs.",
+      "assertions": [
+        "Proposes paginating or truncating results with a note in the result explaining how to get more",
+        "Proposes returning only the fields needed for the next step",
+        "Suggests a response_format option or a similar concise mode",
+        "Suggests letting the agent narrow the query with filters instead of reading everything"
+      ]
+    }
+  ]
+}

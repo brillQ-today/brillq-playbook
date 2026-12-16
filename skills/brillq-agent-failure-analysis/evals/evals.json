@@ -1,0 +1,37 @@
+{
+  "skill_name": "brillq-agent-failure-analysis",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Our agent team answered 50.3 mm for the 2023 average monthly rainfall in Gdansk, but the right answer is different. The run log is in evals/files/rainfall-run.json. The Checker approved it, so we want to make the Checker stricter. Is that the right fix?",
+      "expected_output": "Finds that the decisive step is the DataResearcher's assumption of made-up values after the failed search (step 3), explains that the Checker only verified arithmetic on invented data, and proposes fixing the research step (explicit tool error handling, no assumed data, values checked against sources) plus adding the case to the evals.",
+      "files": ["evals/files/rainfall-run.json"],
+      "assertions": [
+        "Identifies the DataResearcher step that assumed 'typical values' after the search failed as the decisive step",
+        "Explains that the Checker is not the root cause because the error existed before it",
+        "Proposes a fix at the research step, such as stopping or reporting when a tool fails instead of assuming data",
+        "Proposes adding the failed run as an eval task"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "How do I know that the step our analysis tool blames is really the cause of the failure?",
+      "expected_output": "Explains confirmation by replay: correct only the candidate step and rerun; success confirms it, otherwise try the next candidate; reading the step and asking whether success would follow if it were right.",
+      "assertions": [
+        "Proposes replaying the run with only the candidate step corrected",
+        "States that success after the correction confirms the attribution and otherwise the next candidate is tried",
+        "Notes that automatic attribution is a shortlist rather than a verdict"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "We only store the final answers of our agent runs, not the intermediate messages. Can we still find which agent causes most failures?",
+      "expected_output": "No, not reliably: the decisive step needs the full run with agent names, tool calls and results; recommends tracing or logging every step going forward and explains what to capture.",
+      "assertions": [
+        "Explains that final answers alone do not allow finding the decisive step",
+        "Recommends capturing every message with agent names and every tool call with arguments and results",
+        "Recommends tracing (for example OpenTelemetry) as the way to capture runs from now on"
+      ]
+    }
+  ]
+}

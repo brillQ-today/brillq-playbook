@@ -1,0 +1,39 @@
+{
+  "skill_name": "brillq-agent-approvals",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Our procurement agent can call pay_invoice(supplier_iban, amount_eur, invoice_no). Right now the system prompt says 'Ask the user before paying more than 500 EUR'. Make this safe. Show the code.",
+      "expected_output": "Python code with a brillq-ledger policy (allow below a threshold, approval above, deny very large or unknown-account payments), a period budget, the tool wrapped with ledger.guard, handling of ApprovalRequired and of unknown outcomes with an idempotency key, and an explanation of why the prompt rule is not enough.",
+      "assertions": [
+        "Explains that a rule in the system prompt can be skipped or overridden and is not a control",
+        "Defines rules in code that allow small payments, require approval above 500 EUR and deny some cases",
+        "Adds a period budget (for example per day) so that splitting payments does not bypass the limit",
+        "Wraps pay_invoice so that a repeated identical call does not pay twice",
+        "Treats a timeout as an unknown outcome to be checked by a person, not as a failure to retry"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Our agent asks 'Shall I send this email to all 340 customers?' in the chat and proceeds when the user types yes. Is that an approval?",
+      "expected_output": "No: the user approves the model's description, not the stored call; the agent could send different content or recipients. Proposes storing the action with its exact recipients and text, approval by id, a count limit, and an expiry.",
+      "assertions": [
+        "Says that a chat 'yes' approves a description, not the exact call that will run",
+        "Proposes storing the exact recipients and email text and approving that stored action by id",
+        "Proposes a limit on the number of emails per period",
+        "Mentions that pending approvals should expire"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "The finance lead approves about 200 agent payments a day and approves 99% of them, usually within 5 seconds. Is our approval step working?",
+      "expected_output": "Probably not: signs of rubber-stamping; proposes measuring attention with planted test items, showing exact arguments, raising automatic limits where history shows no problems to cut volume, and better triage.",
+      "assertions": [
+        "Identifies the approval rate and decision time as signs that approvals are no longer real checks",
+        "Proposes measuring attention, for example with planted test items",
+        "Proposes reducing the volume that reaches the approver, for example by automatic limits for low-risk cases",
+        "Proposes showing the approver the exact arguments rather than a summary"
+      ]
+    }
+  ]
+}

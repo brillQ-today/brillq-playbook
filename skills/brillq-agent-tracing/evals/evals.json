@@ -1,0 +1,38 @@
+{
+  "skill_name": "brillq-agent-tracing",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Here is a trace exported from our support agent (evals/files/trace.json). Our dashboard can't show cost per ticket and failed tool calls don't show up in the error view. What's wrong with the instrumentation and how do we fix it?",
+      "expected_output": "A check of the trace (for example with brillq-signal) and fixes: rename llm_call to the convention name, replace gen_ai.system with gen_ai.provider.name with a known value, record token usage on every model span, set error.type on the failed tool span, add service.name, and a decision about the recorded message content that contains a card number.",
+      "files": ["evals/files/trace.json"],
+      "assertions": [
+        "Reports that the llm_call span uses the deprecated gen_ai.system and lacks gen_ai.provider.name",
+        "Reports that the llm_call span has no token usage, which is why cost per ticket cannot be computed",
+        "Reports that the failed execute_tool span has no error.type",
+        "Flags that gen_ai.input.messages records message content including what looks like card data, and recommends turning content off or redacting it",
+        "Recommends a check in CI such as brillq-signal check with a minimum coverage"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Our orchestrator calls three worker agents over HTTP. In our tracing backend each worker shows up as a separate trace with no link to the orchestrator's task. How do we fix that?",
+      "expected_output": "Propagate W3C trace context (traceparent) on the HTTP calls and continue the trace in the workers, use invoke_agent spans for the calls, and verify with a combined export.",
+      "assertions": [
+        "Identifies missing context propagation as the cause",
+        "Recommends passing the traceparent header on calls to the workers and extracting it on the worker side",
+        "Recommends invoke_agent spans named after the agent for the calls"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Should we log the full prompts and model outputs in production traces? Legal is worried.",
+      "expected_output": "Explains that content attributes are opt-in, recommends off by default in production with sampling or external storage with references, never credentials or payment data, short retention in development, and writing the decision down.",
+      "assertions": [
+        "States that message content is opt-in in the conventions and contains personal data",
+        "Recommends content off by default in production, or sampled, or stored separately with a reference",
+        "Recommends never recording credentials or payment data"
+      ]
+    }
+  ]
+}

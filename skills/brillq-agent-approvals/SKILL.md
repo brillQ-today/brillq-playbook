@@ -1,0 +1,121 @@
+---
+name: brillq-agent-approvals
+description: Puts the actions of an agent under rules in code. Sorts tools into allowed, approved by a person and forbidden, shows approvers the exact arguments, makes every action run exactly once even after retries and crashes, enforces spending and count limits per period, and keeps a tamper-evident history, using brillq-ledger. Use when an agent can pay, send, order, delete, publish or change records, or when someone proposes letting the agent ask for confirmation in the chat.
+license: Apache-2.0
+compatibility: The code uses brillq-ledger (pip install brillq-ledger), a single SQLite file, Python 3.10 or newer.
+metadata:
+  author: brillQ
+  version: "0.1.0"
+---
+
+# Approvals, exactly-once actions and limits
+
+A prompt that says "ask before paying" is a request, not a control: the model can skip it, be talked out of it by injected text, or change the arguments after the person said yes. The decision has to sit in code around the tool, and it has to be about the exact call that will run.
+
+## Workflow
+
+- [ ] 1. Classify every action
+- [ ] 2. Write the policy as data
+- [ ] 3. Wrap the tools
+- [ ] 4. Give approvers what they need
+- [ ] 5. Handle unknown outcomes
+- [ ] 6. Check the history
+
+### 1. Classify every action
+
+For each tool, decide one of four:
+
+| Class | Examples | Rule |
+|---|---|---|
+| Read | search, read a record | allow |
+| Reversible, small | draft an email, add a tag | allow, with a count limit per day |
+| External, costly or irreversible | pay, send to a customer, delete, publish, order | approval above a threshold, period budget below it |
+| Never | pay to a new account above a large amount, mass deletion | deny |
+
+Base thresholds on the damage a wrong call does, not on how often the agent is right.
+
+### 2. Write the policy as data
+
+```python
+from brillq_ledger import Budget, Ledger, Policy, Rule
+
+policy = Policy(
+    rules=[
+        Rule("deny", action="pay", min_amount=10_000),
+        Rule("allow", action="pay", max_amount=100),
+        Rule("approve", action="pay"),
+        Rule("allow", action="search_*"),
+    ],
+    budgets=[
+        Budget(limit=1_000, currency="EUR", action="pay", period="day"),
+        Budget(max_count=20, action="send_email", period="day", on_exceed="approve"),
+    ],
+)
+ledger = Ledger("ledger.db", policy)
+```
+
+The first matching rule decides. Budgets count per UTC day, ISO week, calendar month or in total; an action that would exceed one goes to approval or is refused (`on_exceed`).
+
+### 3. Wrap the tools
+
+```python
+@ledger.guard(agent="buyer", amount="amount", currency="EUR")
+def pay(supplier: str, amount: float) -> dict:
+    return bank.transfer(supplier, amount)
+```
+
+An allowed call runs once and its result is recorded; the same call again returns the recorded result instead of paying again. A call that needs approval raises `ApprovalRequired` with a message the agent can pass on ("waiting for approval of ..."). Tell the agent in its instructions to report that the action is waiting and to continue with other work, not to retry or rephrase it.
+
+Approved actions run when the agent calls the tool again with the same arguments, or from a worker:
+
+```python
+ledger.drain({"pay": lambda action: bank.transfer(**action.args)})
+```
+
+### 4. Give approvers what they need
+
+```bash
+brillq-ledger --db ledger.db pending
+brillq-ledger --db ledger.db show <id>
+brillq-ledger --db ledger.db approve <id> --by anna --note "known supplier"
+brillq-ledger --db ledger.db reject <id> --by anna --reason "duplicate invoice"
+```
+
+Show the approver the stored arguments (recipient, amount, account, text to be sent), the agent's stated reason next to them, the budget left, and whether the action can be undone. Never show only the model's summary of the action. Approval checks the budgets again at that moment; `--override-budget` makes an exception and records it. Pending actions expire after a set time (24 hours by default), so an old approval cannot fire days later in a different situation.
+
+### 5. Handle unknown outcomes
+
+```python
+from brillq_ledger import OutcomeUnknown
+
+def pay(action):
+    try:
+        return bank.transfer(**action.args, idempotency_key=action.key)
+    except TimeoutError as error:
+        raise OutcomeUnknown("the bank did not answer") from error
+```
+
+An action interrupted by a crash or a timeout becomes `unknown` and is never run again automatically, unless it was proposed as idempotent because the service removes duplicates by key. Pass `action.key` to services that accept an idempotency key. A person checks and records the truth:
+
+```bash
+brillq-ledger --db ledger.db recover
+brillq-ledger --db ledger.db resolve <id> --outcome succeeded --by anna --note "seen on the statement"
+```
+
+### 6. Check the history
+
+```bash
+brillq-ledger --db ledger.db verify
+brillq-ledger --db ledger.db export > history.jsonl
+```
+
+`verify` recomputes the hash chain of events, so edits, deletions and reordering are detected. Export the history regularly to a place the agent cannot write to.
+
+## Gotchas
+
+- A per-action limit alone invites splitting: ten payments of 99 instead of one of 990. Always add a period budget for the same action.
+- Approving in the chat ("yes, go ahead") approves the model's description, not the call. The model may then call with other arguments. Approve stored actions by id.
+- Approvers who approve almost everything within seconds have stopped checking. Measure it with test items: now and then a flawed copy of a real action that can never run joins the queue, and the share rejected shows whether anyone checks. Reduce the volume that reaches them by raising automatic limits where history shows no problems.
+- Retrying a timed-out payment without an idempotency key pays twice. Treat timeouts as unknown, never as failed.
+- The agent's identity in rules must come from your code, not from the model's output; otherwise an injected instruction can claim to be another agent.
+- Keep the ledger file out of reach of the agent's own tools (no file write access to it).

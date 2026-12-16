@@ -1,0 +1,41 @@
+{
+  "skill_name": "brillq-agent-edits",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "A model produced evals/files/model_output.md as a change to evals/files/pricing.py. Apply it safely, and tell me if anything is wrong with it.",
+      "expected_output": "Checks the patch before writing, sees that the model kept the old function header as context so the result would define gross_total twice (a linter reports it), does not keep that result, and ends with a pricing.py that defines gross_total once, applies the discount before VAT and passes a linter.",
+      "files": [
+        "evals/files/pricing.py",
+        "evals/files/model_output.md"
+      ],
+      "assertions": [
+        "Runs a check or dry run before writing the file",
+        "Notices that applying the change as written leaves two definitions of gross_total",
+        "The final pricing.py contains exactly one definition of gross_total and passes a linter",
+        "The final gross_total applies the discount before adding VAT"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "We're building a coding agent. Patches from the model fail to apply about a third of the time with git apply. What should the edit pipeline look like?",
+      "expected_output": "A pipeline that asks for content-located edits with context, checks then applies all or nothing with a tolerant applier, feeds back precise errors for a limited number of rounds, and verifies with formatter, linter, tests and a reviewable diff.",
+      "assertions": [
+        "Recommends edits located by content (SEARCH/REPLACE or diffs with context) rather than line numbers",
+        "Recommends applying all changes or none, after a check step",
+        "Recommends sending the applier's feedback back to the model for the failed changes only, with a limit on rounds",
+        "Recommends running formatter, linter and tests after applying"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Our document agent rewrites whole Markdown files and sometimes the saved file is much shorter than before. Why, and how do we stop it?",
+      "expected_output": "Explains placeholder and truncation behaviour in whole-file rewrites, proposes detecting placeholders and large size drops before writing, and switching to targeted edits for large files.",
+      "assertions": [
+        "Explains that models replace unchanged parts with placeholders or drop content in whole-file rewrites",
+        "Proposes rejecting output that contains placeholders or loses a large share of lines or headings",
+        "Proposes targeted edits instead of whole-file rewrites for larger files"
+      ]
+    }
+  ]
+}

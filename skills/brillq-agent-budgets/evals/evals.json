@@ -1,0 +1,38 @@
+{
+  "skill_name": "brillq-agent-budgets",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Look at the recorded run in evals/files/run.jsonl (prices in evals/files/prices.json). What went wrong, what would sensible limits have saved, and what limits do you recommend for this agent?",
+      "expected_output": "Identifies that get_order_status was polled six times with the same arguments and the same result, replays the run with a no-progress or identical-call limit to show where it would have stopped and what it would have saved, and recommends loop limits plus a wait or status design for polling.",
+      "files": ["evals/files/run.jsonl", "evals/files/prices.json"],
+      "assertions": [
+        "Identifies the repeated get_order_status call on order 77830 returning 'pending' as the problem",
+        "Replays the run with limits (for example brillq-fuse replay with --max-no-progress or --max-identical-calls) or computes the equivalent",
+        "Reports where the run would have stopped and roughly how many calls or tokens were avoided",
+        "Recommends a design fix for polling, such as waiting between checks or returning a status the agent can act on"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "We run an orchestrator that starts up to 8 research workers in parallel. Each worker has max_steps=50. Last week one task cost 40 EUR. How should budgets work here?",
+      "expected_output": "A task-level budget with child budgets per worker so the sum is capped, limits derived from measured successful runs, loop rules, a budget note to the model, and a defined behaviour on trip.",
+      "assertions": [
+        "Explains that per-worker step limits do not cap the total cost of parallel workers",
+        "Proposes one task budget with child budgets for workers (for example Fuse.child)",
+        "Proposes deriving limits from measured successful runs, such as a multiple of the 95th percentile",
+        "Defines what happens on a trip: save state, return partial results with the reason, escalate"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Can't we just tell the model in the system prompt to stop after 20 tool calls?",
+      "expected_output": "No as the only control: the model may miscount or ignore it; enforce in code before each call, while also telling the model its remaining budget so it can plan.",
+      "assertions": [
+        "Says a prompt instruction is not a reliable limit and limits must be enforced in code",
+        "Suggests still telling the model its remaining budget so it can plan",
+        "Mentions that checks should run before the call so the expensive call is not made"
+      ]
+    }
+  ]
+}

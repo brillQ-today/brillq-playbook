@@ -1,0 +1,38 @@
+{
+  "skill_name": "brillq-agent-context",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Our agent answers questions about traffic on our web shop. Right now we paste the whole CSV (evals/files/traffic.csv, requests per hour) into the prompt and it gets the peak and averages wrong. How should the agent get this data instead? Show what the model would see.",
+      "expected_output": "A design with a digest of the series in the context (with the actual digest of the file), a query tool for exact values, and numbers computed in code; the digest shows the anomaly of 1250 requests in one hour.",
+      "files": ["evals/files/traffic.csv"],
+      "assertions": [
+        "Recommends replacing the raw rows with a digest computed in code, for example with brillq-digest series",
+        "Shows a digest of the actual file that reports the maximum of 1250 as an anomaly",
+        "Adds a tool for exact values or aggregates instead of asking the model to compute them",
+        "States the time zone (UTC) and the unit (requests per hour) explicitly"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Our coding agent works on tasks that take 200+ steps. After a while it forgets decisions it made earlier and the bill per step keeps growing. What do we change?",
+      "expected_output": "Notes files for plan and progress, compaction at a threshold that keeps decisions, identifiers and errors verbatim, stubs for old tool results, sub-agents returning condensed results, and an eval comparison.",
+      "assertions": [
+        "Proposes plan and progress files that the agent updates and rereads",
+        "Proposes compaction at a threshold that keeps decisions, numbers, identifiers and unresolved errors word for word",
+        "Proposes replacing old tool results with short stubs",
+        "Explains that cost per step grows because every step rereads the whole history"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "We put retrieved emails directly into the system prompt so the model 'knows' them. Is that OK?",
+      "expected_output": "No: emails are untrusted data; keep them out of the system prompt, wrap them with source markers in the conversation, and rely on code-level controls for actions; explains the residual injection risk.",
+      "assertions": [
+        "Says emails should not go into the system prompt",
+        "Recommends wrapping them in markers with their source",
+        "States that markers reduce but do not remove prompt injection risk and points to code-level controls"
+      ]
+    }
+  ]
+}

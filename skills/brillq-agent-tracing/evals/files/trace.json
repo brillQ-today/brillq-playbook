@@ -1,0 +1,140 @@
+{
+ "resourceSpans": [
+  {
+   "resource": {
+    "attributes": []
+   },
+   "scopeSpans": [
+    {
+     "scope": {
+      "name": "support-agent"
+     },
+     "spans": [
+      {
+       "traceId": "5b8efff798038103d269b633813fc60c",
+       "spanId": "eee19b7ec3c1b174",
+       "name": "handle_ticket",
+       "kind": 1,
+       "startTimeUnixNano": "1765876800000000000",
+       "endTimeUnixNano": "1765876809000000000",
+       "attributes": [
+        {
+         "key": "ticket.id",
+         "value": {
+          "stringValue": "T-4471"
+         }
+        }
+       ],
+       "status": {}
+      },
+      {
+       "traceId": "5b8efff798038103d269b633813fc60c",
+       "spanId": "eee19b7ec3c1b175",
+       "parentSpanId": "eee19b7ec3c1b174",
+       "name": "llm_call",
+       "kind": 3,
+       "startTimeUnixNano": "1765876800100000000",
+       "endTimeUnixNano": "1765876802100000000",
+       "attributes": [
+        {
+         "key": "gen_ai.system",
+         "value": {
+          "stringValue": "OpenAI"
+         }
+        },
+        {
+         "key": "gen_ai.operation.name",
+         "value": {
+          "stringValue": "chat"
+         }
+        },
+        {
+         "key": "gen_ai.request.model",
+         "value": {
+          "stringValue": "model-x"
+         }
+        }
+       ],
+       "status": {}
+      },
+      {
+       "traceId": "5b8efff798038103d269b633813fc60c",
+       "spanId": "eee19b7ec3c1b176",
+       "parentSpanId": "eee19b7ec3c1b174",
+       "name": "execute_tool lookup_order",
+       "kind": 1,
+       "startTimeUnixNano": "1765876802200000000",
+       "endTimeUnixNano": "1765876803200000000",
+       "attributes": [
+        {
+         "key": "gen_ai.operation.name",
+         "value": {
+          "stringValue": "execute_tool"
+         }
+        },
+        {
+         "key": "gen_ai.tool.name",
+         "value": {
+          "stringValue": "lookup_order"
+         }
+        }
+       ],
+       "status": {
+        "code": 2,
+        "message": "timeout"
+       }
+      },
+      {
+       "traceId": "5b8efff798038103d269b633813fc60c",
+       "spanId": "eee19b7ec3c1b177",
+       "parentSpanId": "eee19b7ec3c1b174",
+       "name": "chat model-x",
+       "kind": 3,
+       "startTimeUnixNano": "1765876803300000000",
+       "endTimeUnixNano": "1765876806300000000",
+       "attributes": [
+        {
+         "key": "gen_ai.operation.name",
+         "value": {
+          "stringValue": "chat"
+         }
+        },
+        {
+         "key": "gen_ai.provider.name",
+         "value": {
+          "stringValue": "openai"
+         }
+        },
+        {
+         "key": "gen_ai.request.model",
+         "value": {
+          "stringValue": "model-x"
+         }
+        },
+        {
+         "key": "gen_ai.usage.input_tokens",
+         "value": {
+          "intValue": "2140"
+         }
+        },
+        {
+         "key": "gen_ai.usage.output_tokens",
+         "value": {
+          "intValue": "210"
+         }
+        },
+        {
+         "key": "gen_ai.input.messages",
+         "value": {
+          "stringValue": "[{\"role\": \"user\", \"parts\": [{\"type\": \"text\", \"content\": \"My card number is ...\"}]}]"
+         }
+        }
+       ],
+       "status": {}
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

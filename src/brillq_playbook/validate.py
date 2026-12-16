@@ -1,0 +1,354 @@
+"""Check Agent Skills against the specification and for problems that make them work badly.
+
+Errors break the specification or a client. Warnings make a skill load too much,
+trigger badly or point at files that are not there. Notes are worth a look.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import unicodedata
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from .frontmatter import parse
+
+ALLOWED = {"name", "description", "license", "compatibility", "metadata", "allowed-tools"}
+SKILL_DIRS = ("scripts", "references", "assets")
+LINK = re.compile(r"(?<!!)\[[^\]]*\]\(\s*<?([^)\s>]+)>?(?:\s+\"[^\"]*\")?\s*\)")
+IMAGE = re.compile(r"!\[[^\]]*\]\(\s*<?([^)\s>]+)>?")
+MENTION = re.compile(r"(?<![\w./-])((?:scripts|references|assets)/[\w./-]*\w)")
+MODULE = re.compile(r"(?<![\w.])(scripts(?:\.[A-Za-z_]\w*)+)")
+BARE = re.compile(r"`([\w.-]+\.(?:py|sh|js|mjs|ts|md|json|txt|csv|ya?ml|html|xsd))`")
+TRIGGER = re.compile(r"\b(use (it |this |this skill )?(when|for|to|if|before|after|whenever)|when (the user|you|working|building|reviewing|asked)|whenever|for (tasks|requests|questions) (about|that|on))\b", re.I)
+EXECUTABLE = (b"\x7fELF", b"MZ", b"\xcf\xfa\xed\xfe", b"\xce\xfa\xed\xfe", b"\xca\xfe\xba\xbe")
+MAX_LINES, MAX_TOKENS, MAX_FILE = 500, 5000, 1_000_000
+
+
+@dataclass
+class Issue:
+    """One problem in one skill."""
+
+    level: str
+    code: str
+    message: str
+    file: str = "SKILL.md"
+    line: int | None = None
+
+    def __str__(self) -> str:
+        where = f"{self.file}:{self.line}" if self.line else self.file
+        return f"{self.level.upper():<7} {self.code} [{where}]: {self.message}"
+
+    def to_dict(self) -> dict:
+        return {"level": self.level, "code": self.code, "message": self.message, "file": self.file, "line": self.line}
+
+
+@dataclass
+class Report:
+    """The result for one skill folder."""
+
+    path: Path
+    name: str | None = None
+    description: str = ""
+    tokens: int = 0
+    lines: int = 0
+    issues: list[Issue] = field(default_factory=list)
+
+    @property
+    def ok(self) -> bool:
+        return not any(i.level == "error" for i in self.issues)
+
+    def count(self, level: str) -> int:
+        return sum(i.level == level for i in self.issues)
+
+    def to_dict(self) -> dict:
+        return {"path": str(self.path), "name": self.name, "ok": self.ok, "tokens": self.tokens,
+                "lines": self.lines, "issues": [i.to_dict() for i in self.issues]}
+
+
+def estimate_tokens(text: str) -> int:
+    """A rough token count (about four characters per token for English prose and code)."""
+    return max(1, round(len(text) / 4)) if text else 0
+
+
+def find_skills(paths: list[Path], depth: int = 4) -> list[Path]:
+    """Skill folders in the given paths: a skill folder, a SKILL.md file, or folders holding skills."""
+    found: list[Path] = []
+    for path in paths:
+        path = Path(path)
+        if path.is_file() and path.name.lower() == "skill.md":
+            found.append(path.parent)
+        elif (path / "SKILL.md").is_file() or (path / "skill.md").is_file():
+            found.append(path)
+        elif path.is_dir():
+            found.extend(_walk(path, depth))
+    unique: list[Path] = []
+    for item in found:
+        if item.resolve() not in {u.resolve() for u in unique}:
+            unique.append(item)
+    return unique
+
+
+def _walk(root: Path, depth: int) -> list[Path]:
+    if depth < 0:
+        return []
+    out = []
+    for child in sorted(root.iterdir()):
+        if not child.is_dir() or (child.name.startswith(".") and child.name not in (".agents", ".claude")):
+            continue
+        if child.name in ("node_modules", "__pycache__", ".git", "venv", ".venv"):
+            continue
+        if (child / "SKILL.md").is_file() or (child / "skill.md").is_file():
+            out.append(child)
+        else:
+            out.extend(_walk(child, depth - 1))
+    return out
+
+
+def _check_name(name: object, folder: Path, report: Report, line: int | None) -> None:
+    def add(code: str, message: str, level: str = "error") -> None:
+        report.issues.append(Issue(level, code, message, line=line))
+
+    if not isinstance(name, str) or not name.strip():
+        add("name-missing", "the name field is required")
+        return
+    name = unicodedata.normalize("NFKC", name.strip())
+    report.name = name
+    if len(name) > 64:
+        add("name-too-long", f"the name has {len(name)} characters; the limit is 64")
+    if name != name.lower():
+        add("name-case", "the name must be lowercase")
+    if name.startswith("-") or name.endswith("-"):
+        add("name-hyphen", "the name must not start or end with a hyphen")
+    if "--" in name:
+        add("name-hyphens", "the name must not contain two hyphens in a row")
+    if not all(c.isalnum() or c == "-" for c in name):
+        add("name-characters", "the name may contain only letters, digits and hyphens")
+    elif not name.isascii():
+        add("name-ascii", "some clients accept only a-z, 0-9 and hyphens in names", "warning")
+    if unicodedata.normalize("NFKC", folder.name) != name:
+        add("name-folder", f"the folder is called '{folder.name}' but the name is '{name}'; they must match")
+
+
+def _check_description(text: object, report: Report, line: int | None) -> None:
+    def add(level: str, code: str, message: str) -> None:
+        report.issues.append(Issue(level, code, message, line=line))
+
+    if not isinstance(text, str) or not text.strip():
+        add("error", "description-missing", "the description field is required")
+        return
+    text = text.strip()
+    report.description = text
+    if len(text) > 1024:
+        add("error", "description-too-long", f"the description has {len(text)} characters; the limit is 1024")
+    if len(text) < 60:
+        add("warning", "description-short", "a description this short gives agents little to decide when to use the skill")
+    if not TRIGGER.search(text):
+        add("warning", "description-trigger", "say when to use the skill (for example 'Use when ...'); agents choose skills by the description alone")
+    if re.match(r"^(i|we)\b|^(this skill|helps)\b", text, re.I):
+        add("info", "description-wording", "start with what the skill does ('Reviews ...', 'Builds ...'); the description is read next to many others")
+
+
+def _references(body: str, folder: Path, report: Report, body_line: int) -> set[Path]:
+    """Local files the body points to; report the ones that are missing or outside the skill."""
+    referenced: set[Path] = set()
+    for match in MODULE.finditer(body):
+        module = folder / (match.group(1).replace(".", "/") + ".py")
+        if module.exists():
+            referenced.add(module.resolve())
+    names = set(BARE.findall(body)) | set(re.findall(r"\b([\w-]+\.md)\b", body))
+    if names:
+        for path in folder.rglob("*"):
+            if path.is_file() and path.name in names and path.name != "SKILL.md":
+                referenced.add(path.resolve())
+    root = folder.resolve()
+    fenced = False
+    missing: set[str] = set()
+    for number, line in enumerate(body.splitlines(), body_line):
+        if line.lstrip().startswith(("```", "~~~")):
+            fenced = not fenced
+            continue
+        patterns = ((MENTION, False),) if fenced else ((LINK, True), (IMAGE, True), (MENTION, False))
+        for pattern, explicit in patterns:
+            for match in pattern.finditer(line):
+                target = match.group(1).split("#")[0]
+                if not target or re.match(r"^[a-z][a-z0-9+.-]*:", target, re.I) or target.startswith("#"):
+                    continue
+                if explicit and "/" not in target and "." not in target:
+                    continue  # a placeholder such as [Title](URL), not a file
+                if target.startswith("/") or re.match(r"^[A-Za-z]:\\", target):
+                    report.issues.append(Issue("error", "absolute-path", f"{target} is an absolute path; use a path relative to the skill folder", line=number))
+                    continue
+                if target in missing:
+                    continue  # already reported once
+                resolved = (folder / target).resolve()
+                if root not in resolved.parents and resolved != root:
+                    report.issues.append(Issue("error", "path-outside", f"{target} points outside the skill folder", line=number))
+                    continue
+                if resolved.exists():
+                    referenced.add(resolved)
+                elif explicit:
+                    missing.add(target)
+                    report.issues.append(Issue("error", "missing-file", f"{target} does not exist", line=number))
+                else:
+                    missing.add(target)
+                    report.issues.append(Issue("warning", "missing-file", f"{target} is mentioned but does not exist in the skill", line=number))
+    return referenced
+
+
+def _indirect(folder: Path, referenced: set[Path]) -> set[Path]:
+    """Files mentioned by the reference files SKILL.md points to (one level further)."""
+    found: set[Path] = set()
+    for doc in [p for p in referenced if p.suffix == ".md" and p.is_file()]:
+        text = doc.read_text(encoding="utf-8", errors="replace")
+        for pattern in (MENTION, LINK):
+            for match in pattern.finditer(text):
+                target = match.group(1).split("#")[0]
+                for base in (folder, doc.parent):
+                    candidate = (base / target).resolve()
+                    if candidate.is_file():
+                        found.add(candidate)
+    return found
+
+
+def _check_files(folder: Path, referenced: set[Path], report: Report) -> None:
+    root = folder.resolve()
+    reachable = referenced | _indirect(folder, referenced)
+    for path in sorted(folder.rglob("*")):
+        rel = path.relative_to(folder).as_posix()
+        if "__pycache__" in path.parts or path.suffix in (".pyc", ".pyo"):
+            continue
+        if path.is_symlink():
+            target = path.resolve()
+            if root not in target.parents:
+                report.issues.append(Issue("error", "symlink-outside", f"the link points outside the skill folder ({target})", rel))
+            continue
+        if not path.is_file():
+            continue
+        size = path.stat().st_size
+        if size > MAX_FILE:
+            report.issues.append(Issue("warning", "large-file", f"{size:,} bytes; large files slow down installs and reviews", rel))
+        with path.open("rb") as handle:
+            head = handle.read(4)
+        if head.startswith(EXECUTABLE):
+            report.issues.append(Issue("warning", "binary-executable", "a compiled program cannot be reviewed before it runs; ship source scripts", rel))
+        top = rel.split("/")[0]
+        direct = rel.count("/") == 1 and path.name != "__init__.py"
+        if top in SKILL_DIRS and direct and path.resolve() not in reachable:
+            report.issues.append(Issue("info", "unreferenced-file", "SKILL.md does not mention this file, so agents will not know when to read it", rel))
+        if top == "references" and path.suffix == ".md" and path.resolve() in referenced:
+            text = path.read_text(encoding="utf-8", errors="replace")
+            for match in LINK.finditer(text):
+                target = match.group(1)
+                if not re.match(r"^[a-z][a-z0-9+.-]*:|^#", target, re.I) and (path.parent / target).exists():
+                    report.issues.append(Issue("info", "nested-reference", f"links on to {target}; keep references one level deep from SKILL.md", rel))
+                    break
+
+
+def _check_evals(folder: Path, name: str | None, report: Report) -> None:
+    path = folder / "evals" / "evals.json"
+    if not path.exists():
+        return
+    rel = "evals/evals.json"
+
+    def add(level: str, code: str, message: str) -> None:
+        report.issues.append(Issue(level, code, message, rel))
+
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, UnicodeDecodeError) as error:
+        add("error", "evals-json", f"not valid JSON: {error}")
+        return
+    if not isinstance(data, dict) or not isinstance(data.get("evals"), list) or not data["evals"]:
+        add("error", "evals-format", "expected an object with a non-empty 'evals' list")
+        return
+    if name and data.get("skill_name") not in (None, name):
+        add("warning", "evals-skill-name", f"skill_name is '{data.get('skill_name')}' but the skill is '{name}'")
+    seen = set()
+    for index, case in enumerate(data["evals"], 1):
+        label = f"eval {case.get('id', index) if isinstance(case, dict) else index}"
+        if not isinstance(case, dict):
+            add("error", "evals-format", f"{label} is not an object")
+            continue
+        if case.get("id") in seen:
+            add("error", "evals-id", f"{label}: the id is used twice")
+        seen.add(case.get("id"))
+        if not isinstance(case.get("prompt"), str) or not case["prompt"].strip():
+            add("error", "evals-prompt", f"{label} has no prompt")
+        if not isinstance(case.get("expected_output"), str) or not case["expected_output"].strip():
+            add("warning", "evals-expected", f"{label} does not describe the expected output")
+        for item in case.get("files") or []:
+            resolved = (folder / item).resolve()
+            if folder.resolve() not in resolved.parents:
+                add("error", "evals-file-outside", f"{label}: {item} is outside the skill folder")
+            elif not resolved.exists():
+                add("error", "evals-file", f"{label}: {item} does not exist")
+        assertions = case.get("assertions")
+        if assertions is None:
+            add("info", "evals-assertions", f"{label} has no assertions yet")
+        elif not isinstance(assertions, list) or not all(isinstance(a, str) and a.strip() for a in assertions):
+            add("error", "evals-assertions", f"{label}: assertions must be a list of non-empty strings")
+
+
+def validate_skill(folder: Path) -> Report:
+    """Check one skill folder."""
+    folder = Path(folder)
+    report = Report(folder)
+    skill_md = folder / "SKILL.md"
+    if not skill_md.exists():
+        if (folder / "skill.md").exists():
+            skill_md = folder / "skill.md"
+            report.issues.append(Issue("warning", "file-name", "name the file SKILL.md; some clients look only for that name", "skill.md"))
+        else:
+            report.issues.append(Issue("error", "missing-skill-md", "the folder has no SKILL.md"))
+            return report
+    text = skill_md.read_text(encoding="utf-8", errors="replace")
+    parsed = parse(text)
+    for number, message in parsed.problems:
+        report.issues.append(Issue("error", "front-matter", message, line=number))
+    for number, message in parsed.notes:
+        report.issues.append(Issue("warning", "front-matter-style", message, line=number))
+    data = parsed.data
+    for key in data:
+        if key not in ALLOWED:
+            report.issues.append(Issue("error", "unknown-field", f"'{key}' is not a field of the Agent Skills specification", line=parsed.lines.get(key)))
+    _check_name(data.get("name"), folder, report, parsed.lines.get("name"))
+    _check_description(data.get("description"), report, parsed.lines.get("description"))
+    compatibility = data.get("compatibility")
+    if compatibility is not None and (not isinstance(compatibility, str) or not 1 <= len(compatibility.strip()) <= 500):
+        report.issues.append(Issue("error", "compatibility", "compatibility must be text of 1 to 500 characters", line=parsed.lines.get("compatibility")))
+    metadata = data.get("metadata")
+    if metadata is not None and not isinstance(metadata, dict):
+        report.issues.append(Issue("error", "metadata", "metadata must be a mapping of keys to text values", line=parsed.lines.get("metadata")))
+    for key in ("license", "allowed-tools"):
+        if key in data and (not isinstance(data[key], str) or not data[key].strip()):
+            report.issues.append(Issue("error", key, f"{key} must be non-empty text", line=parsed.lines.get(key)))
+    body = parsed.body
+    report.lines = len(body.splitlines())
+    report.tokens = estimate_tokens(body)
+    if not body.strip():
+        report.issues.append(Issue("error", "empty-body", "the skill has no instructions after the front matter"))
+    if report.lines > MAX_LINES:
+        report.issues.append(Issue("warning", "long-body", f"{report.lines} lines; keep SKILL.md under {MAX_LINES} and move details to references/"))
+    if report.tokens > MAX_TOKENS:
+        report.issues.append(Issue("warning", "large-body", f"about {report.tokens:,} tokens are loaded on every use; aim for under {MAX_TOKENS:,}"))
+    referenced = _references(body, folder, report, parsed.body_line)
+    _check_files(folder, referenced, report)
+    _check_evals(folder, report.name, report)
+    return report
+
+
+def validate(paths: list[Path]) -> list[Report]:
+    """Check every skill found in the paths, including name clashes between them."""
+    reports = [validate_skill(folder) for folder in find_skills([Path(p) for p in paths])]
+    by_name: dict[str, list[Report]] = {}
+    for report in reports:
+        if report.name:
+            by_name.setdefault(report.name, []).append(report)
+    for name, same in by_name.items():
+        if len(same) > 1:
+            for report in same:
+                others = ", ".join(str(r.path) for r in same if r is not report)
+                report.issues.append(Issue("error", "name-clash", f"'{name}' is also the name of {others}; an agent can load only one of them"))
+    return reports
