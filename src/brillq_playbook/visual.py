@@ -10,7 +10,7 @@ from .validate import Issue, Report
 
 _SAID = {"name-case": "lowercase letters only", "name-characters": "no underscores or signs", "name-folder": "not the name of its folder",
          "front-matter": "strict YAML rejects this", "unknown-field": "no such field", "description-short": "says too little to choose by",
-         "description-when": "does not say when to use it", "missing-file": "this file is not there", "long-body": "too long, move details out"}
+         "description-when": "does not say when to use it", "long-body": "too long, move details out"}
 _ORDER = {"error": 0, "warning": 1, "info": 2}
 
 
@@ -24,6 +24,9 @@ def _lines(report: Report) -> list[str]:
 
 def _remark(issue: Issue) -> str:
     """What is wrong, short enough for a margin."""
+    if issue.code == "missing-file":
+        name = issue.message.split(" ", 1)[0].rsplit("/", 1)[-1]
+        return f"{name if len(name) < 22 else 'this file'} is not there"
     return _SAID.get(issue.code) or issue.message.split(". ")[0].split("; ")[0].split(" (")[0]
 
 

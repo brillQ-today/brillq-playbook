@@ -1,34 +1,89 @@
 <p align="center">
-  <img src="docs/banner.png" alt="brillQ Playbook" width="100%">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/result-dark.svg">
+    <img src="docs/result-light.svg" alt="A skill with the usual mistakes marked in red pen, next to the ten bundled skills" width="100%">
+  </picture>
+</p>
+
+<h1 align="center">brillQ Playbook</h1>
+
+<p align="center"><b>Ten skills that teach coding agents to build agent systems that hold up.</b></p>
+
+<p align="center">
+  <img alt="Python 3.10 or newer" src="https://img.shields.io/badge/python-3.10%2B-C9971C?style=flat-square&labelColor=2A2F35&logo=python&logoColor=white">
+  <img alt="No dependencies" src="https://img.shields.io/badge/dependencies-none-C9971C?style=flat-square&labelColor=2A2F35">
+  <img alt="Tested on Linux, macOS and Windows" src="https://img.shields.io/badge/tested%20on-Linux%20%C2%B7%20macOS%20%C2%B7%20Windows-C9971C?style=flat-square&labelColor=2A2F35">
+  <img alt="Agent Skills: 10" src="https://img.shields.io/badge/Agent%20Skills-10-C9971C?style=flat-square&labelColor=2A2F35">
+  <a href="LICENSE"><img alt="Licence: Apache 2.0" src="https://img.shields.io/badge/licence-Apache%202.0-C9971C?style=flat-square&labelColor=2A2F35"></a>
 </p>
 
 <p align="center">
-  <b>Ten skills that teach coding agents to build agent systems that hold up.</b>
-</p>
-
-<p align="center">
-  <img alt="Python 3.10 or newer" src="https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white">
-  <a href="LICENSE"><img alt="Licence: Apache 2.0" src="https://img.shields.io/badge/licence-Apache%202.0-D22128?logo=apache&logoColor=white"></a>
-  <img alt="No dependencies" src="https://img.shields.io/badge/dependencies-none-2EA043">
-  <img alt="Tested on Linux, macOS and Windows" src="https://img.shields.io/badge/tested%20on-Linux%20%C2%B7%20macOS%20%C2%B7%20Windows-0969DA?logo=githubactions&logoColor=white">
-  <img alt="Agent Skills: 10" src="https://img.shields.io/badge/Agent%20Skills-10-1B9AAA">
-</p>
-
-<p align="center">
-  <a href="#-what-it-does">What it does</a> ·
   <a href="#-quick-start">Quick start</a> ·
-  <a href="#-the-skills">The skills</a> ·
-  <a href="#-validate-any-skill">Validate any skill</a> ·
-  <a href="#-benchmark-skill-evaluations">Benchmark</a>
+  <a href="#-every-result-is-a-picture">Pictures and reports</a> ·
+  <a href="#-side-by-side">Side by side</a> ·
+  <a href="#-usage">Usage</a> ·
+  <a href="#-the-brillq-family">The brillQ family</a>
 </p>
 
+<table>
+  <tr>
+    <td width="50%" valign="top"><b>📘 Ten skills for agent systems</b><br>Architecture, tools, context, edits, approvals, budgets, tracing, injection, evals, failures.</td>
+    <td width="50%" valign="top"><b>🔍 A validator for any skill</b><br>Finds what makes an agent ignore a skill, with the line and what to change.</td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><b>📥 Installs without overwriting</b><br>Into Claude Code or any client that reads Agent Skills. Folders you changed stay as they are.</td>
+    <td width="50%" valign="top"><b>📊 Measures whether a skill helps</b><br>Pass rate, time and tokens with the skill and without it.</td>
+  </tr>
+</table>
+
+## 🚀 Quick start
+
+```bash
+pip install brillq-playbook
+brillq-playbook demo
+```
+
 <p align="center">
-  <sub>Python library and command line tool by <a href="https://brillq.today">brillQ</a></sub>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/demo-dark.svg">
+    <img src="docs/demo-light.svg" alt="brillq-playbook demo: the command is typed, then its real output appears" width="100%">
+  </picture>
 </p>
+
+The demo runs in about a second on built-in sample data, with no API key, no network and no configuration, and the animation shows its real output. The broken skill is an example; the ten bundled skills go through the same validator. If the command is not found, `python -m brillq_playbook demo` does the same.
+
+## 🎨 Every result is a picture
+
+`--report FILE` saves the result as a page you can send to anyone: the animated picture first, then the details in tables. It is one file that works offline, runs no scripts, loads nothing and follows the light or dark setting of the reader. A name ending in `.svg` saves the picture alone, ready for a README or a pull request.
+
+```bash
+brillq-playbook validate path/to/skills --report skills.html
+brillq-playbook demo --report demo.html
+```
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/more-dark.svg">
+    <img src="docs/more-light.svg" alt="The ten skills of this package and what each costs when an agent loads it." width="100%">
+  </picture>
+</p>
+
+<p align="center"><sub>The ten skills of this package and what each costs when an agent loads it. Both pictures on this page are drawn by the tool from a real result.</sub></p>
+
+## 🆚 Side by side
+
+| | A long rules file | A folder of copied skills | brillQ Playbook |
+|---|:---:|:---:|:---:|
+| Loaded only when the task needs it | — | ✅ | ✅ |
+| Checked against the specification | — | — | ✅ |
+| Commands in it are verified | — | — | ✅ |
+| Comes with test cases | — | — | ✅ |
+| Updates without losing your edits | — | — | ✅ |
+| Shows whether it helps | by feeling | by feeling | with a benchmark |
 
 ## 💡 In plain words
 
-Coding agents such as Claude Code, Codex, Gemini CLI, GitHub Copilot and Cursor now build agent systems themselves. They are good at a prototype, and they repeat the mistakes that break agent systems later: too many agents, tools the model misuses, context that overflows, edits that land in the wrong place, actions nobody approved, runs that loop, missing traces, prompt injection, untested changes and failures nobody can explain.
+Coding agents such as Claude Code, Codex, Gemini CLI, GitHub Copilot and Cursor build agent systems themselves. They are good at a prototype, and they repeat the mistakes that break agent systems later: too many agents, tools the model misuses, context that overflows, edits that land in the wrong place, actions nobody approved, runs that loop, missing traces, prompt injection, untested changes and failures nobody can explain.
 
 brillQ Playbook gives them ten [Agent Skills](https://agentskills.io), folders of instructions an agent loads when a task needs them, written the way careful engineers work: a checklist, the gotchas, and a tool to check each step that can be checked, each skill with three test cases. The package also installs the skills where your agent reads them without overwriting your changes, validates any Agent Skill, and benchmarks skill evaluations.
 
@@ -42,19 +97,6 @@ Use it to teach your coding agent to build agent systems that hold up in product
 - 📥 **Safe install.** `brillq-playbook install --client claude` puts the skills where Claude Code reads them; folders you changed are never overwritten.
 - 🔍 **A validator for any skill.** `brillq-playbook validate` checks any Agent Skill against the specification and the usual mistakes, each with the line and what to change.
 - 📊 **A benchmark for skill evaluations.** Pass rate, time and tokens with and without the skill, from the official evaluation workspace layout.
-
-## 🚀 Quick start
-
-<p align="center">
-  <img src="docs/demo.gif" alt="brillq-playbook demo: the command is typed, then its real output appears" width="100%">
-</p>
-
-```bash
-pip install brillq-playbook
-brillq-playbook demo
-```
-
-That is all it takes to see it work. The demo runs in about a second on built-in sample data, with no API key, no network and no configuration, and the animation above shows its real output. The broken skill is an example; the ten bundled skills go through the same validator. If the command is not found, `python -m brillq_playbook demo` does the same.
 
 ## 🧰 The skills
 
@@ -176,9 +218,26 @@ install(bundled(), target_dir("claude"), version="0.1.0")
 - Token counts are estimates (about four characters per token).
 - Skills that name a brillQ tool assume it is installed; each skill says which one in its `compatibility` field.
 
+## 🧰 The brillQ family
+
+Ten small tools for people who build with AI agents. Each works on its own, has no dependencies and shows its result as a picture.
+
+| | |
+|---|---|
+| **brillQ Playbook** | ten skills that teach coding agents to build agent systems |
+| [brillQ Probe](https://github.com/brillQ824/brillq-probe) | an MCP server seen the way an agent sees it |
+| [brillQ Schema](https://github.com/brillQ824/brillq-schema) | one JSON Schema for every model provider |
+| [brillQ Digest](https://github.com/brillQ824/brillq-digest) | tables and time series in a few hundred tokens |
+| [brillQ Patch](https://github.com/brillQ824/brillq-patch) | applies the patches models actually write |
+| [brillQ Flow](https://github.com/brillQ824/brillq-flow) | stops prompt injection at the tool call |
+| [brillQ Ledger](https://github.com/brillQ824/brillq-ledger) | approvals, exactly-once actions and budgets |
+| [brillQ Fuse](https://github.com/brillQ824/brillq-fuse) | a circuit breaker for runs that loop or overspend |
+| [brillQ Signal](https://github.com/brillQ824/brillq-signal) | checks agent traces against the OpenTelemetry conventions |
+| [brillQ Culprit](https://github.com/brillQ824/brillq-culprit) | finds the step that broke a failed run |
+
 ## 📄 Licence
 
-Apache License 2.0. Copyright 2026 brillQ sp. z o.o.
+Apache License 2.0. Copyright 2026 brillQ sp. z o.o. The fonts in the reports (Poppins, Caveat, JetBrains Mono) are under the SIL Open Font License 1.1.
 
 Contact: hello@brillq.today
 
