@@ -7,6 +7,7 @@ First public release.
 - Ten Agent Skills for building agent systems: architecture, tools and MCP servers, context, file edits, approvals, budgets, tracing, prompt injection defence, evals and failure analysis, each with three test cases in `evals/evals.json`.
 - `install` and `status` for `.agents/skills`, `.claude/skills` or any folder, in a project or the home folder, without overwriting local changes.
 - `validate` for any Agent Skill: specification rules, front matter that strict parsers reject, descriptions, size, file references, unmentioned and risky files, eval files and name clashes.
+- The validator measured on 1,993 public skills, next to the reference tool of the specification (`validation/`).
 - `benchmark` to aggregate graded runs with and without a skill into `benchmark.json`, with the assertions that tell the configurations apart.
 - `brillq-playbook demo`: a tour on built-in sample data that needs no setup, and an overview when the command is run without arguments.
 - Coloured output on terminals (switched off by `NO_COLOR`), one-line messages instead of tracebacks for wrong input, and `python -m brillq_playbook` as a second way to start the tool.

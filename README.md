@@ -12,6 +12,7 @@
 <p align="center">
   <a href="https://github.com/brillQ824/brillq-playbook/actions/workflows/ci.yml"><img alt="Status of the tests on Linux, macOS and Windows" src="https://img.shields.io/github/actions/workflow/status/brillQ824/brillq-playbook/ci.yml?branch=main&style=flat-square&labelColor=2A2F35&logo=github&logoColor=white&label=tests%20on%20Linux%20%C2%B7%20macOS%20%C2%B7%20Windows"></a>
   <a href="https://github.com/brillQ824/brillq-playbook/tree/coverage"><img alt="Share of the code that the tests run" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FbrillQ824%2Fbrillq-playbook%2Fcoverage%2Fbadge.json&style=flat-square&labelColor=2A2F35"></a>
+  <a href="validation/README.md"><img alt="Status of the measurement on data made by others" src="https://img.shields.io/github/actions/workflow/status/brillQ824/brillq-playbook/validation.yml?branch=main&style=flat-square&labelColor=2A2F35&logo=github&logoColor=white&label=measured%20on%20data%20of%20others"></a>
   <br>
   <img alt="Python 3.10 or newer" src="https://img.shields.io/badge/python-3.10%2B-C9971C?style=flat-square&labelColor=2A2F35&logo=python&logoColor=white">
   <img alt="No dependencies" src="https://img.shields.io/badge/dependencies-none-C9971C?style=flat-square&labelColor=2A2F35">
@@ -23,6 +24,7 @@
   <a href="#-quick-start">Quick start</a> ·
   <a href="#-every-result-is-a-picture">Pictures and reports</a> ·
   <a href="#-side-by-side">Side by side</a> ·
+  <a href="#-measured-on-data-made-by-others">Measured</a> ·
   <a href="#-validate-any-skill">Validate any skill</a> ·
   <a href="#-the-brillq-family">The brillQ family</a>
 </p>
@@ -82,6 +84,25 @@ brillq-playbook demo --report demo.html
 | Comes with test cases | — | — | ✅ |
 | Updates without losing your edits | — | — | ✅ |
 | Shows whether it helps | by feeling | by feeling | with a benchmark |
+
+## 📏 Measured on data made by others
+
+<p align="center">
+  <picture>
+    <source media="(max-width: 700px) and (prefers-color-scheme: dark)" srcset="docs/measured-phone-dark.svg">
+    <source media="(max-width: 700px)" srcset="docs/measured-phone-light.svg">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/measured-dark.svg">
+    <img src="docs/measured-light.svg" alt="All 771 public skills that break a rule are found. Skills that break a rule found (771 of 1,993 public ones): brillQ Playbook 100.0%, skills-ref, the reference tool 83.3%. Sound skills reported by mistake (1,222 public ones that keep every rule): brillQ Playbook 0.0%, skills-ref, the reference tool 0.0%. Ways to break a rule always found (27, each tried on 100 skills): brillQ Playbook 100.0%, skills-ref, the reference tool 81.5%. Its other reports that are true (40 of 656, drawn at random and read by hand): brillQ Playbook 95.0%. Not measured: whether the ten skills help an agent. That takes runs with and without them." width="100%">
+  </picture>
+</p>
+
+The [42 collections](https://github.com/libukai/awesome-agent-skills) that a public list calls official hold 1,993 different skills, by Anthropic, AWS, Google, Microsoft, NVIDIA, OpenAI and others. `brillq-playbook validate` read them all, and so did [skills-ref](https://pypi.org/project/skills-ref/), the reference tool of the [Agent Skills](https://github.com/agentskills/agentskills) project.
+
+- **It finds what breaks the specification.** 771 of the skills break a rule, and all are reported; the reference tool reports 83.3%. The other 129 hold a list or a mapping where the specification asks for text, in `metadata` or `allowed-tools`. Neither tool reports one of the 1,222 sound skills.
+- **Its other reports mostly hold.** They name links that lead nowhere, descriptions that do not say when to use the skill, or test cases in another format than the guide asks for. 40 of them were drawn at random and read by hand, and 95.0% are true.
+- **What is not measured.** Whether an agent works better with the ten skills of this package takes runs of a model with and without them; `brillq-playbook benchmark` compares such runs. And what breaks a rule is our own plain reading of the specification, written without either tool. More in [validation/README.md](validation/README.md).
+
+brillQ ran the measurement; the skills and the reference tool are the work of others. [GitHub repeats it](https://github.com/brillQ824/brillq-playbook/actions/workflows/validation.yml) after every change of the code, and so can you: `python validation/run.py --check`. If you try the validator on skills of your own, [tell us what came out](https://github.com/brillQ824/brillq-playbook/issues/new?template=2-measurement.yml), good or bad.
 
 ## 💡 In plain words
 
@@ -155,16 +176,16 @@ brillq-playbook validate .claude/skills --fail-on warning --json
 
 It checks the specification (front matter, name rules, the name matching the folder, field lengths, allowed fields) and what makes skills work badly in practice:
 
-- front matter that strict YAML parsers reject or read differently (an unquoted `: `, a ` #` that turns the rest into a comment, numbers where text is expected);
+- front matter that strict YAML parsers reject or read differently (an unquoted `: `, a ` #` that turns the rest into a comment, numbers and lists where text is expected);
 - descriptions too short to choose by, or that never say when to use the skill;
 - bodies over 500 lines or about 5,000 tokens;
-- links and paths to files that do not exist, absolute paths, paths and links that leave the skill folder;
+- links to files that do not exist, absolute paths, paths and links that leave the skill folder, and as a note the paths in code that are not in the skill;
 - files in `scripts/`, `references/` and `assets/` that nothing mentions, references that link on to further files;
 - compiled programs, very large files;
 - `evals/evals.json` structure, missing input files and assertions;
 - two skills with the same name in the folders checked together.
 
-On the 19 skills in the `skills` folder of the public `anthropics/skills` repository (checked on 16 December 2026) it reported one specification error (a description over 1,024 characters), six warnings (three bodies over 5,000 tokens, one over 500 lines, two descriptions that do not say when to use the skill) and eight notes about unmentioned helper files.
+How well it does this on 1,993 public skills, next to the reference tool of the specification, is [measured](#-measured-on-data-made-by-others).
 
 ## 📊 Benchmark skill evaluations
 
@@ -244,6 +265,7 @@ Ten small tools for people who build with AI agents. Each works on its own, has 
 | **Tests** | [run on GitHub](https://github.com/brillQ824/brillq-playbook/actions/workflows/ci.yml) after every change and every week: Linux with Python 3.10 to 3.15, Windows and macOS with Python 3.13, together with checks of types and style |
 | **The family** | [one agent that uses all ten](https://github.com/brillQ824/brillQ/tree/main/integration): after every push this library [runs together with the nine others](https://github.com/brillQ824/brillq-playbook/actions/workflows/family.yml) |
 | **Coverage** | [a public page](https://github.com/brillQ824/brillq-playbook/tree/coverage) shows for every file which lines and branches the tests run |
+| **Validation** | [validation/](validation/README.md): the validator measured on the skills and with the tools of others, with what it misses; [repeated on GitHub](https://github.com/brillQ824/brillq-playbook/actions/workflows/validation.yml) after every change of the code |
 | **Security** | [SECURITY.md](SECURITY.md): what the library touches, its known limits, and how to report a vulnerability |
 | **Contributions** | [CONTRIBUTING.md](CONTRIBUTING.md): where to start, how to set up, and what we look for |
 | **Citation** | [CITATION.cff](CITATION.cff), also behind "Cite this repository" on GitHub |

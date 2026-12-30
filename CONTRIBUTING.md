@@ -62,6 +62,7 @@ GitHub runs the same checks for every pull request, on Linux with Python 3.10 to
 | [`install.py`](src/brillq_playbook/install.py) | The bundled skills, and installing them where agents look for skills |
 | [`validate.py`](src/brillq_playbook/validate.py) | Check Agent Skills against the specification and for problems that make them work badly |
 | [`visual.py`](src/brillq_playbook/visual.py) | The picture and the report of validated skills: the worst one marked with a red pen, all of them on a shelf |
+| [`validation/`](validation) | measurements on data made by others |
 | [`skills/`](skills) | the ten skills |
 | [`tests/`](tests) | the tests; `test_console.py` and `test_report.py` are the same in every brillQ library |
 | `_console.py`, `_stage.py` | terminal output and drawing, the same files in all ten brillQ libraries: please open an issue before you change them |
