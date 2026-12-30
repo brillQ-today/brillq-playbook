@@ -58,6 +58,7 @@ def run(report: str | None = None) -> int:
 
     heading("The validator")
     with sample_files({"release-notes/SKILL.md": BROKEN}) as folder:
+        (folder / "release-notes" / "scripts").mkdir()
         checked = validate_skill(folder / "release-notes")
         skills = bundled()
         bundle = validate([skills[0].path.parent])

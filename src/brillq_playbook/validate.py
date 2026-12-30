@@ -11,6 +11,7 @@ import os
 import re
 import unicodedata
 from dataclasses import dataclass, field
+from functools import cache
 from pathlib import Path
 from typing import Any
 from urllib.parse import unquote
@@ -23,6 +24,11 @@ SKILL_DIRS = ("scripts", "references", "assets")
 LINK = re.compile(r"(?<!!)\[[^\]]{0,500}\]\(\s{0,50}(?:<([^<>]{1,500})>|([^)\s<>]{1,500}))(?:\s{1,50}(?:\"[^\"]{0,500}\"|'[^']{0,500}'))?\s{0,50}\)")
 IMAGE = re.compile(r"!\[[^\]]{0,500}\]\(\s{0,50}(?:<([^<>]{1,500})>|([^)\s<>]{1,500}))")
 MENTION = re.compile(r"(?<![\w./-])((?:scripts|references|assets)/[\w./-]*\w)")
+CODE = re.compile(r"(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)")
+PATTERN = re.compile(r"[-./]*[<*{$\[\u2026]|:\d")  # what follows the fixed part of references/<name>.md or a line number
+STAND_IN = re.compile(r"/(?:\w|foo|bar|name|file|filename)\.\w+$|/node_modules\b", re.I)
+OF_ANOTHER = re.compile(r"(?:(?<!\bthe skill)(?<!\bthis skill)['\u2019]s|\b(?:its|their))[\s`*#(\"]*$")  # the build skill's `references/x.md`
+ABSOLUTE = re.compile(r"[/\\]|[A-Za-z]:[/\\]")  # never looked up: it may name a folder on another computer
 MODULE = re.compile(r"(?<![\w.])(scripts(?:\.[A-Za-z_]\w*)+)")
 DOCUMENT = re.compile(r"(?<![\w-])-*(\w[\w-]*\.md)\b")
 BARE = re.compile(r"`([\w.-]+\.(?:py|sh|js|mjs|ts|md|json|txt|csv|ya?ml|html|xsd))`")
@@ -164,10 +170,32 @@ def inside(folder: Path, path: Path) -> bool:
     return folder.resolve() in path.resolve().parents
 
 
+def _there(path: Path) -> bool:
+    try:
+        return path.exists()
+    except (OSError, ValueError):  # a name that no file can have
+        return False
+
+
 def _target(match: re.Match[str], base: Path) -> str:
     """The file a link names, without the anchor and with %20 and the like read as characters."""
     target = str(match.group(match.lastindex or 0)).split("#")[0]
-    return target if (base / target).exists() else unquote(target)
+    if ABSOLUTE.match(target):
+        return target
+    if match.re is MENTION and not _there(base / target):
+        whole = str(re.compile(r"[^`\n]+").findall(match.string, match.start(), match.start() + 255)[0]).strip()
+        return whole if _there(base / whole) else target  # a name with spaces, up to the end of the code
+    return target if _there(base / target) else unquote(target).replace("\0", "")
+
+
+def _elsewhere(line: str, match: re.Match[str], before: str, in_code: bool) -> bool:
+    """Whether the text around a path says that it is not a file of the skill."""
+    if PATTERN.match(line, match.end()) or STAND_IN.search(match[1]):
+        return True  # a pattern or a placeholder
+    if OF_ANOTHER.search(f"{before[-60:]}\n{line[max(0, match.start() - 60):match.start()]}"):
+        return True
+    # words with a slash between them, such as assets/variants
+    return not in_code and "." not in match[1].rsplit("/", 1)[-1] and not line.startswith("/", match.end())
 
 
 def _references(body: str, folder: Path, report: Report, body_line: int) -> set[Path]:
@@ -175,7 +203,7 @@ def _references(body: str, folder: Path, report: Report, body_line: int) -> set[
     referenced: set[Path] = set()
     for match in MODULE.finditer(body):
         module = folder / (match.group(1).replace(".", "/") + ".py")
-        if module.exists():
+        if _there(module):
             referenced.add(module.resolve())
     names = set(BARE.findall(body)) | set(DOCUMENT.findall(body))
     if names:
@@ -184,8 +212,28 @@ def _references(body: str, folder: Path, report: Report, body_line: int) -> set[
                 referenced.add(path.resolve())
     root = folder.resolve()
     fence = ""
-    missing: set[str] = set()
-    for number, line in enumerate(body.split("\n"), body_line):
+    reported: set[str] = set()
+    lines = body.split("\n")
+    start = 0  # of the paragraph
+
+    @cache
+    def neighbours() -> set[str]:
+        return {path.parent.name for path in root.parent.glob("*/SKILL.md")}
+
+    @cache
+    def named(start: int) -> list[Path]:
+        """The skills next to this one that a paragraph names."""
+        end = next((at for at in range(start, len(lines)) if not lines[at].strip()), len(lines))
+        return [root.parent / name for name in neighbours() & set(re.findall(r"[a-z0-9][a-z0-9-]*", "\n".join(lines[start:end])))]
+
+    for at, line in enumerate(lines):
+        number = body_line + at
+        if not line.strip():
+            start = at + 1
+
+        def add(level: str, code: str, message: str, line: int = number) -> None:
+            report.issues.append(Issue(level, code, message, line=line))
+
         marker = FENCE.match(line)
         if marker and not fence:
             fence = marker[1]
@@ -193,33 +241,45 @@ def _references(body: str, folder: Path, report: Report, body_line: int) -> set[
         if marker and marker[1].startswith(fence) and not marker[2].strip():
             fence = ""
             continue
-        patterns = ((MENTION, False),) if fence else ((LINK, True), (IMAGE, True), (MENTION, False))
-        for pattern, explicit in patterns:
-            if pattern is MENTION and not fence:
-                line = IMAGE.sub(" ", LINK.sub(" ", line))  # their targets are checked as links
-            for match in pattern.finditer(line):
+        text = line if fence else CODE.sub(lambda code: "\0" * len(code[0]), line)  # code that shows a link is not a link
+        links = [] if fence else [*LINK.finditer(text), *IMAGE.finditer(text)]
+        for link in links:  # their targets are checked as links
+            line = line[:link.start()] + " " * len(link[0]) + line[link.end():]
+        for explicit, matches in ((True, links), (False, MENTION.finditer(line))):
+            for match in matches:
                 target = _target(match, folder)
-                if not target or re.match(r"^[a-z][a-z0-9+.-]*:", target, re.I) or target.startswith("#"):
+                absolute = ABSOLUTE.match(target)
+                if not target or (re.match(r"^[a-z][a-z0-9+.-]*:", target, re.I) and not absolute):
                     continue
                 if explicit and "/" not in target and "." not in target:
                     continue  # a placeholder such as [Title](URL), not a file
-                if target.startswith("/") or re.match(r"^[A-Za-z]:\\", target):
-                    report.issues.append(Issue("error", "absolute-path", f"{target} is an absolute path; use a path relative to the skill folder", line=number))
+                if target in reported:
                     continue
-                if target in missing:
-                    continue  # already reported once
-                resolved = (folder / target).resolve()
-                if root not in resolved.parents and resolved != root:
-                    report.issues.append(Issue("error", "path-outside", f"{target} points outside the skill folder", line=number))
+                if absolute:
+                    add("error", "absolute-path", f"{target} is an absolute path; use a path relative to the skill folder")
+                    reported.add(target)
                     continue
-                if resolved.exists():
+                resolved = Path(os.path.realpath(folder / target))  # unlike resolve() also when links point at each other
+                within = resolved == root or root in resolved.parents
+                if within and _there(resolved):
                     referenced.add(resolved)
+                    continue
+                top = target.split("/")[0]
+                if not within and _there(resolved):
+                    add("warning", "path-outside", f"{target} lies outside the skill folder and is missing when the skill is installed alone")
+                elif not within:
+                    add("error", "path-outside", f"{target} points outside the skill folder, and nothing is there")
                 elif explicit:
-                    missing.add(target)
-                    report.issues.append(Issue("error", "missing-file", f"{target} does not exist", line=number))
-                else:
-                    missing.add(target)
-                    report.issues.append(Issue("warning", "missing-file", f"{target} is mentioned but does not exist in the skill", line=number))
+                    add("error", "missing-file", f"{target} does not exist")
+                elif _elsewhere(line, match, lines[at - 1] if at else "", bool(fence) or text[match.start()] == "\0"):
+                    continue
+                elif any(_there(skill / match[1]) for skill in named(start)):
+                    continue  # a file of the skill next to this one
+                elif top == "references" or (folder / top).is_dir():
+                    add("warning", "missing-file", f"{target} is mentioned but does not exist in the skill")
+                else:  # other projects have scripts and assets, too
+                    add("info", "missing-file", f"{target} is mentioned, but the skill has no {top} folder; if it is a file of the project, say so")
+                reported.add(target)
     return referenced
 
 
@@ -231,9 +291,9 @@ def _indirect(folder: Path, referenced: set[Path]) -> set[Path]:
         for pattern in (MENTION, LINK):
             for match in pattern.finditer(text):
                 for base in (folder, doc.parent):
-                    candidate = (base / _target(match, base)).resolve()
-                    if candidate.is_file():
-                        found.add(candidate)
+                    target = _target(match, base)
+                    if not ABSOLUTE.match(target) and _there(base / target):
+                        found.add((base / target).resolve())
     return found
 
 
@@ -269,7 +329,7 @@ def _check_files(folder: Path, referenced: set[Path], report: Report) -> None:
             text = path.read_text(encoding="utf-8", errors="replace")
             for match in LINK.finditer(text):
                 linked = _target(match, path.parent)
-                if linked and not re.match(r"[a-z][a-z0-9+.-]*:", linked, re.I) and (path.parent / linked).exists():
+                if linked and not re.match(r"[a-z][a-z0-9+.-]*:", linked, re.I) and not ABSOLUTE.match(linked) and _there(path.parent / linked):
                     report.issues.append(Issue("info", "nested-reference", f"links on to {linked}; keep references one level deep from SKILL.md", rel))
                     break
 

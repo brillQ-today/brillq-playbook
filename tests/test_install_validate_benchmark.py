@@ -331,6 +331,75 @@ def test_links_and_fences(tmp_path):
     assert [(i.code, i.line) for i in report.issues] == [("absolute-path", 6), ("missing-file", 13)]
 
 
+def found(folder: Path) -> list[tuple[str, str, str]]:
+    return [(i.level, i.code, i.message.split(" ")[0]) for i in validate_skill(folder).issues]
+
+
+def test_code_and_placeholders_are_not_missing_files(tmp_path):
+    folder = make_skill(tmp_path, body=(
+        "Cite as `[file:line](URL/blob/BRANCH/file#L1)` or `scripts/tool.py:15`, show a picture as ``![x](`name`.png)``.\n"
+        "Read `references/spec_<action>.yaml`, `references/phase-N-*.md`, `references/{a,b}.md`, `references/NAME.md` and `references/x.md`.\n"
+        "Delete `scripts/node_modules/`. One asset or many assets/variants? See `references/Old Notes.txt`.\n"))
+    for name in ("scripts/run.py", "references/Old Notes.txt", "assets/logo.svg"):
+        (folder / name).parent.mkdir(exist_ok=True)
+        (folder / name).write_text("x", encoding="utf-8")
+    assert found(folder) == [("info", "unreferenced-file", "SKILL.md"), ("info", "unreferenced-file", "SKILL.md")]
+    page = (folder / "SKILL.md").read_text(encoding="utf-8")
+    (folder / "SKILL.md").write_text(page + "[`a`](references/gone.md), `scripts/gone.py`, again scripts/gone.py.\n", encoding="utf-8")
+    assert found(folder)[:2] == [("error", "missing-file", "references/gone.md"), ("warning", "missing-file", "scripts/gone.py")]
+
+
+def test_files_of_other_skills_and_projects(tmp_path):
+    other = make_skill(tmp_path, "other")
+    (other / "references").mkdir()
+    (other / "references" / "schema.md").write_text("x", encoding="utf-8")
+    for number, (body, expected) in enumerate({
+        "Load the `other` skill,\nthen read `references/schema.md`.": [],
+        "Read `references/schema.md`.": [("warning", "missing-file", "references/schema.md")],
+        "See the build skill's `references/api.md` and the chosen model's\n`references/info.yaml`.": [],
+        "See this skill's `references/api.md`.": [("warning", "missing-file", "references/api.md")],
+        "Run `scripts/build.sh`.": [("info", "missing-file", "scripts/build.sh")],
+        "[a](../other/SKILL.md) [b](../other/SKILL.md) [c](../gone/SKILL.md)": [
+            ("warning", "path-outside", "../other/SKILL.md"), ("error", "path-outside", "../gone/SKILL.md")]}.items()):
+        assert found(make_skill(tmp_path, f"s{number}", body + "\n")) == expected, body
+
+
+def test_names_that_no_file_can_have(tmp_path):
+    long = "x" * 300
+    folder = make_skill(tmp_path, body=f"[a]({long}.md) [b](a%00b.md) [c](references/c.md) python -m scripts.{long}\n")
+    (folder / "references").mkdir()
+    (folder / "references" / "c.md").write_text(f"[a]({long}.md) scripts/{long}.py [b](/etc) [c](c.md)", encoding="utf-8")
+    assert [(level, code) for level, code, _ in found(folder)] == [("error", "missing-file")] * 2 + [("info", "nested-reference")]
+
+
+def test_absolute_paths_are_never_looked_up(tmp_path, monkeypatch):
+    seen: list[str] = []
+    exists = Path.exists
+    monkeypatch.setattr(Path, "exists", lambda path: seen.append(str(path)) or exists(path))
+    folder = make_skill(tmp_path, body="[a](/etc/hosts) [b](//server/share/b.md) [c](\\\\server\\share\\c.md) [d](C:\\d.md) [e](https://example.org/e.md)\n")
+    assert [(level, code) for level, code, _ in found(folder)] == [("error", "absolute-path")] * 4
+    assert not [path for path in seen if "server" in path or "hosts" in path or "d.md" in path]
+
+
+def test_links_that_point_at_each_other(tmp_path):
+    folder = make_skill(tmp_path, body="Run `scripts/a.py`, then see [b](scripts/b.py).\n")
+    (folder / "scripts").mkdir()
+    link("b.py", folder / "scripts" / "a.py")
+    link("a.py", folder / "scripts" / "b.py")
+    assert codes(folder) == {"missing-file", "symlink-broken"}
+
+
+def test_many_paths_take_no_longer_than_one(tmp_path):
+    for number in range(100):
+        make_skill(tmp_path, f"w{number}")
+    folder = make_skill(tmp_path)
+    began = time.monotonic()
+    for body in ("\n".join(f"w{n} x{n} scripts/f{n}.py" for n in range(1_500)), " ".join(f"w{n} `scripts/f{n}.py`" for n in range(1_500)), "scripts/a " * 4_000):
+        (folder / "SKILL.md").write_text(f"---\nname: demo-skill\ndescription: x\n---\n{body}\n", encoding="utf-8")
+        validate_skill(folder)
+    assert time.monotonic() - began < 20  # minutes when each path looks through the whole text again
+
+
 def test_limits_and_field_checks(tmp_path):
     folder = make_skill(tmp_path, "-bad--name", "word " * 5000, "This skill helps. Use when " + "x" * 1100)
     assert {"name-hyphen", "name-hyphens", "description-too-long", "description-wording", "large-body"} <= codes(folder)
