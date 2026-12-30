@@ -400,6 +400,19 @@ def test_many_paths_take_no_longer_than_one(tmp_path):
     assert time.monotonic() - began < 20  # minutes when each path looks through the whole text again
 
 
+def test_evals_are_no_part_of_the_specification(tmp_path):
+    folder = make_skill(tmp_path)
+    (folder / "evals" / "files").mkdir(parents=True)
+    (folder / "evals" / "files" / "a.csv").write_text("x", encoding="utf-8")
+    case = {"prompt": "p", "expected_output": "e", "assertions": ["x"], "files": ["evals/files/a.csv", "files/a.csv"]}
+    for data, expected in {json.dumps({"evals": [case]}): set(), json.dumps([{"question": "q"}]): {("warning", "evals-format")},
+                           json.dumps({"evals": [{**case, "files": ["files/b.csv", "/b.csv"]}]}): {("warning", "evals-file"), ("warning", "evals-file-outside")},
+                           json.dumps({"evals": [{"id": 1, "files": "a", "assertions": "a"}, {"id": 1}, 5]}) + "x": {("warning", "evals-json")}}.items():
+        (folder / "evals" / "evals.json").write_text(data, encoding="utf-8")
+        report = validate_skill(folder)
+        assert report.ok and {(i.level, i.code) for i in report.issues} == expected
+
+
 def test_limits_and_field_checks(tmp_path):
     folder = make_skill(tmp_path, "-bad--name", "word " * 5000, "This skill helps. Use when " + "x" * 1100)
     assert {"name-hyphen", "name-hyphens", "description-too-long", "description-wording", "large-body"} <= codes(folder)

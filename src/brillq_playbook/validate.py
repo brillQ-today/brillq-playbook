@@ -335,52 +335,57 @@ def _check_files(folder: Path, referenced: set[Path], report: Report) -> None:
 
 
 def _check_evals(folder: Path, name: str | None, report: Report) -> None:
+    """Test cases as the guide of agentskills.io describes them. They are no part of the specification, so nothing here is an error."""
     path = folder / "evals" / "evals.json"
     if not path.exists() or not inside(folder, path):
         return
     rel = "evals/evals.json"
 
-    def add(level: str, code: str, message: str) -> None:
+    def add(code: str, message: str, level: str = "warning") -> None:
         report.issues.append(Issue(level, code, message, rel))
 
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (json.JSONDecodeError, UnicodeDecodeError) as error:
-        add("error", "evals-json", f"not valid JSON: {error}")
+        add("evals-json", f"not valid JSON: {error}")
         return
     if not isinstance(data, dict) or not isinstance(data.get("evals"), list) or not data["evals"]:
-        add("error", "evals-format", "expected an object with a non-empty 'evals' list")
+        add("evals-format", "not in the format of the evaluation guide, an object with a list of test cases called 'evals'")
         return
     if name and data.get("skill_name") not in (None, name):
-        add("warning", "evals-skill-name", f"skill_name is '{data.get('skill_name')}' but the skill is '{name}'")
+        add("evals-skill-name", f"skill_name is '{data.get('skill_name')}' but the skill is '{name}'")
     seen: list[object] = []
     for index, case in enumerate(data["evals"], 1):
         label = f"eval {case.get('id', index) if isinstance(case, dict) else index}"
         if not isinstance(case, dict):
-            add("error", "evals-format", f"{label} is not an object")
+            add("evals-format", f"{label} is not an object")
             continue
         if case.get("id") in seen:
-            add("error", "evals-id", f"{label}: the id is used twice")
+            add("evals-id", f"{label}: the id is used twice")
         seen.append(case.get("id"))
         if not isinstance(case.get("prompt"), str) or not case["prompt"].strip():
-            add("error", "evals-prompt", f"{label} has no prompt")
+            add("evals-prompt", f"{label} has no prompt")
         if not isinstance(case.get("expected_output"), str) or not case["expected_output"].strip():
-            add("warning", "evals-expected", f"{label} does not describe the expected output")
+            add("evals-expected", f"{label} does not describe the expected output")
         files = case.get("files") or []
         if not isinstance(files, list) or not all(isinstance(f, str) for f in files):
-            add("error", "evals-files", f"{label}: files must be a list of paths")
+            add("evals-files", f"{label}: files must be a list of paths")
             files = []
         for item in files:
-            resolved = (folder / item).resolve()
-            if folder.resolve() not in resolved.parents:
-                add("error", "evals-file-outside", f"{label}: {item} is outside the skill folder")
-            elif not resolved.exists():
-                add("error", "evals-file", f"{label}: {item} does not exist")
+            file = item.replace("\0", "")
+            places = [] if ABSOLUTE.match(file) else [Path(os.path.realpath(base / file)) for base in (folder, path.parent)]  # both are in use
+            within = [place for place in places if folder.resolve() in place.parents]
+            if any(map(_there, within)):
+                continue
+            if places and places[0] in within:
+                add("evals-file", f"{label}: {item} does not exist")
+            else:
+                add("evals-file-outside", f"{label}: {item} is outside the skill folder")
         assertions = case.get("assertions")
         if assertions is None:
-            add("info", "evals-assertions", f"{label} has no assertions yet")
+            add("evals-assertions", f"{label} has no assertions yet", "info")
         elif not isinstance(assertions, list) or not all(isinstance(a, str) and a.strip() for a in assertions):
-            add("error", "evals-assertions", f"{label}: assertions must be a list of non-empty strings")
+            add("evals-assertions", f"{label}: assertions must be a list of non-empty strings")
 
 
 def validate_skill(folder: Path) -> Report:
