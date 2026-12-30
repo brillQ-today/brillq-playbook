@@ -189,3 +189,11 @@ def test_pictures_of_weak_missing_and_very_broken_skills(tmp_path):
         stage = visual.draw(reports)
         check(stage, visual.html(reports))
         assert words in stage.svg("light")
+
+
+def test_remarks_next_to_the_page(tmp_path):
+    make_skill(tmp_path, "other")
+    folder = make_skill(tmp_path, body="[a](../other/SKILL.md)\n[b](../gone/SKILL.md)\n[c](c.md)\n", description="Compares each invoice with the purchase orders of the company.\nallowed-tools: Read, Grep")
+    drawn = visual.draw([validate_skill(folder)]).svg("light")
+    for remark in ("does not say when to use it", "spaces, not commas", "outside the skill folder", "leads nowhere", "c.md is not there"):
+        assert remark in drawn, remark
