@@ -23,7 +23,7 @@ SKILL_DIRS = ("scripts", "references", "assets")
 # The lengths are limited so that a file made to be slow (thousands of open brackets) takes no longer than any other.
 LINK = re.compile(r"(?<!!)\[[^\]]{0,500}\]\(\s{0,50}(?:<([^<>]{1,500})>|([^)\s<>]{1,500}))(?:\s{1,50}(?:\"[^\"]{0,500}\"|'[^']{0,500}'))?\s{0,50}\)")
 IMAGE = re.compile(r"!\[[^\]]{0,500}\]\(\s{0,50}(?:<([^<>]{1,500})>|([^)\s<>]{1,500}))")
-MENTION = re.compile(r"(?<![\w./-])((?:scripts|references|assets)/[\w./-]*\w)")
+MENTION = re.compile(r"(?<![\w./-])((?:scripts|references|assets)/[\w./-]{0,300}\w)")
 CODE = re.compile(r"(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)")
 PATTERN = re.compile(r"[-./]*[<*{$\[\u2026]|:\d")  # what follows the fixed part of references/<name>.md or a line number
 STAND_IN = re.compile(r"/(?:\w|foo|bar|name|file|filename)\.\w+$|/node_modules\b", re.I)

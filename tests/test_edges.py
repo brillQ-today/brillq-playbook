@@ -155,6 +155,7 @@ def test_a_file_made_to_be_slow_is_checked_as_fast_as_any_other(tmp_path):
     began = time.monotonic()
     for number, unit in enumerate(("[x](", "![", "a-", "1-", "[x](a ")):
         validate_skill(make_skill(tmp_path / str(number), body=unit * (40_000 // len(unit))))
+    validate_skill(make_skill(tmp_path / "path", body="references/" + "a/" * 100_000 + "b.md"))
     assert time.monotonic() - began < 30  # minutes when the time grows with the square of the length
 
 
