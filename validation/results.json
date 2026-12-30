@@ -1,0 +1,713 @@
+{
+  "question": "Does brillq-playbook validate find what breaks the Agent Skills specification, and is what it reports beyond the specification true?",
+  "sources": [
+    {
+      "name": "Agent Skills specification, and skills-ref 0.1.1, the reference tool",
+      "url": "https://github.com/agentskills/agentskills",
+      "commit": "83021e2be457a9b6679148719c1f6074f0ad975e",
+      "licence": "Apache-2.0 (code), CC-BY-4.0 (text)"
+    },
+    {
+      "name": "awesome-agent-skills, the list that names the repositories",
+      "url": "https://github.com/libukai/awesome-agent-skills",
+      "commit": "3159af9b36eda650e6e4e7ac7ff8bd59f24f4983",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "ClickHouse/agent-skills",
+      "url": "https://github.com/ClickHouse/agent-skills",
+      "commit": "2ffc33593fe04ea9325a8e537b3839f6ebb7ad11",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "NVIDIA/skills",
+      "url": "https://github.com/NVIDIA/skills",
+      "commit": "8ddc5575d8af8bab9c21dd2641c02e559b1fd6a0",
+      "licence": "Apache-2.0 (code), CC-BY-4.0 (text)"
+    },
+    {
+      "name": "WordPress/agent-skills",
+      "url": "https://github.com/WordPress/agent-skills",
+      "commit": "e6d9f2b65f9d18c991c697423268418bf73cd498",
+      "licence": "GPL-2.0-or-later"
+    },
+    {
+      "name": "amd/skills",
+      "url": "https://github.com/amd/skills",
+      "commit": "07048dfef0f0945bd5935cfca55bb062a5227f0e",
+      "licence": "MIT"
+    },
+    {
+      "name": "anthropics/skills",
+      "url": "https://github.com/anthropics/skills",
+      "commit": "719bc4d770751e89b8937629f83a2f87bcdef070",
+      "licence": "stated in each skill"
+    },
+    {
+      "name": "aws/agent-toolkit-for-aws",
+      "url": "https://github.com/aws/agent-toolkit-for-aws",
+      "commit": "aab2ced90d3e14d020b6d8924112920268eceb08",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "better-auth/skills",
+      "url": "https://github.com/better-auth/skills",
+      "commit": "20c9e88a5c007461a703f1c213572b073196113e",
+      "licence": "none stated"
+    },
+    {
+      "name": "black-forest-labs/skills",
+      "url": "https://github.com/black-forest-labs/skills",
+      "commit": "8907d515b0ac270a988ec7a239add81ee13d6cba",
+      "licence": "MIT"
+    },
+    {
+      "name": "browser-use/browser-use",
+      "url": "https://github.com/browser-use/browser-use",
+      "commit": "fb2d8d0d31b2ad1203c291c9f304a53e833d360f",
+      "licence": "MIT"
+    },
+    {
+      "name": "cloudflare/skills",
+      "url": "https://github.com/cloudflare/skills",
+      "commit": "632f781b4a1f889050af7dbf70e83375135ba1ad",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "databricks/databricks-agent-skills",
+      "url": "https://github.com/databricks/databricks-agent-skills",
+      "commit": "2ec0d4e8041609e335cd04805504ef8a6370c6c9",
+      "licence": "Databricks License"
+    },
+    {
+      "name": "elastic/agent-skills",
+      "url": "https://github.com/elastic/agent-skills",
+      "commit": "73360597b91126b30626295178c943d6df685795",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "elevenlabs/skills",
+      "url": "https://github.com/elevenlabs/skills",
+      "commit": "0b96c4747da23706eb3dcd1a305f3424417d3c10",
+      "licence": "MIT"
+    },
+    {
+      "name": "expo/skills",
+      "url": "https://github.com/expo/skills",
+      "commit": "759923e0f388dbdab41d014a47fbf87a74bf6621",
+      "licence": "MIT"
+    },
+    {
+      "name": "firecrawl/cli",
+      "url": "https://github.com/firecrawl/cli",
+      "commit": "698f371569be222cd326355edb9deab8ae48a98f",
+      "licence": "ISC"
+    },
+    {
+      "name": "getsentry/skills",
+      "url": "https://github.com/getsentry/skills",
+      "commit": "6bc9c0e69772c3511c424a063e78f396566927dd",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "google-gemini/gemini-skills",
+      "url": "https://github.com/google-gemini/gemini-skills",
+      "commit": "f4f25e3c8b55af599231b0a00f97dfd56d031cb2",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "google/skills",
+      "url": "https://github.com/google/skills",
+      "commit": "a1997c6750fd9130f05c22ec68b7e0afff743cf4",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "greensock/gsap-skills",
+      "url": "https://github.com/greensock/gsap-skills",
+      "commit": "aed9cfd3277740755f6bfc1155c7aa645403b760",
+      "licence": "MIT"
+    },
+    {
+      "name": "hardhackerlabs/podwise-cli",
+      "url": "https://github.com/hardhackerlabs/podwise-cli",
+      "commit": "a9cd161ac7878815a79354769d7d1c6a0fc99d93",
+      "licence": "MIT"
+    },
+    {
+      "name": "hashicorp/agent-skills",
+      "url": "https://github.com/hashicorp/agent-skills",
+      "commit": "5e30fa5c867ba6777c37e4206babfd08049c396f",
+      "licence": "MPL-2.0"
+    },
+    {
+      "name": "huggingface/skills",
+      "url": "https://github.com/huggingface/skills",
+      "commit": "a59341a672191f53d63157755606af3c3c3b2194",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "kepano/obsidian-skills",
+      "url": "https://github.com/kepano/obsidian-skills",
+      "commit": "43d0e1faa2c671b07264cfd5e2406d6f5745eba5",
+      "licence": "MIT"
+    },
+    {
+      "name": "langgenius/dify",
+      "url": "https://github.com/langgenius/dify",
+      "commit": "fe362b76eb74023b5cbc5374dd74b17e13fc320f",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "larksuite/cli",
+      "url": "https://github.com/larksuite/cli",
+      "commit": "c1a2a8afdbabd612be2294feb862a0f8277203f4",
+      "licence": "MIT"
+    },
+    {
+      "name": "launchdarkly/agent-skills",
+      "url": "https://github.com/launchdarkly/agent-skills",
+      "commit": "e369180d1330b967043b2e742c57647cd2fd8a46",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "makenotion/skills",
+      "url": "https://github.com/makenotion/skills",
+      "commit": "10e976aa591995fd60c75ef13beba1a8aa827fcc",
+      "licence": "MIT"
+    },
+    {
+      "name": "marswaveai/skills",
+      "url": "https://github.com/marswaveai/skills",
+      "commit": "038a3e19a6f22a32532db28ea99360e83a6fe0a8",
+      "licence": "MIT"
+    },
+    {
+      "name": "microsoft/skills",
+      "url": "https://github.com/microsoft/skills",
+      "commit": "a50fc3f32c922763fef923d8ce4623fd5badbf73",
+      "licence": "MIT"
+    },
+    {
+      "name": "mongodb/agent-skills",
+      "url": "https://github.com/mongodb/agent-skills",
+      "commit": "8ac2ad547e92e29c2c4e4ceb692088a214e14967",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "openai/skills",
+      "url": "https://github.com/openai/skills",
+      "commit": "49f948faa9258a0c61caceaf225e179651397431",
+      "licence": "stated in each skill"
+    },
+    {
+      "name": "posit-dev/skills",
+      "url": "https://github.com/posit-dev/skills",
+      "commit": "2cacc6651c71834cdfa2055be63642c743669c2a",
+      "licence": "MIT"
+    },
+    {
+      "name": "redis/agent-skills",
+      "url": "https://github.com/redis/agent-skills",
+      "commit": "74708dab4b3f81a9845803c3f642a4f7d443af69",
+      "licence": "MIT"
+    },
+    {
+      "name": "remotion-dev/skills",
+      "url": "https://github.com/remotion-dev/skills",
+      "commit": "82b4a2d87e24bab5384976b91a8aa2ed3da4162a",
+      "licence": "Remotion License"
+    },
+    {
+      "name": "sanity-io/agent-toolkit",
+      "url": "https://github.com/sanity-io/agent-toolkit",
+      "commit": "535d0f7f665131857b25ade4747bb648e00355b3",
+      "licence": "MIT"
+    },
+    {
+      "name": "slidevjs/slidev",
+      "url": "https://github.com/slidevjs/slidev",
+      "commit": "57995a7fab3b67df632154fa31133a716317d9ee",
+      "licence": "MIT"
+    },
+    {
+      "name": "stripe/ai",
+      "url": "https://github.com/stripe/ai",
+      "commit": "335fe82ee80360ef58431ed621446dcc5ecad105",
+      "licence": "MIT"
+    },
+    {
+      "name": "supabase/agent-skills",
+      "url": "https://github.com/supabase/agent-skills",
+      "commit": "c9be0e931b7930f7d02126d04774d904c381e7d7",
+      "licence": "MIT"
+    },
+    {
+      "name": "vercel-labs/agent-browser",
+      "url": "https://github.com/vercel-labs/agent-browser",
+      "commit": "e461e8e92fc8b90d1952259f52b0351045ee6594",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "vercel-labs/agent-skills",
+      "url": "https://github.com/vercel-labs/agent-skills",
+      "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+      "licence": "MIT"
+    },
+    {
+      "name": "wandb/skills",
+      "url": "https://github.com/wandb/skills",
+      "commit": "064b014443828a75dd52f90f441e7731d3519252",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "wpsnote/wpsnote-skills",
+      "url": "https://github.com/wpsnote/wpsnote-skills",
+      "commit": "f67bd6aeb678ce23ebee18d05d22649ae2483c78",
+      "licence": "MIT"
+    }
+  ],
+  "data": {
+    "repositories": 42,
+    "folders with a SKILL.md": 2430,
+    "different skills": 1993,
+    "of these, with evals/evals.json": 714
+  },
+  "public skills": {
+    "skills": 1993,
+    "break a rule": 771,
+    "share that breaks a rule": "38.7% (36.6-40.8)",
+    "reference tool": {
+      "reports": 642,
+      "share": "83.3% (80.5-85.7)",
+      "misses": 129,
+      "false reports": 0
+    },
+    "brillQ Playbook": {
+      "reports": 771,
+      "share": "100.0% (99.5-100.0)",
+      "misses": 0,
+      "false reports": 0
+    },
+    "both report": 642,
+    "only the reference tool reports": 0,
+    "only brillQ Playbook reports": 129,
+    "neither reports": 1222,
+    "rules": {
+      "a field that the specification does not know": {
+        "skills": 515,
+        "skills that break only this rule": 359,
+        "reference tool": 359,
+        "brillQ Playbook": 359
+      },
+      "a list or a mapping inside metadata": {
+        "skills": 338,
+        "skills that break only this rule": 169,
+        "reference tool": 56,
+        "brillQ Playbook": 169
+      },
+      "a name that is not the name of the folder": {
+        "skills": 71,
+        "skills that break only this rule": 52,
+        "reference tool": 52,
+        "brillQ Playbook": 52
+      },
+      "allowed-tools that is not one text": {
+        "skills": 16,
+        "skills that break only this rule": 16,
+        "reference tool": 0,
+        "brillQ Playbook": 16
+      },
+      "no front matter between two --- lines": {
+        "skills": 2,
+        "skills that break only this rule": 2,
+        "reference tool": 2,
+        "brillQ Playbook": 2
+      },
+      "a description of more than 1,024 characters": {
+        "skills": 1,
+        "skills that break only this rule": 1,
+        "reference tool": 1,
+        "brillQ Playbook": 1
+      },
+      "no description": {
+        "skills": 1,
+        "skills that break only this rule": 0,
+        "reference tool": 0,
+        "brillQ Playbook": 0
+      },
+      "no name": {
+        "skills": 1,
+        "skills that break only this rule": 0,
+        "reference tool": 0,
+        "brillQ Playbook": 0
+      }
+    },
+    "can be read both ways": {
+      "a number, date, boolean or nothing in metadata, where text is asked for": 35,
+      "commas between the allowed tools, where spaces are asked for": 74,
+      "no Markdown content after the front matter": 0
+    }
+  },
+  "one rule at a time": {
+    "skills": 100,
+    "ways to break a rule": 27,
+    "always found by reference tool": 22,
+    "always found by brillQ Playbook": 27,
+    "changes that the specification allows": 19,
+    "never reported by reference tool": 18,
+    "never reported by brillQ Playbook": 18,
+    "found, of the skills changed in this way": {
+      "name of 65 characters": {
+        "reference tool": 100,
+        "brillQ Playbook": 100
+      },
+      "uppercase letter in the name": {
+        "reference tool": 100,
+        "brillQ Playbook": 100
+      },
+      "name starts with a hyphen": {
+        "reference tool": 100,
+        "brillQ Playbook": 100
+      },
+      "name ends with a hyphen": {
+        "reference tool": 100,
+        "brillQ Playbook": 100
+      },
+      "two hyphens in a row in the name": {
+        "reference tool": 100,
+        "brillQ Playbook": 100
+      },
+      "underscore in the name": {
+        "reference tool": 100,
+        "brillQ Playbook": 100
+      },
+      "folder with another name": {
+        "reference tool": 100,
+        "brillQ Playbook": 100
+      },
+      "no name": {
+        "reference tool": 100,
+        "brillQ Playbook": 100
+      },
+      "empty name": {
+        "reference tool": 100,
+        "brillQ Playbook": 100
+      },
+      "no description": {
+        "reference tool": 100,
+        "brillQ Playbook": 100
+      },
+      "empty description": {
+        "reference tool": 100,
+        "brillQ Playbook": 100
+      },
+      "description of 1,025 characters": {
+        "reference tool": 100,
+        "brillQ Playbook": 100
+      },
+      "empty compatibility": {
+        "reference tool": 0,
+        "brillQ Playbook": 100
+      },
+      "compatibility of 501 characters": {
+        "reference tool": 100,
+        "brillQ Playbook": 100
+      },
+      "compatibility as a list": {
+        "reference tool": 100,
+        "brillQ Playbook": 100
+      },
+      "metadata as a text": {
+        "reference tool": 0,
+        "brillQ Playbook": 100
+      },
+      "a list inside metadata": {
+        "reference tool": 0,
+        "brillQ Playbook": 100
+      },
+      "a mapping inside metadata": {
+        "reference tool": 0,
+        "brillQ Playbook": 100
+      },
+      "allowed-tools as a list": {
+        "reference tool": 0,
+        "brillQ Playbook": 100
+      },
+      "unknown field": {
+        "reference tool": 100,
+        "brillQ Playbook": 100
+      },
+      "field twice": {
+        "reference tool": 100,
+        "brillQ Playbook": 100
+      },
+      "unquoted colon in the description": {
+        "reference tool": 100,
+        "brillQ Playbook": 100
+      },
+      "quote that is not closed": {
+        "reference tool": 100,
+        "brillQ Playbook": 100
+      },
+      "tab instead of spaces": {
+        "reference tool": 100,
+        "brillQ Playbook": 100
+      },
+      "no front matter": {
+        "reference tool": 100,
+        "brillQ Playbook": 100
+      },
+      "front matter without its last ---": {
+        "reference tool": 100,
+        "brillQ Playbook": 100
+      },
+      "no SKILL.md": {
+        "reference tool": 100,
+        "brillQ Playbook": 100
+      }
+    },
+    "reported although allowed": {
+      "metadata written with braces": {
+        "reference tool": 100,
+        "brillQ Playbook": 100
+      }
+    },
+    "can be read both ways": {
+      "nothing after the front matter": {
+        "reference tool": 0,
+        "brillQ Playbook": 100,
+        "brillQ Playbook, as a warning": 0
+      },
+      "a number as a value of metadata": {
+        "reference tool": 0,
+        "brillQ Playbook": 0,
+        "brillQ Playbook, as a warning": 100
+      },
+      "commas between the allowed tools": {
+        "reference tool": 0,
+        "brillQ Playbook": 0,
+        "brillQ Playbook, as a warning": 100
+      }
+    }
+  },
+  "beyond the specification": {
+    "held out": {
+      "skills": 1012,
+      "skills without any error or warning": 414,
+      "skills with a broken link": 33,
+      "error: missing-file": {
+        "findings": 8,
+        "skills": 5
+      },
+      "error: path-outside": {
+        "findings": 81,
+        "skills": 28
+      },
+      "error: symlink-outside": {
+        "findings": 5,
+        "skills": 5
+      },
+      "note: missing-file": {
+        "findings": 116,
+        "skills": 55
+      },
+      "warning: allowed-tools": {
+        "findings": 41,
+        "skills": 41
+      },
+      "warning: description-short": {
+        "findings": 12,
+        "skills": 12
+      },
+      "warning: description-trigger": {
+        "findings": 135,
+        "skills": 135
+      },
+      "warning: evals-assertions": {
+        "findings": 17,
+        "skills": 3
+      },
+      "warning: evals-format": {
+        "findings": 225,
+        "skills": 225
+      },
+      "warning: front-matter-style": {
+        "findings": 15,
+        "skills": 15
+      },
+      "warning: large-body": {
+        "findings": 92,
+        "skills": 92
+      },
+      "warning: long-body": {
+        "findings": 20,
+        "skills": 20
+      },
+      "warning: path-outside": {
+        "findings": 199,
+        "skills": 75
+      }
+    },
+    "development": {
+      "skills": 981,
+      "skills without any error or warning": 409,
+      "skills with a broken link": 17,
+      "error: missing-file": {
+        "findings": 2,
+        "skills": 1
+      },
+      "error: path-outside": {
+        "findings": 155,
+        "skills": 16
+      },
+      "error: symlink-outside": {
+        "findings": 2,
+        "skills": 2
+      },
+      "note: missing-file": {
+        "findings": 72,
+        "skills": 39
+      },
+      "warning: allowed-tools": {
+        "findings": 33,
+        "skills": 33
+      },
+      "warning: description-short": {
+        "findings": 8,
+        "skills": 8
+      },
+      "warning: description-trigger": {
+        "findings": 133,
+        "skills": 133
+      },
+      "warning: evals-assertions": {
+        "findings": 26,
+        "skills": 4
+      },
+      "warning: evals-format": {
+        "findings": 184,
+        "skills": 184
+      },
+      "warning: front-matter-style": {
+        "findings": 20,
+        "skills": 20
+      },
+      "warning: large-body": {
+        "findings": 110,
+        "skills": 110
+      },
+      "warning: long-body": {
+        "findings": 25,
+        "skills": 25
+      },
+      "warning: path-outside": {
+        "findings": 296,
+        "skills": 85
+      }
+    },
+    "all": {
+      "skills": 1993,
+      "skills without any error or warning": 823,
+      "skills with a broken link": 50,
+      "error: missing-file": {
+        "findings": 10,
+        "skills": 6
+      },
+      "error: path-outside": {
+        "findings": 236,
+        "skills": 44
+      },
+      "error: symlink-outside": {
+        "findings": 7,
+        "skills": 7
+      },
+      "note: missing-file": {
+        "findings": 188,
+        "skills": 94
+      },
+      "warning: allowed-tools": {
+        "findings": 74,
+        "skills": 74
+      },
+      "warning: description-short": {
+        "findings": 20,
+        "skills": 20
+      },
+      "warning: description-trigger": {
+        "findings": 268,
+        "skills": 268
+      },
+      "warning: evals-assertions": {
+        "findings": 43,
+        "skills": 7
+      },
+      "warning: evals-format": {
+        "findings": 409,
+        "skills": 409
+      },
+      "warning: front-matter-style": {
+        "findings": 35,
+        "skills": 35
+      },
+      "warning: large-body": {
+        "findings": 202,
+        "skills": 202
+      },
+      "warning: long-body": {
+        "findings": 45,
+        "skills": 45
+      },
+      "warning: path-outside": {
+        "findings": 495,
+        "skills": 160
+      }
+    }
+  },
+  "held-out findings read by hand": {
+    "a sample of all errors and warnings": {
+      "findings": 656,
+      "read": 40,
+      "false": 2,
+      "true": 38,
+      "share that is true": "95.0% (83.5-98.6)"
+    },
+    "links out of the folder where nothing is": {
+      "findings": 28,
+      "read": 28,
+      "true": 28,
+      "share that is true": "100.0% (87.9-100.0)"
+    },
+    "links to files that are missing": {
+      "findings": 5,
+      "read": 5,
+      "false": 3,
+      "true": 2,
+      "share that is true": "40.0% (11.8-76.9)"
+    },
+    "symbolic links out of the folder": {
+      "findings": 5,
+      "read": 5,
+      "overstated": 5,
+      "share that is true": "0.0% (0.0-43.4)"
+    },
+    "paths in code that are not in the folder": {
+      "findings": 55,
+      "read": 55,
+      "false": 43,
+      "true": 12,
+      "share that is true": "21.8% (12.9-34.4)"
+    },
+    "a sample of all errors and warnings of the library at commit 2874a88": {
+      "read": 40,
+      "false": 15,
+      "overstated": 9,
+      "true": 16,
+      "share that is true": "40.0% (26.3-55.4)"
+    }
+  },
+  "the skills of this package": {
+    "skills": 10,
+    "reported by reference tool": 0,
+    "reported by brillQ Playbook": 0
+  }
+}

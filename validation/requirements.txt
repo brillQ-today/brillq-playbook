@@ -1,0 +1,7 @@
+# The reference tool of the specification with its dependencies, and a YAML parser for the plain reading of the rules.
+click==8.5.1
+python-dateutil==4.0.0
+pyyaml==6.0.5
+skills-ref==0.1.1
+strictyaml==1.7.3
+tzdata==2026.6
