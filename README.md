@@ -96,7 +96,7 @@ installing into /tmp/pb-demo/.agents/skills
   brillq-agent-tools                 up to date
 ```
 
-Installing never deletes your work. Folders it installed and you did not change are updated in place; a folder you changed, or one with the same name that this package did not install, is skipped. With `--force` it is moved to `.skill-backups` next to the skills folder, outside the place where agents look for skills. `--dry-run` shows what would happen.
+Installing never deletes your work. Folders it installed and you did not change are updated in place; a folder you changed, or one with the same name that this package did not install, is skipped, and so is a newer version. Each skill is copied completely before it takes its place, so an interrupted install leaves the folder as it was. With `--force` the old folder is moved to `.skill-backups` next to the skills folder, outside the place where agents look for skills. `--dry-run` shows what would happen.
 
 Without Python, copy the folders from [`skills/`](skills) into your agent's skills folder.
 
@@ -155,7 +155,7 @@ always fail in both (check the assertion or the task):
   eval-empty-changelog: asks for missing information
 ```
 
-It writes `benchmark.json` with mean and standard deviation of pass rate, time and tokens per configuration, the difference, and the assertion groups. `--baseline old_skill` compares against a previous version of the skill.
+It writes `benchmark.json` with mean and standard deviation of pass rate, time and tokens per configuration, the difference over the tasks both configurations ran, and the assertion groups. `--baseline old_skill` compares against a previous version of the skill.
 
 ## 🐍 In Python
 

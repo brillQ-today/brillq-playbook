@@ -2,18 +2,26 @@
 
 Nothing is deleted: a skill folder that was changed locally, or that this
 package did not install, is left alone unless ``force`` is given, and then it
-is moved to a ``.skill-backups`` folder next to the skills folder.
+is moved to a ``.skill-backups`` folder next to the skills folder. A skill is
+copied completely before it takes its place, so an interrupted install leaves
+the folder as it was.
 """
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
+import os
+import re
 import shutil
+import tempfile
 import time
+from collections.abc import Iterator
 from dataclasses import dataclass
 from importlib.resources import files
 from pathlib import Path
+from typing import Any
 
 from .frontmatter import parse
 
@@ -74,11 +82,20 @@ def target_dir(client: str = "agents", user: bool = False, path: str | Path | No
 
 
 def tree_hashes(folder: Path) -> dict[str, str]:
-    """SHA-256 of every file in a folder, by relative path."""
+    """SHA-256 of every file in a folder, by relative path. Line endings of text do not count, because
+    version control changes them on checkout; a symbolic link is recorded by its target."""
     out = {}
     for path in sorted(folder.rglob("*")):
-        if path.is_file() and not (IGNORED & set(path.parts)) and path.suffix not in (".pyc", ".pyo"):
-            out[path.relative_to(folder).as_posix()] = hashlib.sha256(path.read_bytes()).hexdigest()
+        relative = path.relative_to(folder)
+        if IGNORED & set(relative.parts) or path.suffix in (".pyc", ".pyo"):
+            continue
+        if path.is_symlink():
+            out[relative.as_posix()] = f"link:{os.readlink(path)}"
+        elif path.is_file():
+            data = path.read_bytes()
+            if b"\0" not in data:
+                data = data.replace(b"\r\n", b"\n")
+            out[relative.as_posix()] = hashlib.sha256(data).hexdigest()
     return out
 
 
@@ -99,14 +116,28 @@ def _manifest_path(target: Path) -> Path:
     return target / f".{PACKAGE}.json"
 
 
-def _read_manifest(target: Path) -> dict:
+def _read_records(target: Path) -> dict[str, dict[str, Any]]:
+    """What was installed, by skill. A damaged record counts as none, which protects the folders."""
+    try:
+        data = json.loads(_manifest_path(target).read_text(encoding="utf-8"))
+        return {str(k): v for k, v in data["skills"].items() if isinstance(v, dict) and isinstance(v.get("files"), dict)}
+    except (FileNotFoundError, ValueError, KeyError, TypeError, AttributeError):
+        return {}
+
+
+def _write_records(target: Path, version: str, records: dict[str, dict[str, Any]]) -> None:
     path = _manifest_path(target)
-    if path.exists():
-        try:
-            return json.loads(path.read_text(encoding="utf-8"))
-        except json.JSONDecodeError:
-            return {}
-    return {}
+    draft = path.with_name(f"{path.name}.{os.getpid()}.tmp")
+    text = json.dumps({"package": PACKAGE, "version": version, "skills": records}, indent=2, sort_keys=True)
+    try:
+        draft.write_text(text + "\n", encoding="utf-8")
+        os.replace(draft, path)
+    finally:
+        draft.unlink(missing_ok=True)
+
+
+def _order(version: object) -> list[int]:
+    return [int(n) for n in re.findall(r"\d+", str(version).split("+")[0])]
 
 
 def _changed(current: dict[str, str], recorded: dict[str, str]) -> list[str]:
@@ -118,57 +149,109 @@ def _copy(source: Path, dest: Path) -> None:
     shutil.copytree(source, dest, ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "*.pyo", ".DS_Store"))
 
 
+@contextlib.contextmanager
+def _staging(target: Path) -> Iterator[Path]:
+    """A hidden working folder on the same disk as the skills, removed afterwards."""
+    for left in target.glob(f".{PACKAGE}-*"):  # by a process that was killed
+        if left.is_dir() and time.time() - left.stat().st_mtime > 86400:
+            shutil.rmtree(left, ignore_errors=True)
+    folder = Path(tempfile.mkdtemp(prefix=f".{PACKAGE}-", dir=target))
+    try:
+        yield folder
+    finally:
+        shutil.rmtree(folder, ignore_errors=True)
+
+
+def _move(source: Path, dest: Path) -> None:
+    if source.is_symlink():  # a relative link would point elsewhere from its new place
+        os.symlink(source.resolve(), dest, target_is_directory=source.is_dir())
+        source.unlink()
+    else:
+        shutil.move(str(source), str(dest))
+
+
+def _put(skill: Skill, target: Path, backup: Path | None = None) -> None:
+    """Put a complete copy of the skill in its place. The folder that is there goes to ``backup``,
+    or away when there is none; it comes back when the copy cannot take its place."""
+    target.mkdir(parents=True, exist_ok=True)
+    dest = target / skill.name
+    with _staging(target) as stage:
+        _copy(skill.path, stage / "new")
+        old = None
+        if os.path.lexists(dest):
+            old = backup or stage / "old"
+            old.parent.mkdir(parents=True, exist_ok=True)
+            _move(dest, old)
+        try:
+            os.rename(stage / "new", dest)
+        except BaseException:
+            if old is not None and not os.path.lexists(dest):
+                _move(old, dest)
+            raise
+
+
+def _backup_path(target: Path, name: str) -> Path:
+    base = target.parent / ".skill-backups" / f"{name}-{time.strftime('%Y%m%d-%H%M%S')}"
+    path, number = base, 2
+    while os.path.lexists(path):
+        path, number = base.with_name(f"{base.name}-{number}"), number + 1
+    return path
+
+
+def _reason_to_keep(dest: Path, current: dict[str, str], record: dict[str, Any] | None, version: str) -> str:
+    """Why an existing folder must not be replaced without ``force``; empty when it may be updated."""
+    if dest.is_symlink():
+        return f"it is a link to {os.readlink(dest)}"
+    if record is None:
+        return "the folder exists and was not installed by this package"
+    if current != record["files"]:
+        return f"changed locally ({', '.join(_changed(current, record['files'])[:4])})"
+    if _order(record.get("version")) > _order(version):
+        return f"version {record.get('version')} is installed, newer than {version}"
+    return ""
+
+
 def install(skills: list[Skill], target: Path, version: str, force: bool = False, dry_run: bool = False) -> list[Result]:
     """Copy skills into the target folder and record what was installed."""
-    manifest = _read_manifest(target)
-    records = manifest.get("skills", {})
+    records = _read_records(target)
     results = []
     for skill in skills:
         dest = target / skill.name
         new = tree_hashes(skill.path)
-        if not dest.exists():
-            if not dry_run:
-                target.mkdir(parents=True, exist_ok=True)
-                _copy(skill.path, dest)
-            results.append(Result(skill.name, "installed"))
+        record = records.get(skill.name)
+        backup = None
+        if not os.path.lexists(dest):
+            result = Result(skill.name, "installed")
         else:
             current = tree_hashes(dest)
-            record = records.get(skill.name)
+            reason = _reason_to_keep(dest, current, record, version)
             if current == new:
-                results.append(Result(skill.name, "up to date"))
-            elif record and current == record.get("files"):
-                if not dry_run:
-                    shutil.rmtree(dest)
-                    _copy(skill.path, dest)
-                results.append(Result(skill.name, "updated", f"from {record.get('version', 'an earlier version')}"))
+                result = Result(skill.name, "up to date")
+            elif not reason:
+                result = Result(skill.name, "updated", f"from {(record or {}).get('version', 'an earlier version')}")
+            elif force:
+                backup = _backup_path(target, skill.name)
+                result = Result(skill.name, "replaced", f"{reason}; the old folder is in {backup}", backup)
             else:
-                reason = (f"changed locally ({', '.join(_changed(current, record.get('files', {}))[:4])})"
-                          if record else "the folder exists and was not installed by this package")
-                if not force:
-                    results.append(Result(skill.name, "skipped", reason + "; use --force to replace it (the old folder is kept as a backup)"))
-                    continue
-                backup = target.parent / ".skill-backups" / f"{skill.name}-{time.strftime('%Y%m%d-%H%M%S')}"
-                if not dry_run:
-                    backup.parent.mkdir(parents=True, exist_ok=True)
-                    shutil.move(str(dest), str(backup))
-                    _copy(skill.path, dest)
-                results.append(Result(skill.name, "replaced", f"{reason}; the old folder is in {backup}", backup))
-        records[skill.name] = {"version": version, "files": new}
-    if not dry_run:
-        target.mkdir(parents=True, exist_ok=True)
-        manifest = {"package": PACKAGE, "version": version, "skills": records}
-        _manifest_path(target).write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+                results.append(Result(skill.name, "skipped", reason + "; use --force to replace it (the old folder is kept as a backup)"))
+                continue
+        results.append(result)
+        if not dry_run:
+            if result.status != "up to date":
+                _put(skill, target, backup)
+            records[skill.name] = {"version": version, "files": new}
+            _write_records(target, version, records)  # after every skill, in case the next one fails
     return results
 
 
 def status(skills: list[Skill], target: Path, version: str) -> list[Result]:
     """Compare installed skills with the bundled ones."""
-    records = _read_manifest(target).get("skills", {})
+    records = _read_records(target)
     results = []
     for skill in skills:
         dest = target / skill.name
         record = records.get(skill.name)
-        if not dest.exists():
+        if not os.path.lexists(dest):
             results.append(Result(skill.name, "not installed"))
             continue
         current = tree_hashes(dest)
@@ -176,8 +259,9 @@ def status(skills: list[Skill], target: Path, version: str) -> list[Result]:
             results.append(Result(skill.name, "up to date"))
         elif not record:
             results.append(Result(skill.name, "not from this package", "a folder with this name exists"))
-        elif current != record.get("files"):
-            results.append(Result(skill.name, "changed locally", ", ".join(_changed(current, record.get("files", {}))[:6])))
+        elif current != record["files"]:
+            results.append(Result(skill.name, "changed locally", ", ".join(_changed(current, record["files"])[:6])))
         else:
-            results.append(Result(skill.name, "older version", f"{record.get('version')} installed, {version} available"))
+            state = "newer version" if _order(record.get("version")) > _order(version) else "older version"
+            results.append(Result(skill.name, state, f"{record.get('version')} installed, {version} available"))
     return results
