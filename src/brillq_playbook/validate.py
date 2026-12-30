@@ -19,10 +19,12 @@ from .frontmatter import parse
 
 ALLOWED = {"name", "description", "license", "compatibility", "metadata", "allowed-tools"}
 SKILL_DIRS = ("scripts", "references", "assets")
-LINK = re.compile(r"(?<!!)\[[^\]]*\]\(\s*(?:<([^<>]+)>|([^)\s<>]+))(?:\s+(?:\"[^\"]*\"|'[^']*'))?\s*\)")
-IMAGE = re.compile(r"!\[[^\]]*\]\(\s*(?:<([^<>]+)>|([^)\s<>]+))")
+# The lengths are limited so that a file made to be slow (thousands of open brackets) takes no longer than any other.
+LINK = re.compile(r"(?<!!)\[[^\]]{0,500}\]\(\s{0,50}(?:<([^<>]{1,500})>|([^)\s<>]{1,500}))(?:\s{1,50}(?:\"[^\"]{0,500}\"|'[^']{0,500}'))?\s{0,50}\)")
+IMAGE = re.compile(r"!\[[^\]]{0,500}\]\(\s{0,50}(?:<([^<>]{1,500})>|([^)\s<>]{1,500}))")
 MENTION = re.compile(r"(?<![\w./-])((?:scripts|references|assets)/[\w./-]*\w)")
 MODULE = re.compile(r"(?<![\w.])(scripts(?:\.[A-Za-z_]\w*)+)")
+DOCUMENT = re.compile(r"(?<![\w-])-*(\w[\w-]*\.md)\b")
 BARE = re.compile(r"`([\w.-]+\.(?:py|sh|js|mjs|ts|md|json|txt|csv|ya?ml|html|xsd))`")
 TRIGGER = re.compile(r"\b(use (it |this |this skill )?(when|for|to|if|before|after|whenever)|when (the user|you|working|building|reviewing|asked)|whenever|for (tasks|requests|questions) (about|that|on))\b", re.I)
 EXECUTABLE = (b"\x7fELF", b"MZ", b"\xcf\xfa\xed\xfe", b"\xce\xfa\xed\xfe", b"\xca\xfe\xba\xbe")
@@ -154,6 +156,12 @@ def _check_description(text: object, report: Report, line: int | None) -> None:
         add("info", "description-wording", "start with what the skill does ('Reviews ...', 'Builds ...'); the description is read next to many others")
 
 
+def inside(folder: Path, path: Path) -> bool:
+    """Whether a path is in the folder once its links are followed. Nothing else is read, so a skill made by a
+    stranger cannot put other files of this computer into a report."""
+    return folder.resolve() in path.resolve().parents
+
+
 def _target(match: re.Match[str], base: Path) -> str:
     """The file a link names, without the anchor and with %20 and the like read as characters."""
     target = str(match.group(match.lastindex or 0)).split("#")[0]
@@ -167,7 +175,7 @@ def _references(body: str, folder: Path, report: Report, body_line: int) -> set[
         module = folder / (match.group(1).replace(".", "/") + ".py")
         if module.exists():
             referenced.add(module.resolve())
-    names = set(BARE.findall(body)) | set(re.findall(r"\b([\w-]+\.md)\b", body))
+    names = set(BARE.findall(body)) | set(DOCUMENT.findall(body))
     if names:
         for path in folder.rglob("*"):
             if path.is_file() and path.name in names and path.name != "SKILL.md":
@@ -216,7 +224,7 @@ def _references(body: str, folder: Path, report: Report, body_line: int) -> set[
 def _indirect(folder: Path, referenced: set[Path]) -> set[Path]:
     """Files mentioned by the reference files SKILL.md points to (one level further)."""
     found: set[Path] = set()
-    for doc in [p for p in referenced if p.suffix == ".md" and p.is_file()]:
+    for doc in [p for p in referenced if p.suffix == ".md" and p.is_file() and inside(folder, p)]:
         text = doc.read_text(encoding="utf-8", errors="replace")
         for pattern in (MENTION, LINK):
             for match in pattern.finditer(text):
@@ -266,7 +274,7 @@ def _check_files(folder: Path, referenced: set[Path], report: Report) -> None:
 
 def _check_evals(folder: Path, name: str | None, report: Report) -> None:
     path = folder / "evals" / "evals.json"
-    if not path.exists():
+    if not path.exists() or not inside(folder, path):
         return
     rel = "evals/evals.json"
 
@@ -325,6 +333,9 @@ def validate_skill(folder: Path) -> Report:
         else:
             report.issues.append(Issue("error", "missing-skill-md", "the folder has no SKILL.md"))
             return report
+    if not inside(folder, skill_md):
+        report.issues.append(Issue("error", "symlink-outside", f"the link points outside the skill folder ({skill_md.resolve()}), so it was not read", skill_md.name))
+        return report
     raw = skill_md.read_bytes()
     try:
         text = raw.decode("utf-8")

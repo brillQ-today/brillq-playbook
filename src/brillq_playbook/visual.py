@@ -6,7 +6,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from ._stage import Stage, cell, grid, page, section
-from .validate import Issue, Report
+from .validate import Issue, Report, inside
 
 _SAID = {"name-case": "lowercase letters only", "name-characters": "no underscores or signs", "name-folder": "not the name of its folder",
          "front-matter": "strict YAML rejects this", "unknown-field": "no such field", "description-short": "says too little to choose by",
@@ -16,8 +16,9 @@ _ORDER = {"error": 0, "warning": 1, "info": 2}
 
 def _lines(report: Report) -> list[str]:
     folder = report.path if report.path.is_dir() else report.path.parent
+    source = Path(folder, "SKILL.md")
     try:
-        return Path(folder, "SKILL.md").read_text(encoding="utf-8", errors="replace").expandtabs(4).splitlines()
+        return source.read_text(encoding="utf-8", errors="replace").expandtabs(4).splitlines() if inside(folder, source) else []
     except OSError:
         return []
 

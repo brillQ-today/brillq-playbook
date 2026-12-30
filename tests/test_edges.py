@@ -136,6 +136,28 @@ def test_large_files_and_links_out_of_the_folder(tmp_path):
     assert [(i.code, i.file) for i in found] == [("symlink-outside", "outside.txt")]
 
 
+def test_files_outside_the_skill_are_never_read(tmp_path):
+    private = tmp_path / "private.txt"
+    private.write_text("---\nname: private\ndescription: the launch code\n---\nthe launch code is 4711\n", encoding="utf-8")
+    folder = make_skill(tmp_path)
+    (folder / "evals").mkdir()
+    link(private, folder / "evals" / "evals.json")
+    assert "symlink-outside" in codes(folder) and "evals-json" not in codes(folder)
+    (folder / "SKILL.md").unlink()
+    link(private, folder / "SKILL.md")
+    report = validate_skill(folder)
+    assert not report.ok and report.name is None and [i.code for i in report.issues] == ["symlink-outside"]
+    said = "".join(str(i) for i in report.issues) + visual.html([report]) + visual.draw([report]).svg()
+    assert "launch" not in said and "4711" not in said
+
+
+def test_a_file_made_to_be_slow_is_checked_as_fast_as_any_other(tmp_path):
+    began = time.monotonic()
+    for number, unit in enumerate(("[x](", "![", "a-", "1-", "[x](a ")):
+        validate_skill(make_skill(tmp_path / str(number), body=unit * (40_000 // len(unit))))
+    assert time.monotonic() - began < 30  # minutes when the time grows with the square of the length
+
+
 def test_test_cases_that_need_files_from_elsewhere(tmp_path):
     folder = make_skill(tmp_path)
     (folder / "evals").mkdir()
