@@ -55,7 +55,9 @@ result = apply_to_dir("path/to/project", model_output)
 if not result.ok:
     send_back_to_model(result.feedback())
 
-new = apply_to_text(old_text, model_output)   # one file in memory
+one = apply_to_text(old_text, model_output)   # one file in memory
+if one.ok:
+    new_text = one.text
 ```
 
 It reads unified diffs, SEARCH/REPLACE blocks and `*** Begin Patch` blocks, with or without Markdown fences and prose around them. Each change is located by its content and applied only where it fits exactly one place; when it cannot be sure, it changes nothing. Writes into `.git` are refused unless `--allow-git-dir` is given.

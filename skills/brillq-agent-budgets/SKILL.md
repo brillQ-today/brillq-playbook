@@ -72,7 +72,7 @@ system_prompt += "\n" + fuse.budget_note()
 ### 4. Share one budget across sub-agents
 
 ```python
-team = Fuse(Limits(max_cost=5.00))
+team = Fuse(Limits(max_cost=5.00), prices={"model-family-*": (1.25, 10.00, 0.125)})
 researcher = team.child("researcher", Limits(max_steps=30))
 writer = team.child("writer", Limits(max_total_tokens=150_000))
 ```

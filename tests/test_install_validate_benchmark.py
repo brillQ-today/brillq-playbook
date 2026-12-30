@@ -1,0 +1,428 @@
+"""Installs that lose nothing, front matter read as YAML reads it, and benchmark arithmetic."""
+
+from __future__ import annotations
+
+import ast
+import importlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+from brillq_playbook import (
+    Skill,
+    bundled,
+    collect,
+    get,
+    install,
+    parse,
+    status,
+    summarize,
+    validate_skill,
+)
+from brillq_playbook.benchmark import to_text
+from brillq_playbook.cli import main
+from brillq_playbook.install import tree_hashes
+from brillq_playbook.validate import find_skills
+
+MANIFEST = ".brillq-playbook.json"
+
+
+def make_skill(root: Path, name: str = "demo-skill", body: str = "Do it.\n", description: str | None = None) -> Path:
+    folder = root / name
+    folder.mkdir(parents=True)
+    description = description or "Checks invoices against purchase orders. Use when invoices arrive for approval."
+    (folder / "SKILL.md").write_text(f"---\nname: {name}\ndescription: {description}\n---\n\n{body}", encoding="utf-8")
+    return folder
+
+
+def release(root: Path, text: str) -> Skill:
+    """The demo skill as a package release would ship it."""
+    return Skill("demo-skill", "x", make_skill(root, body=text))
+
+
+def link(target: Path | str, at: Path, folder: bool = False) -> None:
+    try:
+        os.symlink(target, at, target_is_directory=folder)
+    except OSError:
+        pytest.skip("symbolic links are not available")
+
+
+def codes(folder: Path) -> set[str]:
+    return {i.code for i in validate_skill(folder).issues}
+
+
+# installer
+
+
+def test_a_linked_skill_folder_is_left_alone(tmp_path):
+    old, new = release(tmp_path / "old", "old"), release(tmp_path / "new", "new")
+    target = tmp_path / "t" / "skills"
+    install([old], target, "0.1.0")
+    shutil.rmtree(target / "demo-skill")
+    shutil.copytree(old.path, tmp_path / "mine")
+    link(Path("..") / ".." / "mine", target / "demo-skill", folder=True)
+    [result] = install([new], target, "0.2.0")
+    assert result.status == "skipped" and "link" in result.detail
+    [result] = install([new], target, "0.2.0", force=True)
+    assert result.status == "replaced" and not (target / "demo-skill").is_symlink()
+    assert (tmp_path / "mine" / "SKILL.md").read_text(encoding="utf-8").endswith("old")
+    assert result.backup and (result.backup / "SKILL.md").read_text(encoding="utf-8").endswith("old")
+
+
+def test_a_broken_link_is_left_alone(tmp_path):
+    target = tmp_path / "skills"
+    target.mkdir()
+    link(tmp_path / "gone", target / "demo-skill", folder=True)
+    [result] = install([release(tmp_path / "new", "new")], target, "0.2.0")
+    assert result.status == "skipped" and (target / "demo-skill").is_symlink()
+    assert status([release(tmp_path / "again", "new")], target, "0.2.0")[0].status == "not from this package"
+
+
+def test_links_added_inside_a_skill_count_as_a_change(tmp_path):
+    old, new = release(tmp_path / "old", "old"), release(tmp_path / "new", "new")
+    target = tmp_path / "skills"
+    install([old], target, "0.1.0")
+    notes = tmp_path / "notes"
+    notes.mkdir()
+    link(notes, target / "demo-skill" / "notes", folder=True)
+    [result] = install([new], target, "0.2.0")
+    assert result.status == "skipped" and "notes" in result.detail
+    assert (target / "demo-skill" / "notes").is_symlink()
+
+
+@pytest.mark.parametrize("first", [True, False])
+def test_an_interrupted_copy_leaves_the_folder_as_it_was(tmp_path, monkeypatch, first):
+    old, new = release(tmp_path / "old", "old"), release(tmp_path / "new", "new")
+    (new.path / "z.txt").write_text("z", encoding="utf-8")
+    target = tmp_path / "skills"
+    if not first:
+        install([old], target, "0.1.0")
+    real = shutil.copytree
+
+    def interrupted(source, dest, **options):
+        real(source, dest, **options)
+        (Path(dest) / "z.txt").unlink()
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(shutil, "copytree", interrupted)
+    with pytest.raises(KeyboardInterrupt):
+        install([new], target, "0.2.0")
+    monkeypatch.undo()
+    assert (target / "demo-skill").exists() is not first
+    if not first:
+        assert (target / "demo-skill" / "SKILL.md").read_text(encoding="utf-8").endswith("old")
+    assert [p.name for p in target.iterdir() if p.name not in ("demo-skill", MANIFEST)] == []
+    assert install([new], target, "0.2.0")[0].status == ("installed" if first else "updated")
+
+
+@pytest.mark.parametrize("force", [True, False])
+def test_the_old_folder_comes_back_when_the_copy_cannot_take_its_place(tmp_path, monkeypatch, force):
+    old, new = release(tmp_path / "old", "old"), release(tmp_path / "new", "new")
+    target = tmp_path / "skills"
+    install([old], target, "0.1.0")
+    if force:
+        (target / "demo-skill" / "mine.txt").write_text("mine", encoding="utf-8")
+    before = tree_hashes(target / "demo-skill")
+    real = os.rename
+
+    def refused(source, dest, **options):
+        if Path(source).name == "new":
+            raise PermissionError("in use")
+        real(source, dest, **options)
+
+    monkeypatch.setattr(os, "rename", refused)
+    with pytest.raises(PermissionError):
+        install([new], target, "0.2.0", force=force)
+    assert tree_hashes(target / "demo-skill") == before
+
+
+def test_finished_skills_are_recorded_when_a_later_one_fails(tmp_path, monkeypatch):
+    target = tmp_path / "skills"
+    good, bad = release(tmp_path / "a", "a"), Skill("other", "x", tmp_path / "missing")
+    with pytest.raises(OSError):
+        install([good, bad], target, "0.1.0")
+    assert status([release(tmp_path / "b", "b")], target, "0.2.0")[0].status == "older version"
+
+
+def test_two_backups_in_one_second_do_not_mix(tmp_path):
+    target = tmp_path / "skills"
+    skill = release(tmp_path / "a", "a")
+    backups = []
+    for text in ("one", "two"):
+        install([skill], target, "0.1.0")
+        (target / "demo-skill" / "SKILL.md").write_text(text, encoding="utf-8")
+        backups.append(install([skill], target, "0.1.0", force=True)[0].backup)
+    assert [(b / "SKILL.md").read_text(encoding="utf-8") for b in backups] == ["one", "two"]
+
+
+@pytest.mark.parametrize("content", ["[1]", '{"skills": [1]}', '{"skills": {"demo-skill": 5}}', "{", "\xff"])
+def test_a_damaged_record_protects_the_folder(tmp_path, content):
+    old, new = release(tmp_path / "old", "old"), release(tmp_path / "new", "new")
+    target = tmp_path / "skills"
+    install([old], target, "0.1.0")
+    (target / MANIFEST).write_bytes(content.encode("latin-1"))
+    assert status([new], target, "0.2.0")[0].status == "not from this package"
+    assert install([new], target, "0.2.0")[0].status == "skipped"
+    assert (target / "demo-skill" / "SKILL.md").read_text(encoding="utf-8").endswith("old")
+
+
+def test_line_endings_of_a_checkout_are_not_a_change(tmp_path):
+    old, new = release(tmp_path / "old", "old\n"), release(tmp_path / "new", "new\n")
+    target = tmp_path / "skills"
+    install([old], target, "0.1.0")
+    file = target / "demo-skill" / "SKILL.md"
+    file.write_bytes(file.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
+    assert status([old], target, "0.1.0")[0].status == "up to date"
+    assert install([new], target, "0.2.0")[0].status == "updated"
+
+
+def test_a_newer_install_is_not_replaced_by_an_older_package(tmp_path):
+    old, new = release(tmp_path / "old", "old"), release(tmp_path / "new", "new")
+    target = tmp_path / "skills"
+    install([new], target, "0.10.0")
+    assert status([old], target, "0.9.0")[0].status == "newer version"
+    [result] = install([old], target, "0.9.0")
+    assert result.status == "skipped" and "0.10.0" in result.detail
+    assert install([old], target, "0.9.0", force=True)[0].status == "replaced"
+
+
+def test_hashes_skip_caches_inside_the_skill_only(tmp_path):
+    folder = make_skill(tmp_path / "__pycache__")
+    (folder / "__pycache__").mkdir()
+    (folder / "__pycache__" / "x.py").write_text("x", encoding="utf-8")
+    assert list(tree_hashes(folder)) == ["SKILL.md"]
+
+
+def test_show_prints_files_of_the_skill_only(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    assert main(["show", "brillq-agent-evals", "--file", "../brillq-agent-tools/SKILL.md"]) == 2
+    assert "is not in brillq-agent-evals" in capsys.readouterr().err
+    assert main(["show", "brillq-agent-evals", "--path"]) == 0
+    assert Path(capsys.readouterr().out.strip()) == get("brillq-agent-evals").path
+    assert main(["install", "nothing"]) == 2 and main(["status", "--path", str(tmp_path / "x")]) == 0
+    assert "not installed" in capsys.readouterr().out
+
+
+# front matter; the expected values are those of PyYAML
+
+
+@pytest.mark.parametrize("text,value", [
+    ('"abc\n  "', "abc "), ('"a\\\n  b"', "ab"), ('"a\n\n  b"', "a\nb"), ("'it''s\n  here'", "it's here"),
+    ('"\\x41\\u00e9\\N\\e\\_"', "A\u00e9\x85\x1b\xa0"), ("a\n\n  b", "a\nb"), ("one\n  two", "one two"),
+    (">\n  a\n    b\n  c", "a\n  b\nc\n"), ("|2-\n    a\n  b", "  a\nb"), ("|-2\n   a", " a"), ("|+\n  a\n", "a\n\n"),
+    (">-  # note\n  a\n\n  b", "a\nb"), ("|\n", ""), ("|-\n  a\n    ", "a\n  "), ("http://x.y/a:b", "http://x.y/a:b")])
+def test_scalars_read_as_yaml_reads_them(text, value):
+    for parsed, found in ((p := parse(f"---\nkey: {text}\n---\n"), p.data["key"]),
+                          (p := parse("---\nm:\n  key: " + text.replace("\n", "\n  ") + "\n---\n"), p.data["m"])):
+        assert not parsed.problems
+        assert (found["key"] if isinstance(found, dict) else found) == value
+
+
+@pytest.mark.parametrize("text", [
+    "description: > text on the same line", "description: | text", "a: -", "a: x # c\n  y", "a: |\n    b\n  c",
+    'a: "x', 'a: "x" y', 'a: "\\q"', 'a: "\\UFFFFFFFF"', "m:\n  a: 1x\n    b: 2x", "m:\n  a:\n    b: c", "m:\n  a: x\n   b: y",
+    'm:\n  a: "x', 'm:\n  a: "x" y', "m:\n  - x", "m:\n  \ta: x", "m:\n  ???", "m:\n  a: x\n  a: y", "\ta: b", "  a: b", "- a"])
+def test_what_yaml_rejects_or_nests_is_a_problem(text):
+    assert parse(f"---\n{text}\n---\n").problems
+
+
+def test_values_yaml_does_not_read_as_text(tmp_path):
+    for value in ("123", "1.0", "2024-12-16", "yes", "0x1F", "1e3", ".5", "~", "12:30"):
+        assert parse(f"---\nname: {value}\n---\n").notes and parse(f"---\nm:\n  a: {value}\n---\n").notes, value
+    for value in ("1.2.3", "v1", "2024-12", "nobody", "1 and 2"):
+        assert not parse(f"---\nname: {value}\n---\n").notes, value
+    assert parse("---\nm:\n  a:\n---\n").notes
+    folder = make_skill(tmp_path, "2024")
+    assert "front-matter-style" in codes(folder)
+
+
+def test_line_numbers_count_lines_only():
+    parsed = parse("---\r\nname: x\u2028y\r\nbad\r\n---\r\nbody")
+    assert parsed.problems == [(3, "expected 'key: value'")] and parsed.body_line == 5
+    assert parse("---\nname: x").problems
+
+
+# validator
+
+
+def test_current_folder_is_a_skill(tmp_path, monkeypatch):
+    monkeypatch.chdir(make_skill(tmp_path))
+    assert validate_skill(Path(".")).ok
+    assert [r.name for r in map(validate_skill, find_skills([Path("SKILL.md")]))] == ["demo-skill"]
+
+
+def test_validator_survives_odd_input(tmp_path):
+    folder = make_skill(tmp_path)
+    (folder / "evals").mkdir()
+    (folder / "evals" / "evals.json").write_text(json.dumps({"evals": [
+        5, {"id": [1], "prompt": "p", "expected_output": "e", "files": "a.csv"},
+        {"id": [1], "prompt": "p", "expected_output": "e", "files": [{"x": 1}], "assertions": "a"}]}), encoding="utf-8")
+    link("loop", folder / "loop")
+    report = validate_skill(folder)
+    assert {"evals-format", "evals-files", "evals-id", "evals-assertions", "symlink-broken"} <= {i.code for i in report.issues}
+    (folder / "SKILL.md").write_bytes((folder / "SKILL.md").read_bytes() + "Zażółć".encode("cp1250"))
+    assert "encoding" in codes(folder)
+    (folder / "evals" / "evals.json").write_text("{", encoding="utf-8")
+    assert "evals-json" in codes(folder)
+    (folder / "evals" / "evals.json").write_text("[]", encoding="utf-8")
+    assert "evals-format" in codes(folder)
+
+
+def test_links_and_fences(tmp_path):
+    body = ("See [a](references/my%20file.md) and [b](<references/my file.md>) and [c](/etc/passwd).\n"
+            "````markdown\n```bash\nx\n```\n[d](other/none.md)\n````\n[e](references/gone.md)\n")
+    folder = make_skill(tmp_path, body=body)
+    (folder / "references").mkdir()
+    (folder / "references" / "my file.md").write_text("x", encoding="utf-8")
+    report = validate_skill(folder)
+    assert [(i.code, i.line) for i in report.issues] == [("absolute-path", 6), ("missing-file", 13)]
+
+
+def test_limits_and_field_checks(tmp_path):
+    folder = make_skill(tmp_path, "-bad--name", "word " * 5000, "This skill helps. Use when " + "x" * 1100)
+    assert {"name-hyphen", "name-hyphens", "description-too-long", "description-wording", "large-body"} <= codes(folder)
+    folder = tmp_path / ("é" * 70)
+    folder.mkdir()
+    (folder / "skill.md").write_text(f"---\nname: {'é' * 70}\ncompatibility: {'x' * 501}\nmetadata: x\nlicense: ''\n---\n", encoding="utf-8")
+    assert {"name-too-long", "name-ascii", "compatibility", "metadata", "license", "empty-body", "description-missing",
+            "file-name"} <= codes(folder) | {"file-name"}
+    (tmp_path / "empty").mkdir()
+    assert codes(tmp_path / "empty") == {"missing-skill-md"}
+
+
+def test_validate_command(tmp_path, capsys):
+    make_skill(tmp_path / "s", "one", description="Short. Use when asked.")
+    make_skill(tmp_path / "s", "two")
+    make_skill(tmp_path / "s" / "node_modules", "three")
+    assert main(["validate", str(tmp_path / "s"), "--quiet"]) == 0
+    out = capsys.readouterr().out
+    assert "one (" in out and "two (" not in out and "2 skills, 0 errors, 1 warning" in out
+    assert main(["validate", str(tmp_path / "s"), "--fail-on", "warning"]) == 1
+    capsys.readouterr()
+    assert main(["validate", str(tmp_path / "s"), str(tmp_path / "nothing")]) == 2
+    assert "nothing" in capsys.readouterr().err
+
+
+# benchmark
+
+
+def run(folder: Path, results, tokens=None, **grading) -> None:
+    folder.mkdir(parents=True)
+    results = [{"text": t, "passed": p} for t, p in results]
+    (folder / "grading.json").write_text(json.dumps({"assertion_results": results, **grading}), encoding="utf-8")
+    if tokens is not None:
+        (folder / "timing.json").write_text(json.dumps({"total_tokens": tokens, "total_duration_seconds": 2}), encoding="utf-8")
+
+
+def test_assertions_with_the_same_text_count_separately(tmp_path):
+    run(tmp_path / "eval-a" / "with_skill", [("ok", True), ("ok", False), ("ok", "false"), ("ok", "true")])
+    [graded] = collect(tmp_path)
+    assert (graded.passed, graded.total) == (2, 4) and list(graded.assertions.values()) == [True, False, False, True]
+
+
+def test_one_run_has_no_deviation(tmp_path):
+    run(tmp_path / "eval-a" / "with_skill", [("ok", True)], 100)
+    result = summarize(collect(tmp_path))
+    assert result["run_summary"]["with_skill"]["pass_rate"] == {"mean": 1.0, "stddev": None}
+    assert "sd" not in to_text(result) and "time 2.0 s" in to_text(result) and "delta" not in result["run_summary"]
+
+
+def test_difference_compares_the_same_tasks(tmp_path):
+    for i in range(3):
+        run(tmp_path / "eval-easy" / "with_skill" / f"run-{i}", [("ok", True)], 100)
+    run(tmp_path / "eval-hard" / "with_skill", [("ok", False)], 300)
+    run(tmp_path / "eval-easy" / "without_skill", [("ok", True)], 100)
+    run(tmp_path / "eval-hard" / "without_skill", [("ok", False)], 300)
+    run(tmp_path / "eval-extra" / "without_skill", [("ok", False)], 900)
+    result = summarize(collect(tmp_path))
+    assert result["run_summary"]["delta"] == {"pass_rate": 0.0, "time_seconds": 0.0, "tokens": 0.0}
+    assert result["compared"]["evals"] == ["eval-easy", "eval-hard"]
+    assert "eval-extra" in to_text(result)
+    shutil.rmtree(tmp_path / "eval-easy")
+    shutil.rmtree(tmp_path / "eval-hard" / "without_skill")
+    result = summarize(collect(tmp_path))
+    assert result["run_summary"]["delta"]["pass_rate"] is None and "no task" in to_text(result)
+
+
+def test_only_with_the_skill_means_never_without_it(tmp_path):
+    for i, without in enumerate((True, False, False)):
+        run(tmp_path / "e" / "with_skill" / f"run-{i}", [("sometimes", True), ("never", i == 0), ("worse", False)])
+        run(tmp_path / "e" / "without_skill" / f"run-{i}", [("sometimes", without), ("never", False), ("worse", True)])
+    groups = summarize(collect(tmp_path))["assertions"]
+    assert groups["skill_only"] == ["e: never"] and groups["baseline_only"] == ["e: worse"]
+    assert groups["flaky"] == ["e: never", "e: sometimes"]
+
+
+def test_default_and_chosen_configurations(tmp_path, capsys):
+    for config in ("another", "old_skill", "with_skill", "without_skill"):
+        run(tmp_path / "e" / config, [("ok", config == "with_skill")])
+    runs = collect(tmp_path)
+    assert summarize(runs)["compared"]["primary"] == "with_skill"
+    assert summarize(runs)["compared"]["baseline"] == "without_skill"
+    assert summarize(runs, baseline="with_skill")["compared"]["primary"] == "another"
+    with pytest.raises(ValueError, match="another, with_skill"):
+        summarize(runs, baseline="old")
+    assert main(["benchmark", str(tmp_path), "--primary", "nope"]) == 2
+    assert "nope" in capsys.readouterr().err
+    assert main(["benchmark", str(tmp_path), "--json", "--out", str(tmp_path / "b.json")]) == 0
+    assert json.loads(capsys.readouterr().out) == json.loads((tmp_path / "b.json").read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize("content", ["{", "[]", "{}", '{"summary": {"passed": 3, "total": 2}}', '{"assertion_results": [5]}'])
+def test_grading_that_cannot_be_counted_names_the_file(tmp_path, content, capsys):
+    folder = tmp_path / "e" / "with_skill"
+    folder.mkdir(parents=True)
+    (folder / "grading.json").write_text(content, encoding="utf-8")
+    assert main(["benchmark", str(tmp_path)]) == 2
+    assert "grading.json" in capsys.readouterr().err
+    (folder / "grading.json").unlink()
+    with pytest.raises(ValueError, match=r"no grading\.json"):
+        collect(tmp_path)
+
+
+# the commands and calls in the skills, checked against the tools when these are installed or lie next to this repository
+
+
+def _tool(name: str) -> bool:
+    sources = Path(__file__).resolve().parents[2] / f"brillq-{name}" / "src"
+    if sources.is_dir() and str(sources) not in sys.path:
+        sys.path.append(str(sources))
+    try:
+        importlib.import_module(f"brillq_{name}")
+    except ImportError:
+        return False
+    return True
+
+
+@pytest.mark.parametrize("skill", bundled(), ids=lambda s: s.name)
+def test_commands_and_imports_in_the_skills_exist(skill):
+    text = (skill.path / "SKILL.md").read_text(encoding="utf-8")
+    commands = re.findall(r"^brillq-(\w+) (.+?)(?:\s+#.*)?$", text, re.M)
+    calls = re.findall(r"^```python\n(.*?)^```", text, re.M | re.S)
+    imports = [node for code in calls for node in ast.walk(ast.parse(code)) if isinstance(node, ast.ImportFrom)]
+    tools = {name for name, _ in commands} | {str(node.module).removeprefix("brillq_") for node in imports}
+    missing = {name for name in tools if not _tool(name)}
+    environment = {**os.environ, "PYTHONPATH": os.pathsep.join(p for p in sys.path if p)}
+    for name, arguments in commands:
+        if name in missing:
+            continue
+        words = arguments.split(" -- ")[0].split()
+        while words[0].startswith("--"):  # options before the command, such as --db FILE
+            words = words[2:]
+        shown = subprocess.run([sys.executable, "-B", "-m", f"brillq_{name}", words[0], "--help"], env=environment,
+                               capture_output=True, text=True, encoding="utf-8")
+        assert shown.returncode == 0, f"brillq-{name} {arguments}"
+        for option in re.findall(r"(?<!\S)--[a-z][\w-]*", " ".join(words)):
+            assert option in shown.stdout, f"brillq-{name} {words[0]} has no {option}"
+    for node in imports:
+        if str(node.module).removeprefix("brillq_") not in missing:
+            module = importlib.import_module(str(node.module))
+            assert not [a.name for a in node.names if not hasattr(module, a.name)]
+    if missing:
+        pytest.skip(f"not installed: {', '.join(sorted(missing))}")
