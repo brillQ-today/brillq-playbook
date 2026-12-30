@@ -455,6 +455,9 @@ def validate_skill(folder: Path) -> Report:
         value = data.get(key)
         if key in data and key not in reported and (not isinstance(value, str) or not value.strip()):
             report.issues.append(Issue("error", key, f"{key} must be non-empty text", line=parsed.lines.get(key)))
+    tools = data.get("allowed-tools")
+    if isinstance(tools, str) and "," in re.sub(r"\([^()]*\)", "", tools):
+        report.issues.append(Issue("warning", "allowed-tools", "the specification puts spaces between the tools, not commas; a client may take a comma for a part of the name", line=parsed.lines.get("allowed-tools")))
     body = parsed.body
     report.lines = len(body.splitlines())
     report.tokens = estimate_tokens(body)

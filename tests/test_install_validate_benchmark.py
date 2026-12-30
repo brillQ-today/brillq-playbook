@@ -437,6 +437,14 @@ def test_descriptions_in_other_languages_are_not_judged_by_english_words(tmp_pat
     assert codes(make_skill(tmp_path, "short", description="读取发票。")) == {"description-short"}
 
 
+def test_commas_between_allowed_tools(tmp_path):
+    for number, (tools, expected) in enumerate({"Read Bash(git:*, jq:*) Grep": set(), "Read, Grep": {"allowed-tools"}}.items()):
+        folder = make_skill(tmp_path, f"s{number}")
+        page = (folder / "SKILL.md").read_text(encoding="utf-8")
+        (folder / "SKILL.md").write_text(page.replace("---\n\n", f"allowed-tools: {tools}\n---\n\n"), encoding="utf-8")
+        assert codes(folder) == expected and validate_skill(folder).ok
+
+
 def test_limits_and_field_checks(tmp_path):
     folder = make_skill(tmp_path, "-bad--name", "word " * 5000, "This skill helps. Use when " + "x" * 1100)
     assert {"name-hyphen", "name-hyphens", "description-too-long", "description-wording", "large-body"} <= codes(folder)
