@@ -111,12 +111,13 @@ def _walk(root: Path, depth: int) -> list[Path]:
     return out
 
 
-def _check_name(name: object, folder: Path, report: Report, line: int | None) -> None:
+def _check_name(name: object, folder: Path, report: Report, line: int | None, reported: bool) -> None:
     def add(code: str, message: str, level: str = "error") -> None:
         report.issues.append(Issue(level, code, message, line=line))
 
     if not isinstance(name, str) or not name.strip():
-        add("name-missing", "the name field is required")
+        if not reported:
+            add("name-missing", "the name field is required" if name in (None, "") else "the name must be text")
         return
     name = unicodedata.normalize("NFKC", name.strip())
     report.name = name
@@ -137,12 +138,13 @@ def _check_name(name: object, folder: Path, report: Report, line: int | None) ->
         add("name-folder", f"the folder is called '{called}' but the name is '{name}'; they must match")
 
 
-def _check_description(text: object, report: Report, line: int | None) -> None:
+def _check_description(text: object, report: Report, line: int | None, reported: bool) -> None:
     def add(level: str, code: str, message: str) -> None:
         report.issues.append(Issue(level, code, message, line=line))
 
     if not isinstance(text, str) or not text.strip():
-        add("error", "description-missing", "the description field is required")
+        if not reported:
+            add("error", "description-missing", "the description field is required" if text in (None, "") else "the description must be text")
         return
     text = text.strip()
     report.description = text
@@ -344,28 +346,32 @@ def validate_skill(folder: Path) -> Report:
         report.issues.append(Issue("error", "encoding", "the file is not UTF-8 text; save it as UTF-8",
                                    line=raw.count(b"\n", 0, error.start) + 1))
     parsed = parse(text)
-    for number, message in parsed.problems:
-        report.issues.append(Issue("error", "front-matter", message, line=number))
-    unknown = {line for key, line in parsed.lines.items() if key not in ALLOWED}
-    for number, message in parsed.notes:
-        if number in unknown:
-            continue  # the field itself is reported
-        report.issues.append(Issue("warning", "front-matter-style", message, line=number))
     data = parsed.data
-    for key in data:
-        if key not in ALLOWED:
-            report.issues.append(Issue("error", "unknown-field", f"'{key}' is not a field of the Agent Skills specification", line=parsed.lines.get(key)))
-    _check_name(data.get("name"), folder, report, parsed.lines.get("name"))
-    _check_description(data.get("description"), report, parsed.lines.get("description"))
+    unknown = dict.fromkeys(key for key in data if key not in ALLOWED)
+    nested = set(parsed.nested)
+    for number, message in parsed.problems:
+        if parsed.owner(number) in unknown and (number, message) in nested:
+            continue  # the field itself is reported
+        report.issues.append(Issue("error", "front-matter", message, line=number))
+    for number, message in parsed.notes:
+        if parsed.owner(number) in unknown:
+            continue
+        report.issues.append(Issue("warning", "front-matter-style", message, line=number))
+    reported = {parsed.owner(number) for number, _ in parsed.problems}  # one message for one mistake
+    for key in unknown:
+        report.issues.append(Issue("error", "unknown-field", f"'{key}' is not a field of the Agent Skills specification", line=parsed.lines.get(key)))
+    _check_name(data.get("name"), folder, report, parsed.lines.get("name"), "name" in reported)
+    _check_description(data.get("description"), report, parsed.lines.get("description"), "description" in reported)
     compatibility = data.get("compatibility")
-    if compatibility is not None and (not isinstance(compatibility, str) or not 1 <= len(compatibility.strip()) <= 500):
+    if compatibility is not None and "compatibility" not in reported and (
+            not isinstance(compatibility, str) or not 1 <= len(compatibility.strip()) <= 500):
         report.issues.append(Issue("error", "compatibility", "compatibility must be text of 1 to 500 characters", line=parsed.lines.get("compatibility")))
     metadata = data.get("metadata")
-    if metadata is not None and not isinstance(metadata, dict):
+    if metadata is not None and not isinstance(metadata, dict) and "metadata" not in reported:
         report.issues.append(Issue("error", "metadata", "metadata must be a mapping of keys to text values", line=parsed.lines.get("metadata")))
     for key in ("license", "allowed-tools"):
         value = data.get(key)
-        if key in data and (not isinstance(value, str) or not value.strip()):
+        if key in data and key not in reported and (not isinstance(value, str) or not value.strip()):
             report.issues.append(Issue("error", key, f"{key} must be non-empty text", line=parsed.lines.get(key)))
     body = parsed.body
     report.lines = len(body.splitlines())

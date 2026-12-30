@@ -10,6 +10,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -226,10 +227,46 @@ def test_scalars_read_as_yaml_reads_them(text, value):
 
 @pytest.mark.parametrize("text", [
     "description: > text on the same line", "description: | text", "a: -", "a: x # c\n  y", "a: |\n    b\n  c",
-    'a: "x', 'a: "x" y', 'a: "\\q"', 'a: "\\UFFFFFFFF"', "m:\n  a: 1x\n    b: 2x", "m:\n  a:\n    b: c", "m:\n  a: x\n   b: y",
-    'm:\n  a: "x', 'm:\n  a: "x" y', "m:\n  - x", "m:\n  \ta: x", "m:\n  ???", "m:\n  a: x\n  a: y", "\ta: b", "  a: b", "- a"])
+    'a: "x', 'a: "x" y', 'a: "\\q"', 'a: "\\UFFFFFFFF"', "m:\n  a: 1x\n    b: 2x", "m:\n  a:\n    b: c", "m:\n  a: x\n   b: y", "m:\n  a: x\n b: y", "m:\n  a: x\n\tb: y",
+    'm:\n  a: "x', 'm:\n  a: "x" y', "m:\n  - x", "m:\n  \ta: x", "m:\n  a: x\n  ???", "m:\n  a: x\n  a: y", "\ta: b", "  a: b", "- a",
+    "a:\n- x", "a: b\n\t\nc: d", "a: [x, y]", "a: [x", "a: [x\nb: y]", "a: [x] y", "a: {b: c}", "a #b: c", "? a"])
 def test_what_yaml_rejects_or_nests_is_a_problem(text):
     assert parse(f"---\n{text}\n---\n").problems
+
+
+@pytest.mark.parametrize("text,value", [
+    ("a:\n  one\n  two", {"a": "one two"}), ("a:\n\n  # note\n  'one'\nb: x", {"a": "one", "b": "x"}), ("a:\n  >-\n  one\n  two", {"a": "one two"}),
+    ("m:\n  a:\nb: c", {"m": {"a": ""}, "b": "c"}), ("a: --- b", {"a": "--- b"}), ("a: |2\n    \n    b", {"a": "  \n  b\n"}),
+    ('m:\n  "short name": x\n  \'it\'\'s\': y\n  example.com/team: z\n  two words : ?!', {"m": {"short name": "x", "it's": "y", "example.com/team": "z", "two words": "?!"}})])
+def test_values_on_the_next_line_and_other_keys_are_yaml(text, value):
+    parsed = parse(f"---\n{text}\n---\n")
+    assert parsed.data == value and not parsed.problems
+
+
+@pytest.mark.parametrize("value,message", [
+    ("\n- one\n- two: x\n  y: z", "a list"), ("\n    - one\n\n    - two", "a list"), (" [one, # note\n  'a, b'] # note", "a list"),
+    ("\n  a:\n    b: c\n    d:\n      e: f\n  g: h", "a mapping"), ("\n  a:\n    - one\n    - two", "a list"), (" {a: b,\n  c: d}", "in braces")])
+def test_a_list_or_mapping_is_reported_once_at_its_key(tmp_path, value, message):
+    parsed = parse(f"---\nname: x\nmetadata:{value}\nlicense: MIT\n---\n")
+    [(line, text)] = parsed.problems
+    assert parsed.data["license"] == "MIT" and message in text and line in (3, 4), text
+    folder = make_skill(tmp_path)
+    page = (folder / "SKILL.md").read_text(encoding="utf-8")
+    (folder / "SKILL.md").write_text(page.replace("---\n\n", f"metadata:{value}\n---\n\n"), encoding="utf-8")
+    assert [i.code for i in validate_skill(folder).issues] == ["front-matter"]
+    (folder / "SKILL.md").write_text(page.replace("---\n\n", f"tags:{value}\n---\n\n"), encoding="utf-8")
+    assert [i.code for i in validate_skill(folder).issues] == ["unknown-field"]
+
+
+def test_one_message_for_one_mistake(tmp_path):
+    for number, (field, codes_) in enumerate({"description: [x": ["front-matter"], 'description: "x': ["front-matter"], "description:\n  - x": ["front-matter"],
+                                              "description:": ["description-missing"], "allowed-tools:\n  - Read": ["description-missing", "front-matter"]}.items()):
+        folder = tmp_path / f"s{number}"
+        folder.mkdir()
+        (folder / "SKILL.md").write_text(f"---\nname: s{number}\n{field}\n---\nDo it.\n", encoding="utf-8")
+        assert sorted(i.code for i in validate_skill(folder).issues) == codes_, field
+    (folder / "SKILL.md").write_text("---\nname: [x]\ndescription: Checks invoices against purchase orders. Use when invoices arrive.\n---\nDo it.\n", encoding="utf-8")
+    assert codes(folder) == {"front-matter"}
 
 
 def test_values_yaml_does_not_read_as_text(tmp_path):
@@ -240,6 +277,16 @@ def test_values_yaml_does_not_read_as_text(tmp_path):
     assert parse("---\nm:\n  a:\n---\n").notes
     folder = make_skill(tmp_path, "2024")
     assert "front-matter-style" in codes(folder)
+
+
+def test_front_matter_made_to_be_slow_is_read_as_fast_as_any_other(tmp_path):
+    folder = make_skill(tmp_path)
+    began = time.monotonic()
+    for text in ('metadata: "' + "a\n" * 20_000 + '"', "metadata: '" + "a\n" * 20_000, "metadata: [" + "a, " * 13_000 + "]", "metadata: [a" + " " * 40_000 + "b]",
+                 "a" + " " * 40_000 + "b", "metadata:\n" + "".join(" " * i + "k:\n" for i in range(1, 700)), "".join(f"k{i}: [a]\n" for i in range(4_000))):
+        (folder / "SKILL.md").write_text(f"---\nname: demo-skill\n{text}\n---\nx\n", encoding="utf-8")
+        assert not validate_skill(folder).ok
+    assert time.monotonic() - began < 20  # minutes when the time grows with the square of the length
 
 
 def test_line_numbers_count_lines_only():
