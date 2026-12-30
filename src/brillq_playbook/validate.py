@@ -32,7 +32,17 @@ ABSOLUTE = re.compile(r"[/\\]|[A-Za-z]:[/\\]")  # never looked up: it may name a
 MODULE = re.compile(r"(?<![\w.])(scripts(?:\.[A-Za-z_]\w*)+)")
 DOCUMENT = re.compile(r"(?<![\w-])-*(\w[\w-]*\.md)\b")
 BARE = re.compile(r"`([\w.-]+\.(?:py|sh|js|mjs|ts|md|json|txt|csv|ya?ml|html|xsd))`")
-TRIGGER = re.compile(r"\b(use (it |this |this skill )?(when|for|to|if|before|after|whenever)|when (the user|you|working|building|reviewing|asked)|whenever|for (tasks|requests|questions) (about|that|on))\b", re.I)
+TRIGGER = re.compile(r"""  # the usual ways to say when a skill is of use
+    \b(?<!not\ )(?:use|used|invoke|load|read|activate|consult)
+        (?:\ (?:it|this|only|also|proactively|automatically|(?:this|the)(?:\ [\w./-]+){0,3}\ (?:skill|guide|playbook|workflow|reference))){0,3}
+        \ (?:for|to|if|before|after|on|during|over|instead|first|any\ ?time|with|in|as)\b
+    | \b(?:use|used|applies|applicable|activates?|invoked?|triggers?|load|apply|run|read|relevant|useful|needed|helpful)\b[^.;:]{0,60}?\bwhen(?:ever)?\b
+    | \bwhen\ (?:the\ user|a\ user|users|you|your|someone|anyone|an\ agent|working|building|reviewing|asked)\b
+    | \bwhenever\b | (?-i:\bWHEN\b) | (?:^|[.:;(\u2014]\s+)when\b
+    | \btrigger(?:s|ed)?(?:\ (?:on|for|if|after|by|even|phrases?|key\ ?words?|terms?|words?|include|examples?)\b|:) | \bapplies\ to\b
+    | \bfor\ (?:[\w/-]+\ ){0,2}(?:tasks?|requests?|questions?|work)\ (?:about|that|on|involving|like|such\ as)\b
+    | \bif\ (?:the\ user|a\ user|users|you|someone)\b | \busers?\ (?:asks?|wants?|needs?|says?|mentions?|requests?)\b
+    | \buse\ [\w./\ -]{1,80}\ instead\b""", re.I | re.X)
 EXECUTABLE = (b"\x7fELF", b"MZ", b"\xcf\xfa\xed\xfe", b"\xce\xfa\xed\xfe", b"\xca\xfe\xba\xbe")
 FENCE = re.compile(r"^\s*(`{3,}|~{3,})(.*)$")
 MAX_LINES, MAX_TOKENS, MAX_FILE = 500, 5000, 1_000_000
@@ -144,6 +154,13 @@ def _check_name(name: object, folder: Path, report: Report, line: int | None, re
         add("name-folder", f"the folder is called '{called}' but the name is '{name}'; they must match")
 
 
+def _foreign(text: str) -> bool:
+    """Whether a text is written in another language than English."""
+    letters = [char for char in text if char.isalpha()]
+    return sum(char > "\u024f" for char in letters) > 0.2 * len(letters) or (
+        len(text) >= 60 and not re.search(r"\b(the|and|with|for|from|of|or)\b", text, re.I))
+
+
 def _check_description(text: object, report: Report, line: int | None, reported: bool) -> None:
     def add(level: str, code: str, message: str) -> None:
         report.issues.append(Issue(level, code, message, line=line))
@@ -156,9 +173,9 @@ def _check_description(text: object, report: Report, line: int | None, reported:
     report.description = text
     if len(text) > 1024:
         add("error", "description-too-long", f"the description has {len(text)} characters; the limit is 1024")
-    if len(text) < 60:
+    if sum(3 if unicodedata.east_asian_width(char) in "WF" else 1 for char in text) < 60:  # a Chinese character says more than a letter
         add("warning", "description-short", "a description this short gives agents little to decide when to use the skill")
-    if not TRIGGER.search(text):
+    if not TRIGGER.search(text) and not _foreign(text):
         add("warning", "description-trigger", "say when to use the skill (for example 'Use when ...'); agents choose skills by the description alone")
     if re.match(r"^(i|we)\b|^(this skill|helps)\b", text, re.I):
         add("info", "description-wording", "start with what the skill does ('Reviews ...', 'Builds ...'); the description is read next to many others")

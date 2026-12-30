@@ -413,6 +413,30 @@ def test_evals_are_no_part_of_the_specification(tmp_path):
         assert report.ok and {(i.level, i.code) for i in report.issues} == expected
 
 
+@pytest.mark.parametrize("text,said", [
+    ("Use when a file arrives.", True), ("Use this skill to read files.", True), ("Use the CuTe DSL list when upgrading.", True), ("Used for conversion.", True),
+    ("Use only when another skill asks.", True), ("Applies when the code imports boto3.", True), ("Applies to Llama models.", True), ("WHEN: a KQL query.", True),
+    ("Triggers: 'make a podcast'.", True), ("Trigger keywords: DNS.", True), ("Triggered by 'run the eval'.", True), ("Invoke BEFORE a launch.", True),
+    ("When a build fails, reads the log.", True), ("For questions about costs.", True), ("Helps if you need a table.", True),
+    ("Uses release files to build a board.", False), ("Triggers a deployment and waits.", False), ("Do not use for videos.", False),
+    ("Creates an environment when none exists.", False), ("Asks for either when missing.", False)])
+def test_descriptions_that_say_when_to_use_the_skill(tmp_path, text, said):
+    folder = make_skill(tmp_path, description=f"\"Reads the invoices of a company and lists what is missing. {text}\"")
+    assert ("description-trigger" not in codes(folder)) is said
+
+
+def test_a_description_made_to_be_slow_is_read_at_once(tmp_path):
+    began = time.monotonic()
+    assert "description-trigger" in codes(make_skill(tmp_path, description="Use" + " the skill" * 36 + "."))
+    assert time.monotonic() - began < 10  # half a minute, and hours for 50, when every way to read it is tried
+
+
+def test_descriptions_in_other_languages_are_not_judged_by_english_words(tmp_path):
+    for number, text in enumerate(("仅当用户或上游配置显式指定时使用，相关请求统一交由会议技能处理。", "Sprawdza faktury firmy i wypisuje brakujące pozycje, gdy przychodzą do zatwierdzenia.")):
+        assert not codes(make_skill(tmp_path, f"s{number}", description=text))
+    assert codes(make_skill(tmp_path, "short", description="读取发票。")) == {"description-short"}
+
+
 def test_limits_and_field_checks(tmp_path):
     folder = make_skill(tmp_path, "-bad--name", "word " * 5000, "This skill helps. Use when " + "x" * 1100)
     assert {"name-hyphen", "name-hyphens", "description-too-long", "description-wording", "large-body"} <= codes(folder)
