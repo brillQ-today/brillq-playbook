@@ -194,6 +194,14 @@ def _there(path: Path) -> bool:
         return False
 
 
+def _real(path: Path) -> Path:
+    """The path with its links followed. Unlike resolve() it also works when links point at each other."""
+    try:
+        return Path(os.path.realpath(path))
+    except OSError:  # longer than Windows allows
+        return Path(os.path.abspath(path))
+
+
 def _target(match: re.Match[str], base: Path) -> str:
     """The file a link names, without the anchor and with %20 and the like read as characters."""
     target = str(match.group(match.lastindex or 0)).split("#")[0]
@@ -276,7 +284,7 @@ def _references(body: str, folder: Path, report: Report, body_line: int) -> set[
                     add("error", "absolute-path", f"{target} is an absolute path; use a path relative to the skill folder")
                     reported.add(target)
                     continue
-                resolved = Path(os.path.realpath(folder / target))  # unlike resolve() also when links point at each other
+                resolved = _real(folder / target)
                 within = resolved == root or root in resolved.parents
                 if within and _there(resolved):
                     referenced.add(resolved)
@@ -387,7 +395,7 @@ def _check_evals(folder: Path, name: str | None, report: Report) -> None:
             files = []
         for item in files:
             file = item.replace("\0", "")
-            places = [] if ABSOLUTE.match(file) else [Path(os.path.realpath(base / file)) for base in (folder, path.parent)]  # both are in use
+            places = [] if ABSOLUTE.match(file) else [_real(base / file) for base in (folder, path.parent)]  # both are in use
             within = [place for place in places if folder.resolve() in place.parents]
             if any(map(_there, within)):
                 continue

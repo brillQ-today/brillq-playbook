@@ -372,6 +372,22 @@ def test_names_that_no_file_can_have(tmp_path):
     assert [(level, code) for level, code, _ in found(folder)] == [("error", "missing-file")] * 2 + [("info", "nested-reference")]
 
 
+def test_paths_longer_than_windows_allows(tmp_path, monkeypatch):
+    follow = os.path.realpath
+
+    def as_on_windows(path, **options):
+        if len(os.fspath(path)) > 32_767:
+            raise OSError(206, "The filename or extension is too long")
+        return follow(path, **options)
+
+    monkeypatch.setattr(os.path, "realpath", as_on_windows)
+    long = "x" * 40_000
+    folder = make_skill(tmp_path, body=f"Run `scripts/{long}.py`.\n")
+    (folder / "evals").mkdir()
+    (folder / "evals" / "evals.json").write_text(json.dumps({"evals": [{"prompt": "p", "expected_output": "e", "files": [f"{long}.csv", f"../../{long}.csv"]}]}), encoding="utf-8")
+    assert codes(folder) == {"large-body", "missing-file", "evals-file", "evals-file-outside", "evals-assertions"}
+
+
 def test_absolute_paths_are_never_looked_up(tmp_path, monkeypatch):
     seen: list[str] = []
     exists = Path.exists
