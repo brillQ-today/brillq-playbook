@@ -99,7 +99,7 @@ brillq-playbook demo --report demo.html
 The [42 collections](https://github.com/libukai/awesome-agent-skills) that a public list calls official hold 1,993 different skills, by Anthropic, AWS, Google, Microsoft, NVIDIA, OpenAI and others. `brillq-playbook validate` read them all, and so did [skills-ref](https://pypi.org/project/skills-ref/), the reference tool of the [Agent Skills](https://github.com/agentskills/agentskills) project.
 
 - **It finds what breaks the specification.** 771 of the skills break a rule, and all are reported; the reference tool reports 83.3%. The other 129 hold a list or a mapping where the specification asks for text, in `metadata` or `allowed-tools`. Neither tool reports one of the 1,222 sound skills.
-- **Its other reports mostly hold.** They name links that lead nowhere, descriptions that do not say when to use the skill, or test cases in another format than the guide asks for. 40 of them were drawn at random and read by hand, and 95.0% are true.
+- **Its other reports mostly hold.** They name links that lead nowhere, descriptions that do not say when to use the skill, or test cases in another format than the guide asks for. 40 of them were drawn at random and read by hand, and 38 are true (95.0%).
 - **What is not measured.** Whether an agent works better with the ten skills of this package takes runs of a model with and without them; `brillq-playbook benchmark` compares such runs. And what breaks a rule is our own plain reading of the specification, written without either tool. More in [validation/README.md](validation/README.md).
 
 brillQ ran the measurement; the skills and the reference tool are the work of others. [GitHub repeats it](https://github.com/brillQ824/brillq-playbook/actions/workflows/validation.yml) after every change of the code, and so can you: `python validation/run.py --check`. If you try the validator on skills of your own, [tell us what came out](https://github.com/brillQ824/brillq-playbook/issues/new?template=2-measurement.yml), good or bad.
@@ -176,13 +176,13 @@ brillq-playbook validate .claude/skills --fail-on warning --json
 
 It checks the specification (front matter, name rules, the name matching the folder, field lengths, allowed fields) and what makes skills work badly in practice:
 
-- front matter that strict YAML parsers reject or read differently (an unquoted `: `, a ` #` that turns the rest into a comment, numbers and lists where text is expected);
+- front matter that strict YAML parsers reject or read differently (an unquoted `: `, a ` #` that turns the rest into a comment, numbers and lists where text is expected), and commas between the allowed tools;
 - descriptions too short to choose by, or that never say when to use the skill;
 - bodies over 500 lines or about 5,000 tokens;
 - links to files that do not exist, absolute paths, paths and links that leave the skill folder, and as a note the paths in code that are not in the skill;
 - files in `scripts/`, `references/` and `assets/` that nothing mentions, references that link on to further files;
 - compiled programs, very large files;
-- `evals/evals.json` structure, missing input files and assertions;
+- test cases in `evals/evals.json` that do not follow the evaluation guide, their missing input files and assertions;
 - two skills with the same name in the folders checked together.
 
 How well it does this on 1,993 public skills, next to the reference tool of the specification, is [measured](#-measured-on-data-made-by-others).

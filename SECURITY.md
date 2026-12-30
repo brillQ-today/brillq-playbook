@@ -27,7 +27,7 @@ In every brillQ library also: a report page that runs a script or loads somethin
 | | |
 |---|---|
 | Network | none |
-| Files | `install` writes into the skills folder you choose, keeps its record there (`.brillq-playbook.json`) and moves folders that it replaces to `.skill-backups` next to it; `validate` reads the skill folders you name and does not follow links out of them; `benchmark` reads the workspace and writes `benchmark.json` there |
+| Files | `install` writes into the skills folder you choose, keeps its record there (`.brillq-playbook.json`) and moves folders that it replaces to `.skill-backups` next to it; `validate` reads the skill folders you name and no file outside them: where a link leaves the folder it only looks whether something is there, and of the folders next to a skill it only reads the names; `benchmark` reads the workspace and writes `benchmark.json` there |
 | Programs | none: scripts in skills are never run |
 | Environment | `NO_COLOR`, `FORCE_COLOR`, `CLICOLOR_FORCE` and `TERM` for the colours, `BRILLQ_DEBUG` to show full errors |
 | Data run as code | never: no `eval`, `exec` or `pickle` |
