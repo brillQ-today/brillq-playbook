@@ -4,13 +4,12 @@ from __future__ import annotations
 
 import argparse
 import json
-import sys
 from pathlib import Path
 
 from . import __version__
 from ._console import echo, report_option, run_cli, save_report
 from .benchmark import collect, summarize, to_text
-from .install import TARGETS, bundled, get, install, status, target_dir
+from .install import TARGETS, Skill, bundled, get, install, status, target_dir
 from .validate import validate
 
 HELP = """Agent Skills for building agent systems, with an installer, a validator and an eval benchmark.
@@ -27,6 +26,13 @@ examples:
 
 def _count(number: int, word: str) -> str:
     return f"{number} {word}{'' if number == 1 else 's'}"
+
+
+def _get(name: str) -> Skill:
+    try:
+        return get(name)
+    except KeyError as error:
+        raise ValueError(error.args[0]) from None  # a KeyError would be shown with quotes around it
 
 
 def _where(args: argparse.Namespace) -> Path:
@@ -77,27 +83,18 @@ def _main(argv: list[str] | None = None) -> int:
             echo(f"{skill.name:<34} {skill.summary}")
         return 0
     if args.cmd == "show":
-        try:
-            skill = get(args.skill)
-        except KeyError as error:
-            echo(error.args[0], file=sys.stderr)
-            return 2
+        skill = _get(args.skill)
         if args.path:
             echo(skill.path)
             return 0
         target = skill.path / args.file
         files = sorted(p.relative_to(skill.path).as_posix() for p in skill.path.rglob("*") if p.is_file())
         if Path(args.file).as_posix() not in files:
-            echo(f"{args.file} is not in {skill.name}; its files are: {', '.join(files)}", file=sys.stderr)
-            return 2
+            raise ValueError(f"{args.file} is not in {skill.name}; its files are: {', '.join(files)}")
         echo(target.read_text(encoding="utf-8"), end="")
         return 0
     if args.cmd == "install":
-        try:
-            chosen = [get(name) for name in args.skills] if args.skills else bundled()
-        except KeyError as error:
-            echo(error.args[0], file=sys.stderr)
-            return 2
+        chosen = [_get(name) for name in args.skills] if args.skills else bundled()
         where = _where(args)
         echo(f"{'would install into' if args.dry_run else 'installing into'} {where}")
         results = install(chosen, where, __version__, force=args.force, dry_run=args.dry_run)
@@ -114,12 +111,10 @@ def _main(argv: list[str] | None = None) -> int:
         paths = [Path(p) for p in args.paths] or [bundled()[0].path.parent]
         absent = [str(p) for p in paths if not p.exists()]
         if absent:
-            echo(f"no such file or folder: {', '.join(absent)}", file=sys.stderr)
-            return 2
+            raise ValueError(f"no such file or folder: {', '.join(absent)}")
         reports = validate(paths)
         if not reports:
-            echo("no skills found (a skill is a folder with a SKILL.md file)", file=sys.stderr)
-            return 2
+            raise ValueError("no skills found (a skill is a folder with a SKILL.md file)")
         if args.report:
             from . import visual
 
