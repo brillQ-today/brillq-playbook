@@ -2,7 +2,7 @@
 name: brillq-agent-context
 description: Decides what goes into a model's context and in which form. Budgets tokens across instructions, tool definitions, data and history, turns tables and time series into compact digests with numbers computed in code, keeps long tasks on track with notes files and compaction, and keeps untrusted text apart from instructions. Use when an agent works with data files, long documents or long sessions, when answers get numbers wrong, or when context limits or costs become a problem.
 license: Apache-2.0
-compatibility: The data steps use brillq-digest (pip install brillq-digest). Python 3.10 or newer.
+compatibility: The data steps use brillq-digest (pip install git+https://github.com/brillQ824/brillq-digest). Python 3.10 or newer.
 metadata:
   author: brillQ
   version: "0.1.0"

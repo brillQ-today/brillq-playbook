@@ -2,7 +2,7 @@
 name: brillq-agent-tracing
 description: Instruments agent systems with OpenTelemetry following the GenAI semantic conventions, so every task is one trace with agent, model and tool spans, token usage, errors and costs that any observability backend can show. Decides what content to record, propagates context across agents and services, and checks exported traces for missing or wrong attributes with brillq-signal. Use when adding observability to an agent, before going to production, or when traces exist but cannot answer what a run cost or why it failed.
 license: Apache-2.0
-compatibility: The check uses brillq-signal (pip install brillq-signal) on traces exported as OTLP JSON. Python 3.10 or newer.
+compatibility: The check uses brillq-signal (pip install git+https://github.com/brillQ824/brillq-signal) on traces exported as OTLP JSON. Python 3.10 or newer.
 metadata:
   author: brillQ
   version: "0.1.0"

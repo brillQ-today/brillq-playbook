@@ -2,7 +2,7 @@
 name: brillq-agent-budgets
 description: Stops agent runs that cost too much or go in circles. Sets limits for tokens, cost, time, steps and tool calls from measured runs, detects repeated identical calls, cycles, calls that make no progress and error streaks, gives each sub-agent a share of one task budget, tells the model what is left, and replays past runs to tune the limits, using brillq-fuse. Use when building any agent loop, when bills or run times are unpredictable, or when an agent was seen repeating itself.
 license: Apache-2.0
-compatibility: The code uses brillq-fuse (pip install brillq-fuse), Python 3.10 or newer. Works with OpenAI, Anthropic, Gemini and Amazon Bedrock responses.
+compatibility: The code uses brillq-fuse (pip install git+https://github.com/brillQ824/brillq-fuse), Python 3.10 or newer. Works with OpenAI, Anthropic, Gemini and Amazon Bedrock responses.
 metadata:
   author: brillQ
   version: "0.1.0"

@@ -2,7 +2,7 @@
 name: brillq-agent-edits
 description: Gets reliable file changes out of a model. Chooses the edit format by file size, asks for edits that can be located by content, applies them all or nothing with brillq-patch, sends precise feedback when a change does not fit, and checks the result with formatters, tests and a reviewable diff. Use when building a coding or document agent, when model patches fail to apply or land in the wrong place, or when generated files lose content.
 license: Apache-2.0
-compatibility: The apply steps use brillq-patch (pip install brillq-patch). Python 3.10 or newer.
+compatibility: The apply steps use brillq-patch (pip install git+https://github.com/brillQ824/brillq-patch). Python 3.10 or newer.
 metadata:
   author: brillQ
   version: "0.1.0"

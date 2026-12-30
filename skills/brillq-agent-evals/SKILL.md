@@ -2,7 +2,7 @@
 name: brillq-agent-evals
 description: Builds and runs evaluations for agents and for Agent Skills. Collects real tasks with checkable outcomes, grades results by the final state with code first and model judges second, runs each task several times to measure reliability (pass@k and pass^k), compares versions on the same tasks with confidence intervals, gates releases in CI, and aggregates with and without skill runs with brillq-playbook benchmark. Use when an agent or skill is about to be trusted with real work, when changing a prompt, model, tool or skill, or when results are argued about from single examples.
 license: Apache-2.0
-compatibility: Aggregation of skill evals uses brillq-playbook (pip install brillq-playbook). Python 3.10 or newer.
+compatibility: Aggregation of skill evals uses brillq-playbook (pip install git+https://github.com/brillQ824/brillq-playbook). Python 3.10 or newer.
 metadata:
   author: brillQ
   version: "0.1.0"

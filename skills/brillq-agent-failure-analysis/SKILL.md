@@ -2,7 +2,7 @@
 name: brillq-agent-failure-analysis
 description: Finds why an agent or a team of agents failed a task. Collects the full run, classifies the failure, locates the decisive step (the earliest step after which the task could no longer succeed) and the agent responsible with brillq-culprit evidence and an optional model judge, confirms it by replaying the run with that step corrected, and turns the result into a fix and a new eval task. Use when a multi-agent or tool-using run produced a wrong result, looped, stopped early or did something harmful, and the last agent to act is not obviously the cause.
 license: Apache-2.0
-compatibility: The analysis uses brillq-culprit (pip install brillq-culprit), Python 3.10 or newer. Reads chat logs with agent names, OpenAI and Anthropic message lists, OTLP JSON traces and JSON lines.
+compatibility: The analysis uses brillq-culprit (pip install git+https://github.com/brillQ824/brillq-culprit), Python 3.10 or newer. Reads chat logs with agent names, OpenAI and Anthropic message lists, OTLP JSON traces and JSON lines.
 metadata:
   author: brillQ
   version: "0.1.0"
