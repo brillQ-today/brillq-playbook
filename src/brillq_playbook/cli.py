@@ -85,8 +85,8 @@ def _main(argv: list[str] | None = None) -> int:
             echo(skill.path)
             return 0
         target = skill.path / args.file
-        if not target.is_file():
-            files = sorted(p.relative_to(skill.path).as_posix() for p in skill.path.rglob("*") if p.is_file())
+        files = sorted(p.relative_to(skill.path).as_posix() for p in skill.path.rglob("*") if p.is_file())
+        if Path(args.file).as_posix() not in files:
             echo(f"{args.file} is not in {skill.name}; its files are: {', '.join(files)}", file=sys.stderr)
             return 2
         echo(target.read_text(encoding="utf-8"), end="")
@@ -111,6 +111,10 @@ def _main(argv: list[str] | None = None) -> int:
         return 0
     if args.cmd == "validate":
         paths = [Path(p) for p in args.paths] or [bundled()[0].path.parent]
+        absent = [str(p) for p in paths if not p.exists()]
+        if absent:
+            echo(f"no such file or folder: {', '.join(absent)}", file=sys.stderr)
+            return 2
         reports = validate(paths)
         if not reports:
             echo("no skills found (a skill is a folder with a SKILL.md file)", file=sys.stderr)
@@ -131,15 +135,10 @@ def _main(argv: list[str] | None = None) -> int:
             echo(f"{_count(len(reports), 'skill')}, {_count(errors, 'error')}, {_count(warnings, 'warning')}")
         fail = {"error": ("error",), "warning": ("error", "warning")}[args.fail_on]
         return 1 if any(i.level in fail for r in reports for i in r.issues) else 0
-    try:
-        runs = collect(Path(args.iteration))
-    except ValueError as error:
-        echo(error, file=sys.stderr)
-        return 2
-    result = summarize(runs, args.primary, args.baseline)
+    summary = summarize(collect(Path(args.iteration)), args.primary, args.baseline)
     out = Path(args.out) if args.out else Path(args.iteration) / "benchmark.json"
-    out.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    echo(json.dumps(result, indent=2, ensure_ascii=False) if args.json else to_text(result))
+    out.write_text(json.dumps(summary, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    echo(json.dumps(summary, indent=2, ensure_ascii=False) if args.json else to_text(summary))
     if not args.json:
         echo(f"\nwritten to {out}")
     return 0

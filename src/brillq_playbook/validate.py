@@ -7,22 +7,26 @@ trigger badly or point at files that are not there. Notes are worth a look.
 from __future__ import annotations
 
 import json
+import os
 import re
 import unicodedata
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
+from urllib.parse import unquote
 
 from .frontmatter import parse
 
 ALLOWED = {"name", "description", "license", "compatibility", "metadata", "allowed-tools"}
 SKILL_DIRS = ("scripts", "references", "assets")
-LINK = re.compile(r"(?<!!)\[[^\]]*\]\(\s*<?([^)\s>]+)>?(?:\s+\"[^\"]*\")?\s*\)")
-IMAGE = re.compile(r"!\[[^\]]*\]\(\s*<?([^)\s>]+)>?")
+LINK = re.compile(r"(?<!!)\[[^\]]*\]\(\s*(?:<([^<>]+)>|([^)\s<>]+))(?:\s+(?:\"[^\"]*\"|'[^']*'))?\s*\)")
+IMAGE = re.compile(r"!\[[^\]]*\]\(\s*(?:<([^<>]+)>|([^)\s<>]+))")
 MENTION = re.compile(r"(?<![\w./-])((?:scripts|references|assets)/[\w./-]*\w)")
 MODULE = re.compile(r"(?<![\w.])(scripts(?:\.[A-Za-z_]\w*)+)")
 BARE = re.compile(r"`([\w.-]+\.(?:py|sh|js|mjs|ts|md|json|txt|csv|ya?ml|html|xsd))`")
 TRIGGER = re.compile(r"\b(use (it |this |this skill )?(when|for|to|if|before|after|whenever)|when (the user|you|working|building|reviewing|asked)|whenever|for (tasks|requests|questions) (about|that|on))\b", re.I)
 EXECUTABLE = (b"\x7fELF", b"MZ", b"\xcf\xfa\xed\xfe", b"\xce\xfa\xed\xfe", b"\xca\xfe\xba\xbe")
+FENCE = re.compile(r"^\s*(`{3,}|~{3,})(.*)$")
 MAX_LINES, MAX_TOKENS, MAX_FILE = 500, 5000, 1_000_000
 
 
@@ -40,7 +44,7 @@ class Issue:
         where = f"{self.file}:{self.line}" if self.line else self.file
         return f"{self.level.upper():<7} {self.code} [{where}]: {self.message}"
 
-    def to_dict(self) -> dict:
+    def to_dict(self) -> dict[str, Any]:
         return {"level": self.level, "code": self.code, "message": self.message, "file": self.file, "line": self.line}
 
 
@@ -62,7 +66,7 @@ class Report:
     def count(self, level: str) -> int:
         return sum(i.level == level for i in self.issues)
 
-    def to_dict(self) -> dict:
+    def to_dict(self) -> dict[str, Any]:
         return {"path": str(self.path), "name": self.name, "ok": self.ok, "tokens": self.tokens,
                 "lines": self.lines, "issues": [i.to_dict() for i in self.issues]}
 
@@ -83,11 +87,10 @@ def find_skills(paths: list[Path], depth: int = 4) -> list[Path]:
             found.append(path)
         elif path.is_dir():
             found.extend(_walk(path, depth))
-    unique: list[Path] = []
+    unique: dict[Path, Path] = {}
     for item in found:
-        if item.resolve() not in {u.resolve() for u in unique}:
-            unique.append(item)
-    return unique
+        unique.setdefault(item.resolve(), item)
+    return list(unique.values())
 
 
 def _walk(root: Path, depth: int) -> list[Path]:
@@ -127,8 +130,9 @@ def _check_name(name: object, folder: Path, report: Report, line: int | None) ->
         add("name-characters", "the name may contain only letters, digits and hyphens")
     elif not name.isascii():
         add("name-ascii", "some clients accept only a-z, 0-9 and hyphens in names", "warning")
-    if unicodedata.normalize("NFKC", folder.name) != name:
-        add("name-folder", f"the folder is called '{folder.name}' but the name is '{name}'; they must match")
+    called = os.path.basename(os.path.abspath(folder))  # "." has a name too
+    if unicodedata.normalize("NFKC", called) != name:
+        add("name-folder", f"the folder is called '{called}' but the name is '{name}'; they must match")
 
 
 def _check_description(text: object, report: Report, line: int | None) -> None:
@@ -150,6 +154,12 @@ def _check_description(text: object, report: Report, line: int | None) -> None:
         add("info", "description-wording", "start with what the skill does ('Reviews ...', 'Builds ...'); the description is read next to many others")
 
 
+def _target(match: re.Match[str], base: Path) -> str:
+    """The file a link names, without the anchor and with %20 and the like read as characters."""
+    target = str(match.group(match.lastindex or 0)).split("#")[0]
+    return target if (base / target).exists() else unquote(target)
+
+
 def _references(body: str, folder: Path, report: Report, body_line: int) -> set[Path]:
     """Local files the body points to; report the ones that are missing or outside the skill."""
     referenced: set[Path] = set()
@@ -163,16 +173,22 @@ def _references(body: str, folder: Path, report: Report, body_line: int) -> set[
             if path.is_file() and path.name in names and path.name != "SKILL.md":
                 referenced.add(path.resolve())
     root = folder.resolve()
-    fenced = False
+    fence = ""
     missing: set[str] = set()
-    for number, line in enumerate(body.splitlines(), body_line):
-        if line.lstrip().startswith(("```", "~~~")):
-            fenced = not fenced
+    for number, line in enumerate(body.split("\n"), body_line):
+        marker = FENCE.match(line)
+        if marker and not fence:
+            fence = marker[1]
             continue
-        patterns = ((MENTION, False),) if fenced else ((LINK, True), (IMAGE, True), (MENTION, False))
+        if marker and marker[1].startswith(fence) and not marker[2].strip():
+            fence = ""
+            continue
+        patterns = ((MENTION, False),) if fence else ((LINK, True), (IMAGE, True), (MENTION, False))
         for pattern, explicit in patterns:
+            if pattern is MENTION and not fence:
+                line = IMAGE.sub(" ", LINK.sub(" ", line))  # their targets are checked as links
             for match in pattern.finditer(line):
-                target = match.group(1).split("#")[0]
+                target = _target(match, folder)
                 if not target or re.match(r"^[a-z][a-z0-9+.-]*:", target, re.I) or target.startswith("#"):
                     continue
                 if explicit and "/" not in target and "." not in target:
@@ -204,9 +220,8 @@ def _indirect(folder: Path, referenced: set[Path]) -> set[Path]:
         text = doc.read_text(encoding="utf-8", errors="replace")
         for pattern in (MENTION, LINK):
             for match in pattern.finditer(text):
-                target = match.group(1).split("#")[0]
                 for base in (folder, doc.parent):
-                    candidate = (base / target).resolve()
+                    candidate = (base / _target(match, base)).resolve()
                     if candidate.is_file():
                         found.add(candidate)
     return found
@@ -220,6 +235,9 @@ def _check_files(folder: Path, referenced: set[Path], report: Report) -> None:
         if "__pycache__" in path.parts or path.suffix in (".pyc", ".pyo"):
             continue
         if path.is_symlink():
+            if not path.exists():
+                report.issues.append(Issue("warning", "symlink-broken", "the link points at nothing", rel))
+                continue
             target = path.resolve()
             if root not in target.parents:
                 report.issues.append(Issue("error", "symlink-outside", f"the link points outside the skill folder ({target})", rel))
@@ -240,9 +258,9 @@ def _check_files(folder: Path, referenced: set[Path], report: Report) -> None:
         if top == "references" and path.suffix == ".md" and path.resolve() in referenced:
             text = path.read_text(encoding="utf-8", errors="replace")
             for match in LINK.finditer(text):
-                target = match.group(1)
-                if not re.match(r"^[a-z][a-z0-9+.-]*:|^#", target, re.I) and (path.parent / target).exists():
-                    report.issues.append(Issue("info", "nested-reference", f"links on to {target}; keep references one level deep from SKILL.md", rel))
+                linked = _target(match, path.parent)
+                if linked and not re.match(r"[a-z][a-z0-9+.-]*:", linked, re.I) and (path.parent / linked).exists():
+                    report.issues.append(Issue("info", "nested-reference", f"links on to {linked}; keep references one level deep from SKILL.md", rel))
                     break
 
 
@@ -265,7 +283,7 @@ def _check_evals(folder: Path, name: str | None, report: Report) -> None:
         return
     if name and data.get("skill_name") not in (None, name):
         add("warning", "evals-skill-name", f"skill_name is '{data.get('skill_name')}' but the skill is '{name}'")
-    seen = set()
+    seen: list[object] = []
     for index, case in enumerate(data["evals"], 1):
         label = f"eval {case.get('id', index) if isinstance(case, dict) else index}"
         if not isinstance(case, dict):
@@ -273,12 +291,16 @@ def _check_evals(folder: Path, name: str | None, report: Report) -> None:
             continue
         if case.get("id") in seen:
             add("error", "evals-id", f"{label}: the id is used twice")
-        seen.add(case.get("id"))
+        seen.append(case.get("id"))
         if not isinstance(case.get("prompt"), str) or not case["prompt"].strip():
             add("error", "evals-prompt", f"{label} has no prompt")
         if not isinstance(case.get("expected_output"), str) or not case["expected_output"].strip():
             add("warning", "evals-expected", f"{label} does not describe the expected output")
-        for item in case.get("files") or []:
+        files = case.get("files") or []
+        if not isinstance(files, list) or not all(isinstance(f, str) for f in files):
+            add("error", "evals-files", f"{label}: files must be a list of paths")
+            files = []
+        for item in files:
             resolved = (folder / item).resolve()
             if folder.resolve() not in resolved.parents:
                 add("error", "evals-file-outside", f"{label}: {item} is outside the skill folder")
@@ -303,11 +325,20 @@ def validate_skill(folder: Path) -> Report:
         else:
             report.issues.append(Issue("error", "missing-skill-md", "the folder has no SKILL.md"))
             return report
-    text = skill_md.read_text(encoding="utf-8", errors="replace")
+    raw = skill_md.read_bytes()
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError as error:
+        text = raw.decode("utf-8", errors="replace")
+        report.issues.append(Issue("error", "encoding", "the file is not UTF-8 text; save it as UTF-8",
+                                   line=raw.count(b"\n", 0, error.start) + 1))
     parsed = parse(text)
     for number, message in parsed.problems:
         report.issues.append(Issue("error", "front-matter", message, line=number))
+    unknown = {line for key, line in parsed.lines.items() if key not in ALLOWED}
     for number, message in parsed.notes:
+        if number in unknown:
+            continue  # the field itself is reported
         report.issues.append(Issue("warning", "front-matter-style", message, line=number))
     data = parsed.data
     for key in data:
@@ -322,7 +353,8 @@ def validate_skill(folder: Path) -> Report:
     if metadata is not None and not isinstance(metadata, dict):
         report.issues.append(Issue("error", "metadata", "metadata must be a mapping of keys to text values", line=parsed.lines.get("metadata")))
     for key in ("license", "allowed-tools"):
-        if key in data and (not isinstance(data[key], str) or not data[key].strip()):
+        value = data.get(key)
+        if key in data and (not isinstance(value, str) or not value.strip()):
             report.issues.append(Issue("error", key, f"{key} must be non-empty text", line=parsed.lines.get(key)))
     body = parsed.body
     report.lines = len(body.splitlines())
