@@ -39,7 +39,7 @@ version: 2
 
 # Release notes
 
-Follow [the house style](references/STYLE.md) and run `scripts/collect.py`.
+Follow [our style](references/STYLE.md) and run [this](scripts/collect.py).
 """ + "Keep every entry short.\n" * 510
 
 
@@ -58,7 +58,6 @@ def run(report: str | None = None) -> int:
 
     heading("The validator")
     with sample_files({"release-notes/SKILL.md": BROKEN}) as folder:
-        (folder / "release-notes" / "scripts").mkdir()
         checked = validate_skill(folder / "release-notes")
         skills = bundled()
         bundle = validate([skills[0].path.parent])

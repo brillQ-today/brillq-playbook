@@ -346,7 +346,7 @@ def test_code_and_placeholders_are_not_missing_files(tmp_path):
     assert found(folder) == [("info", "unreferenced-file", "SKILL.md"), ("info", "unreferenced-file", "SKILL.md")]
     page = (folder / "SKILL.md").read_text(encoding="utf-8")
     (folder / "SKILL.md").write_text(page + "[`a`](references/gone.md), `scripts/gone.py`, again scripts/gone.py.\n", encoding="utf-8")
-    assert found(folder)[:2] == [("error", "missing-file", "references/gone.md"), ("warning", "missing-file", "scripts/gone.py")]
+    assert found(folder)[:2] == [("error", "missing-file", "references/gone.md"), ("info", "missing-file", "scripts/gone.py")]
 
 
 def test_files_of_other_skills_and_projects(tmp_path):
@@ -355,9 +355,9 @@ def test_files_of_other_skills_and_projects(tmp_path):
     (other / "references" / "schema.md").write_text("x", encoding="utf-8")
     for number, (body, expected) in enumerate({
         "Load the `other` skill,\nthen read `references/schema.md`.": [],
-        "Read `references/schema.md`.": [("warning", "missing-file", "references/schema.md")],
+        "Read `references/schema.md`.": [("info", "missing-file", "references/schema.md")],
         "See the build skill's `references/api.md` and the chosen model's\n`references/info.yaml`.": [],
-        "See this skill's `references/api.md`.": [("warning", "missing-file", "references/api.md")],
+        "See this skill's `references/api.md`.": [("info", "missing-file", "references/api.md")],
         "Run `scripts/build.sh`.": [("info", "missing-file", "scripts/build.sh")],
         "[a](../other/SKILL.md) [b](../other/SKILL.md) [c](../gone/SKILL.md)": [
             ("warning", "path-outside", "../other/SKILL.md"), ("error", "path-outside", "../gone/SKILL.md")]}.items()):

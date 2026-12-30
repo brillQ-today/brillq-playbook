@@ -281,7 +281,6 @@ def _references(body: str, folder: Path, report: Report, body_line: int) -> set[
                 if within and _there(resolved):
                     referenced.add(resolved)
                     continue
-                top = target.split("/")[0]
                 if not within and _there(resolved):
                     add("warning", "path-outside", f"{target} lies outside the skill folder and is missing when the skill is installed alone")
                 elif not within:
@@ -292,10 +291,8 @@ def _references(body: str, folder: Path, report: Report, body_line: int) -> set[
                     continue
                 elif any(_there(skill / match[1]) for skill in named(start)):
                     continue  # a file of the skill next to this one
-                elif top == "references" or (folder / top).is_dir():
-                    add("warning", "missing-file", f"{target} is mentioned but does not exist in the skill")
-                else:  # other projects have scripts and assets, too
-                    add("info", "missing-file", f"{target} is mentioned, but the skill has no {top} folder; if it is a file of the project, say so")
+                else:  # often a file of the project, of another skill, or one that the skill writes
+                    add("info", "missing-file", f"{target} is mentioned but is not in the skill; if it belongs elsewhere, say where")
                 reported.add(target)
     return referenced
 
