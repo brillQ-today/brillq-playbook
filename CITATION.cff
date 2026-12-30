@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: If you use this software, please cite it as follows.
+type: software
+title: "brillQ Playbook: Agent Skills that teach coding agents to build agent systems"
+abstract: "Agent Skills for building agent systems: architecture, tool and MCP design, context, file edits, approvals, budgets, tracing, prompt injection defence, evals and failure analysis, with an installer, a validator for any skill and an eval benchmark tool."
+authors:
+  - name: brillQ sp. z o.o.
+    website: https://brillq.today
+version: 0.1.0
+license: Apache-2.0
+url: https://brillq.today
+repository-code: https://github.com/brillQ824/brillq-playbook
+keywords:
+  - agent skills
+  - skills
+  - agents
+  - ai agents
+  - mcp
+  - evals
+  - agent architecture
+  - llm
+  - claude code
+  - codex
