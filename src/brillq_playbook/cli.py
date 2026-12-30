@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 from . import __version__
-from ._console import echo, run_cli
+from ._console import echo, report_option, run_cli, save_report
 from .benchmark import collect, summarize, to_text
 from .install import TARGETS, bundled, get, install, status, target_dir
 from .validate import validate
@@ -45,7 +45,7 @@ def _main(argv: list[str] | None = None) -> int:
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--version", action="version", version=f"brillq-playbook {__version__}")
     sub = parser.add_subparsers(dest="cmd", required=True)
-    sub.add_parser("demo", help="a short tour on built-in sample data, no setup needed")
+    report_option(sub.add_parser("demo", help="a short tour on built-in sample data, no setup needed"))
     sub.add_parser("list", help="the bundled skills")
     p = sub.add_parser("show", help="print a skill (or one of its files)")
     p.add_argument("skill")
@@ -63,6 +63,7 @@ def _main(argv: list[str] | None = None) -> int:
     p.add_argument("--json", action="store_true")
     p.add_argument("--fail-on", choices=["error", "warning"], default="error")
     p.add_argument("--quiet", action="store_true", help="show only skills with problems")
+    report_option(p)
     p = sub.add_parser("benchmark", help="aggregate graded eval runs into benchmark.json")
     p.add_argument("iteration", help="an iteration folder of an eval workspace")
     p.add_argument("--primary", help="configuration measured (default: with_skill or the first one)")
@@ -119,6 +120,10 @@ def _main(argv: list[str] | None = None) -> int:
         if not reports:
             echo("no skills found (a skill is a folder with a SKILL.md file)", file=sys.stderr)
             return 2
+        if args.report:
+            from . import visual
+
+            save_report(args.report, visual.draw(reports), visual.html(reports))
         if args.json:
             echo(json.dumps([r.to_dict() for r in reports], indent=2, ensure_ascii=False))
         else:

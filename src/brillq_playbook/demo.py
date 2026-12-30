@@ -10,6 +10,7 @@ from ._console import (
     paint,
     quote,
     sample_files,
+    save_report,
     say,
     table,
     title,
@@ -46,7 +47,7 @@ def intro() -> int:
     return welcome(NAME, __version__, TAGLINE, COMMANDS)
 
 
-def run() -> int:
+def run(report: str | None = None) -> int:
     title(NAME, TAGLINE, "demo")
     say("Agent Skills are folders of instructions that Claude Code, Codex, Gemini CLI, Copilot,")
     say("Cursor and other agents load when a task needs them. A skill written in a hurry breaks")
@@ -57,24 +58,29 @@ def run() -> int:
 
     heading("The validator")
     with sample_files({"release-notes/SKILL.md": BROKEN}) as folder:
-        report = validate_skill(folder / "release-notes")
+        checked = validate_skill(folder / "release-notes")
+        skills = bundled()
+        bundle = validate([skills[0].path.parent])
+        if report:
+            from . import visual
+
+            save_report(report, visual.draw([checked, *bundle]), visual.html([checked, *bundle]))
     shown = {"error": bad, "warning": warn}
-    for issue in sorted(report.issues, key=lambda i: (i.level != "error", i.line or 0)):
+    for issue in sorted(checked.issues, key=lambda i: (i.level != "error", i.line or 0)):
         if issue.level in shown:
             where = f"line {issue.line}: " if issue.line else ""
             text = f"{where}{issue.message}"
             shown[issue.level](text if len(text) <= 84 else text[:81] + "...")
-    say(paint(f"  {report.count('error')} errors, {report.count('warning')} warnings. "
+    say(paint(f"  {checked.count('error')} errors, {checked.count('warning')} warnings. "
               "Each one comes with the line and what to change.", "dim"))
 
     heading("The ten skills in this package, through the same validator")
-    skills = bundled()
-    reports = {r.name: r for r in validate([skills[0].path.parent])}
+    reports = {r.name: r for r in bundle}
     rows = []
     for skill in skills:
-        checked = reports[skill.name]
-        state = paint("ok", "green") if checked.ok and not checked.count("warning") else paint("problems", "red")
-        rows.append((skill.name.replace("brillq-agent-", ""), state, paint(f"about {checked.tokens:,} tokens", "dim"),
+        own = reports[skill.name]
+        state = paint("ok", "green") if own.ok and not own.count("warning") else paint("problems", "red")
+        rows.append((skill.name.replace("brillq-agent-", ""), state, paint(f"about {own.tokens:,} tokens", "dim"),
                      skill.summary[:44] + ("..." if len(skill.summary) > 44 else "")))
     table(rows)
     clean = all(r.ok and not r.count("warning") for r in reports.values())
@@ -83,4 +89,4 @@ def run() -> int:
     verdict("Teach your coding agent to build agents the way careful engineers do.")
     try_it("brillq-playbook install --client claude", "brillq-playbook validate path/to/your/skills",
            lead="Install the skills, or check your own:")
-    return 0 if clean and not report.ok else 1
+    return 0 if clean and not checked.ok else 1

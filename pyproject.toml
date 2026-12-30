@@ -8,8 +8,8 @@ version = "0.1.0"
 description = "Agent Skills for building agent systems: architecture, tool and MCP design, context, file edits, approvals, budgets, tracing, prompt injection defence, evals and failure analysis, with an installer, a validator for any skill and an eval benchmark tool."
 readme = "README.md"
 requires-python = ">=3.10"
-license = "Apache-2.0"
-license-files = ["LICENSE"]
+license = "Apache-2.0 AND OFL-1.1"
+license-files = ["LICENSE", "src/brillq_playbook/assets/OFL.txt"]
 authors = [{ name = "brillQ sp. z o.o.", email = "hello@brillq.today" }]
 keywords = ["agent skills", "skills", "agents", "ai agents", "mcp", "evals", "agent architecture", "llm", "claude code", "codex"]
 classifiers = [
@@ -42,7 +42,7 @@ package-dir = {"" = "src", "brillq_playbook.skills" = "skills"}
 packages = ["brillq_playbook", "brillq_playbook.skills"]
 
 [tool.setuptools.package-data]
-brillq_playbook = ["py.typed"]
+brillq_playbook = ["py.typed", "assets/*"]
 "brillq_playbook.skills" = ["**/*"]
 
 [tool.pytest.ini_options]
