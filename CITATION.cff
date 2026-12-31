@@ -4,8 +4,7 @@ type: software
 title: "brillQ Playbook: Agent Skills that teach coding agents to build agent systems"
 abstract: "Agent Skills for building agent systems: architecture, tool and MCP design, context, file edits, approvals, budgets, tracing, prompt injection defence, evals and failure analysis, with an installer, a validator for any skill and an eval benchmark tool."
 authors:
-  - family-names: Brill
-    given-names: Ava Bernadeta
+  - name: Bernadeta Jakubczak / Ava Bernadeta Brill
     orcid: https://orcid.org/0009-0006-8869-0967
   - name: brillQ sp. z o.o.
     website: https://brillq.today
