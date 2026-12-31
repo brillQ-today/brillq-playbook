@@ -42,4 +42,4 @@ These follow from how the library works. They are not vulnerabilities, and the [
 
 ## Where the code comes from
 
-Install brillQ Playbook from [this repository](https://github.com/brillQ-today/brillq-playbook). A package called `brillq-playbook` in a place that this repository does not link to is not ours.
+Install brillQ Playbook from [this repository](https://github.com/brillQ-today/brillq-playbook). Releases on PyPI are built here, by the [release workflow](.github/workflows/release.yml), and PyPI names this repository as the publisher of each file. A package called `brillq-playbook` that does not show this, or that lies in another place, is not ours.
