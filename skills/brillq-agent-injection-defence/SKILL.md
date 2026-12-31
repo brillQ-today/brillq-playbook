@@ -2,7 +2,7 @@
 name: brillq-agent-injection-defence
 description: Designs agent systems so that prompt injection in emails, web pages, documents or tool results cannot make the agent leak data or act against its user. Finds where untrusted text, private data and outward actions meet, breaks those paths with proven design patterns, and enforces the rest with information-flow control in code using brillq-flow (labels, argument provenance, per-tool policies, handles for untrusted content, Claude Code hook). Use when an agent reads content written by outsiders and also has tools that send, pay, change or reveal anything.
 license: Apache-2.0
-compatibility: Enforcement uses brillq-flow (pip install git+https://github.com/brillQ824/brillq-flow), Python 3.10 or newer. The hook works with Claude Code.
+compatibility: Enforcement uses brillq-flow (pip install git+https://github.com/brillQ-today/brillq-flow), Python 3.10 or newer. The hook works with Claude Code.
 metadata:
   author: brillQ
   version: "0.1.0"

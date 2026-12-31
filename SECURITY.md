@@ -4,7 +4,7 @@ brillQ Playbook installs instructions that coding agents follow, and checks skil
 
 ## Report a vulnerability
 
-Please do not open a public issue for it. Write to [hello@brillq.today](mailto:hello@brillq.today?subject=Security%20of%20brillq-playbook), or use **Report a vulnerability** on the [security page](https://github.com/brillQ824/brillq-playbook/security) where GitHub shows that button.
+Please do not open a public issue for it. Write to [hello@brillq.today](mailto:hello@brillq.today?subject=Security%20of%20brillq-playbook), or use **Report a vulnerability** on the [security page](https://github.com/brillQ-today/brillq-playbook/security) where GitHub shows that button.
 
 A good report names the commit or version you used, the smallest input that shows the problem (made-up data, please), what happens, and what an attacker gains by it.
 
@@ -35,11 +35,11 @@ In every brillQ library also: a report page that runs a script or loads somethin
 
 ## Known limits
 
-These follow from how the library works. They are not vulnerabilities, and the [README](README.md) has more of them; ideas for narrowing them are welcome as ordinary [issues](https://github.com/brillQ824/brillq-playbook/issues).
+These follow from how the library works. They are not vulnerabilities, and the [README](README.md) has more of them; ideas for narrowing them are welcome as ordinary [issues](https://github.com/brillQ-today/brillq-playbook/issues).
 
 - **A valid skill is not a safe skill.** The validator checks form, files and links. Read the instructions and scripts of a skill before you give it to an agent, the way you would read code.
 - **Agents follow skills with your rights.** What an agent does with a skill depends on the agent, its permissions and the model.
 
 ## Where the code comes from
 
-Install brillQ Playbook from [this repository](https://github.com/brillQ824/brillq-playbook). A package called `brillq-playbook` in a place that this repository does not link to is not ours.
+Install brillQ Playbook from [this repository](https://github.com/brillQ-today/brillq-playbook). A package called `brillq-playbook` in a place that this repository does not link to is not ours.

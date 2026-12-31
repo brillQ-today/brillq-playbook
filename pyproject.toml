@@ -31,9 +31,9 @@ dependencies = []
 
 [project.urls]
 Homepage = "https://brillq.today"
-Repository = "https://github.com/brillQ824/brillq-playbook"
-Issues = "https://github.com/brillQ824/brillq-playbook/issues"
-Changelog = "https://github.com/brillQ824/brillq-playbook/blob/main/CHANGELOG.md"
+Repository = "https://github.com/brillQ-today/brillq-playbook"
+Issues = "https://github.com/brillQ-today/brillq-playbook/issues"
+Changelog = "https://github.com/brillQ-today/brillq-playbook/blob/main/CHANGELOG.md"
 
 [dependency-groups]
 test = ["coverage[toml]>=7.10", "pytest>=8"]

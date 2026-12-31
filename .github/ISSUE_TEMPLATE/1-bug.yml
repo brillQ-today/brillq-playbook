@@ -7,7 +7,7 @@ body:
       value: |
         Thank you for telling us. For the validator, a small `SKILL.md` that shows the problem is enough; for a skill, the task you gave and what the agent did.
 
-        Please use made-up data. A security problem does not belong here: [SECURITY.md](https://github.com/brillQ824/brillq-playbook/blob/main/SECURITY.md) says how to report it.
+        Please use made-up data. A security problem does not belong here: [SECURITY.md](https://github.com/brillQ-today/brillq-playbook/blob/main/SECURITY.md) says how to report it.
   - type: textarea
     id: example
     attributes:

@@ -2,7 +2,7 @@
 name: brillq-agent-approvals
 description: Puts the actions of an agent under rules in code. Sorts tools into allowed, approved by a person and forbidden, shows approvers the exact arguments, makes every action run exactly once even after retries and crashes, enforces spending and count limits per period, and keeps a tamper-evident history, using brillq-ledger. Use when an agent can pay, send, order, delete, publish or change records, or when someone proposes letting the agent ask for confirmation in the chat.
 license: Apache-2.0
-compatibility: The code uses brillq-ledger (pip install git+https://github.com/brillQ824/brillq-ledger), a single SQLite file, Python 3.10 or newer.
+compatibility: The code uses brillq-ledger (pip install git+https://github.com/brillQ-today/brillq-ledger), a single SQLite file, Python 3.10 or newer.
 metadata:
   author: brillQ
   version: "0.1.0"

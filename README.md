@@ -10,9 +10,9 @@
 <p align="center"><b>Ten skills that teach coding agents to build agent systems that hold up.</b></p>
 
 <p align="center">
-  <a href="https://github.com/brillQ824/brillq-playbook/actions/workflows/ci.yml"><img alt="Status of the tests on Linux, macOS and Windows" src="https://img.shields.io/github/actions/workflow/status/brillQ824/brillq-playbook/ci.yml?branch=main&style=flat-square&labelColor=2A2F35&logo=github&logoColor=white&label=tests%20on%20Linux%20%C2%B7%20macOS%20%C2%B7%20Windows"></a>
-  <a href="https://github.com/brillQ824/brillq-playbook/tree/coverage"><img alt="Share of the code that the tests run" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FbrillQ824%2Fbrillq-playbook%2Fcoverage%2Fbadge.json&style=flat-square&labelColor=2A2F35"></a>
-  <a href="validation/README.md"><img alt="Status of the measurement on data made by others" src="https://img.shields.io/github/actions/workflow/status/brillQ824/brillq-playbook/validation.yml?branch=main&style=flat-square&labelColor=2A2F35&logo=github&logoColor=white&label=measured%20on%20data%20of%20others"></a>
+  <a href="https://github.com/brillQ-today/brillq-playbook/actions/workflows/ci.yml"><img alt="Status of the tests on Linux, macOS and Windows" src="https://img.shields.io/github/actions/workflow/status/brillQ-today/brillq-playbook/ci.yml?branch=main&style=flat-square&labelColor=2A2F35&logo=github&logoColor=white&label=tests%20on%20Linux%20%C2%B7%20macOS%20%C2%B7%20Windows"></a>
+  <a href="https://github.com/brillQ-today/brillq-playbook/tree/coverage"><img alt="Share of the code that the tests run" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FbrillQ-today%2Fbrillq-playbook%2Fcoverage%2Fbadge.json&style=flat-square&labelColor=2A2F35"></a>
+  <a href="validation/README.md"><img alt="Status of the measurement on data made by others" src="https://img.shields.io/github/actions/workflow/status/brillQ-today/brillq-playbook/validation.yml?branch=main&style=flat-square&labelColor=2A2F35&logo=github&logoColor=white&label=measured%20on%20data%20of%20others"></a>
   <br>
   <img alt="Python 3.10 or newer" src="https://img.shields.io/badge/python-3.10%2B-C9971C?style=flat-square&labelColor=2A2F35&logo=python&logoColor=white">
   <img alt="No dependencies" src="https://img.shields.io/badge/dependencies-none-C9971C?style=flat-square&labelColor=2A2F35">
@@ -43,7 +43,7 @@
 ## 🚀 Quick start
 
 ```bash
-pip install git+https://github.com/brillQ824/brillq-playbook
+pip install git+https://github.com/brillQ-today/brillq-playbook
 brillq-playbook demo
 ```
 
@@ -102,7 +102,7 @@ The [42 collections](https://github.com/libukai/awesome-agent-skills) that a pub
 - **Its other reports mostly hold.** They name links that lead nowhere, descriptions that do not say when to use the skill, or test cases in another format than the guide asks for. 40 of them were drawn at random and read by hand, and 38 are true (95.0%).
 - **What is not measured.** Whether an agent works better with the ten skills of this package takes runs of a model with and without them; `brillq-playbook benchmark` compares such runs. And what breaks a rule is our own plain reading of the specification, written without either tool. More in [validation/README.md](validation/README.md).
 
-brillQ ran the measurement; the skills and the reference tool are the work of others. [GitHub repeats it](https://github.com/brillQ824/brillq-playbook/actions/workflows/validation.yml) after every change of the code, and so can you: `python validation/run.py --check`. If you try the validator on skills of your own, [tell us what came out](https://github.com/brillQ824/brillq-playbook/issues/new?template=2-measurement.yml), good or bad.
+brillQ ran the measurement; the skills and the reference tool are the work of others. [GitHub repeats it](https://github.com/brillQ-today/brillq-playbook/actions/workflows/validation.yml) after every change of the code, and so can you: `python validation/run.py --check`. If you try the validator on skills of your own, [tell us what came out](https://github.com/brillQ-today/brillq-playbook/issues/new?template=2-measurement.yml), good or bad.
 
 ## 💡 In plain words
 
@@ -146,7 +146,7 @@ What sets them apart:
 ## 📦 Install
 
 ```bash
-pip install git+https://github.com/brillQ824/brillq-playbook
+pip install git+https://github.com/brillQ-today/brillq-playbook
 brillq-playbook install                          # all skills into ./.agents/skills
 brillq-playbook install --client claude          # into ./.claude/skills, read by Claude Code
 brillq-playbook install --client claude --user   # into ~/.claude/skills, for every project
@@ -248,24 +248,24 @@ Ten small tools for people who build with AI agents. Each works on its own, has 
 | | |
 |---|---|
 | **brillQ Playbook** | ten skills that teach coding agents to build agent systems |
-| [brillQ Probe](https://github.com/brillQ824/brillq-probe) | an MCP server seen the way an agent sees it |
-| [brillQ Schema](https://github.com/brillQ824/brillq-schema) | one JSON Schema for every model provider |
-| [brillQ Digest](https://github.com/brillQ824/brillq-digest) | tables and time series in a few hundred tokens |
-| [brillQ Patch](https://github.com/brillQ824/brillq-patch) | applies the patches models actually write |
-| [brillQ Flow](https://github.com/brillQ824/brillq-flow) | stops prompt injection at the tool call |
-| [brillQ Ledger](https://github.com/brillQ824/brillq-ledger) | approvals, exactly-once actions and budgets |
-| [brillQ Fuse](https://github.com/brillQ824/brillq-fuse) | a circuit breaker for runs that loop or overspend |
-| [brillQ Signal](https://github.com/brillQ824/brillq-signal) | checks agent traces against the OpenTelemetry conventions |
-| [brillQ Culprit](https://github.com/brillQ824/brillq-culprit) | finds the step that broke a failed run |
+| [brillQ Probe](https://github.com/brillQ-today/brillq-probe) | an MCP server seen the way an agent sees it |
+| [brillQ Schema](https://github.com/brillQ-today/brillq-schema) | one JSON Schema for every model provider |
+| [brillQ Digest](https://github.com/brillQ-today/brillq-digest) | tables and time series in a few hundred tokens |
+| [brillQ Patch](https://github.com/brillQ-today/brillq-patch) | applies the patches models actually write |
+| [brillQ Flow](https://github.com/brillQ-today/brillq-flow) | stops prompt injection at the tool call |
+| [brillQ Ledger](https://github.com/brillQ-today/brillq-ledger) | approvals, exactly-once actions and budgets |
+| [brillQ Fuse](https://github.com/brillQ-today/brillq-fuse) | a circuit breaker for runs that loop or overspend |
+| [brillQ Signal](https://github.com/brillQ-today/brillq-signal) | checks agent traces against the OpenTelemetry conventions |
+| [brillQ Culprit](https://github.com/brillQ-today/brillq-culprit) | finds the step that broke a failed run |
 
 ## 🤝 Quality, security and contributions
 
 | | |
 |---|---|
-| **Tests** | [run on GitHub](https://github.com/brillQ824/brillq-playbook/actions/workflows/ci.yml) after every change and every week: Linux with Python 3.10 to 3.15, Windows and macOS with Python 3.13, together with checks of types and style |
-| **The family** | [one agent that uses all ten](https://github.com/brillQ824/brillQ/tree/main/integration): after every push this library [runs together with the nine others](https://github.com/brillQ824/brillq-playbook/actions/workflows/family.yml) |
-| **Coverage** | [a public page](https://github.com/brillQ824/brillq-playbook/tree/coverage) shows for every file which lines and branches the tests run |
-| **Validation** | [validation/](validation/README.md): the validator measured on the skills and with the tools of others, with what it misses; [repeated on GitHub](https://github.com/brillQ824/brillq-playbook/actions/workflows/validation.yml) after every change of the code |
+| **Tests** | [run on GitHub](https://github.com/brillQ-today/brillq-playbook/actions/workflows/ci.yml) after every change and every week: Linux with Python 3.10 to 3.15, Windows and macOS with Python 3.13, together with checks of types and style |
+| **The family** | [one agent that uses all ten](https://github.com/brillQ-today/brillQ-today/tree/main/integration): after every push this library [runs together with the nine others](https://github.com/brillQ-today/brillq-playbook/actions/workflows/family.yml) |
+| **Coverage** | [a public page](https://github.com/brillQ-today/brillq-playbook/tree/coverage) shows for every file which lines and branches the tests run |
+| **Validation** | [validation/](validation/README.md): the validator measured on the skills and with the tools of others, with what it misses; [repeated on GitHub](https://github.com/brillQ-today/brillq-playbook/actions/workflows/validation.yml) after every change of the code |
 | **Security** | [SECURITY.md](SECURITY.md): what the library touches, its known limits, and how to report a vulnerability |
 | **Contributions** | [CONTRIBUTING.md](CONTRIBUTING.md): where to start, how to set up, and what we look for |
 | **Citation** | [CITATION.cff](CITATION.cff), also behind "Cite this repository" on GitHub |

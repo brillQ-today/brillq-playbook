@@ -2,7 +2,7 @@
 name: brillq-agent-tools
 description: Designs and tests the tools an agent calls, as plain function definitions or as an MCP server. Covers which tools to offer, names, descriptions, parameters, results, errors and side effects, makes one schema work with OpenAI, Anthropic and Gemini, and tests the server the way an agent sees it. Use when writing tool definitions, building or reviewing an MCP server, or when an agent keeps choosing the wrong tool or calling the right one wrongly.
 license: Apache-2.0
-compatibility: The test steps use brillq-probe and brillq-schema (pip install git+https://github.com/brillQ824/brillq-probe git+https://github.com/brillQ824/brillq-schema). Python 3.10 or newer.
+compatibility: The test steps use brillq-probe and brillq-schema (pip install git+https://github.com/brillQ-today/brillq-probe git+https://github.com/brillQ-today/brillq-schema). Python 3.10 or newer.
 metadata:
   author: brillQ
   version: "0.1.0"
