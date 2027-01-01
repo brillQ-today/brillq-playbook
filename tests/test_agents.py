@@ -211,7 +211,7 @@ def test_the_tasks_can_be_done_in_groups(tmp_path, no_jail, monkeypatch):
     assert {name for name, _, _ in asked()[1]} == names
 
 
-def test_a_file_that_cannot_be_written_is_reported(tmp_path, monkeypatch):
+def test_a_file_that_cannot_be_written_is_reported(tmp_path, no_jail, monkeypatch):
     def refuse(*_):
         raise PermissionError(1, "Operation not permitted")
 
