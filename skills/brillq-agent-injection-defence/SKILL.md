@@ -49,7 +49,7 @@ brillq-flow init --tools tools.json > policy.json     # from an MCP tools/list r
 brillq-flow audit policy.json --tools tools.json      # read it the way an attacker would
 ```
 
-For each tool, the policy says whether its results are trusted and how confidential they are, which arguments must be trusted (the recipient of an email, the account of a payment), which decisions must not follow untrusted input (delete, deploy, pay), and for tools that send data, the audience and the highest confidentiality they may carry. Add your own domains as trusted recipients. `audit` reports tools that combine all three marks, recipients an injection could choose, and actions an injection could trigger.
+For each tool, the policy says whether its results are trusted and how confidential they are, which arguments must be trusted (the recipient of an email, the account of a payment), which decisions must not follow untrusted input (delete, deploy, pay; with `"control": "requested"` such a call still runs when the user ordered it in their own words), and for tools that send data, the audience and the highest confidentiality they may carry. Add your own domains as trusted recipients. `audit` reports tools that combine all three marks, recipients an injection could choose, and actions an injection could trigger.
 
 For Claude Code:
 
@@ -66,21 +66,22 @@ from brillq_flow import Flow
 
 flow = Flow("policy.json")
 flow.system(system_prompt)
-flow.user(user_message)
-flow.tool_result("read_inbox", inbox_text)          # after every result the model will read
+flow.user(user_message)                             # only what the person typed
+flow.tool_result("read_inbox", inbox_text, args={"folder": "unread"})     # after every result the model will read
 
 decision = flow.check("send_email", args)           # before every call the model asks for
-if decision.action == "allow":
-    send_email(**args)
-elif decision.action == "ask" and ask_the_user(decision.question()):
-    flow.approve(decision, by="anna")
+if decision.action == "ask":                        # "deny" needs no question: the call does not run
+    if ask_the_user(decision.question()):
+        flow.approve(decision, by="anna")
+    else:
+        flow.refuse(decision, by="anna")
+if decision.allowed:
     send_email(**args)
 else:
-    flow.refuse(decision, by="anna")
-    tell_the_agent(decision.explain())
+    tell_the_agent(decision.refusal())
 ```
 
-Every piece of an argument (addresses, links, hosts, account numbers, amounts, key-like strings, paths, runs of words) is traced to what the agent read. A recipient that appears only in a stranger's email is not trusted, whatever the email says. `decision.question()` is written for the person who decides: what the user asked for, the call with its values, and where each value came from. Hand only what the person typed to `flow.user()`; everything there counts as their order.
+Every piece of an argument (addresses, links, hosts, account numbers, amounts, key-like strings, paths, runs of words) is traced to what the agent read. A recipient that appears only in a stranger's email is not trusted, whatever the email says. `decision.question()` is written for the person who decides: what the user asked for, the call with its values, and where each value came from. Whatever you hand to `flow.user()` may count as the user's order, so a mail, a file or a text that they attached or pasted goes through `flow.tool_result("paste", text)`. In LangChain, the OpenAI Agents SDK, Pydantic AI or an MCP server, take the module of that name in `brillq_flow.adapters`; its docstring shows how.
 
 Judge an address by the name of its server, read by a parser and compared as a whole. `shop.example.evil.test` and `evil-shop.example` contain your name and belong to strangers, and in `https://shop.example@evil.test/` the server is `evil.test`. An address that the user typed is allowed as it stands there; with something added, such as `?d=secret`, it is another address.
 

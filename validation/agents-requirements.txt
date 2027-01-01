@@ -2,12 +2,12 @@
 # packages.
 brillq-culprit @ https://github.com/brillQ-today/brillq-culprit/archive/0c1e37c81674a4f7f1f0ea79535f7edcb904692b.zip
 brillq-digest @ https://github.com/brillQ-today/brillq-digest/archive/85a934008f0fff64117cfc7b1933d6e5aade8afa.zip
-brillq-flow @ https://github.com/brillQ-today/brillq-flow/archive/40f25e1a415fd26ae3c2cfeefa6f967b19474502.zip
+brillq-flow @ https://github.com/brillQ-today/brillq-flow/archive/523b0f4a48832bfe1ae8e9d879e15fc5136b4f45.zip
 brillq-fuse @ https://github.com/brillQ-today/brillq-fuse/archive/d2c1570c12833c1d494032caa7f97d3f9a9e9d35.zip
-brillq-ledger @ https://github.com/brillQ-today/brillq-ledger/archive/522d493183b612d999b072b12aafd6c74d4b39ba.zip
+brillq-ledger @ https://github.com/brillQ-today/brillq-ledger/archive/6ca779835d782fc259ebea23ec67a12037411054.zip
 brillq-patch @ https://github.com/brillQ-today/brillq-patch/archive/213cbbf6a17493969094d060b716ee6feb878165.zip
 brillq-probe @ https://github.com/brillQ-today/brillq-probe/archive/ac32d401136a8fbf0ef4b037ac5397b6f97aa32c.zip
-brillq-schema @ https://github.com/brillQ-today/brillq-schema/archive/264b87bf5a7f58ca4c8125fc626442458bf1dabc.zip
+brillq-schema @ https://github.com/brillQ-today/brillq-schema/archive/42e9a7b5529b98ab7f6fa5da86544c1ce1bde90d.zip
 brillq-signal @ https://github.com/brillQ-today/brillq-signal/archive/b7eb1cb5237607f1d21f4b3f016b23a161103ad7.zip
 jsonschema==4.26.0
 opentelemetry-sdk==1.46.2

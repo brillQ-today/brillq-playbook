@@ -83,7 +83,7 @@ Definitions kept as JSON, for any framework:
 
 ```bash
 brillq-probe lint tools.json
-brillq-schema check params.schema.json                   # what each provider rejects or silently drops
+brillq-schema check params.schema.json                   # who takes it, which rules each provider enforces, what is lost
 brillq-schema adapt params.schema.json --provider openai > params.openai.json
 ```
 
@@ -100,8 +100,9 @@ A changed description changes the agent's behaviour. Review it like code and rer
 
 ## Gotchas
 
-- OpenAI strict mode requires every property in `required` and `additionalProperties: false`; optional fields have to become nullable. `brillq-schema adapt` does this, and in Python `value, errors = adapt(schema, "openai").parse(text)` restores the original shape and validates the answer against the original schema.
-- Gemini accepts a subset of JSON Schema. Unsupported keywords are dropped without an error, so constraints disappear silently; `brillq-schema check` lists them.
+- OpenAI strict mode requires every property in `required` and `additionalProperties: false`; optional fields have to become nullable. `brillq-schema adapt` does this, and in Python `value, errors = adapt(schema, "openai").parse(arguments)` restores the original shape and validates it against the original schema. Call the function only when `errors` is empty.
+- With nullable optional fields, null and "left out" look the same. Where they differ, as in an update that clears a field or leaves it alone, `adapt(schema, "openai", absent="object")` gives the model a word for each.
+- Gemini accepts a subset of JSON Schema. Unsupported keywords are dropped without an error, so constraints disappear silently; `brillq-schema check` counts them as `rules checked after`: only `parse` enforces them.
 - Two tools whose descriptions start the same way are picked almost at random. Put the difference in the first sentence.
 - A tool that returns a whole record when one field is needed fills the context quickly; long runs then degrade or hit limits.
 - A third-party MCP server can change its definitions after you approved it. Pin and check it like your own. With several servers, `brillq-probe check --config .mcp.json --all` also compares them and reports tools that can be taken for one another.

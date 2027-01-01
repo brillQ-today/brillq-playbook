@@ -56,12 +56,12 @@ policy = Policy(
 ledger = Ledger("ledger.db", policy)
 ```
 
-The first matching rule decides. Budgets count per UTC day, ISO week, calendar month or in total; an action that would exceed one goes to approval or is refused (`on_exceed`).
+The first matching rule decides. A budget covers a day, a week, a month or the total; its day begins at midnight UTC or in the `timezone` you name. It adds up what ran in the period and everything that is still open: approved, running, or with an unknown outcome. An action that would exceed it is refused, or goes to a person with `on_exceed="approve"`.
 
 ### 3. Wrap the tools
 
 ```python
-from brillq_ledger import ActionRejected, ApprovalRequired, KeyConflict
+from brillq_ledger import ActionRejected, ApprovalRequired, InDoubt, KeyConflict
 
 @ledger.guard("pay", agent="buyer", amount="amount", currency="EUR", key="invoice", must_match=("supplier", "amount"))
 def _pay(invoice: str, supplier: str, amount: float) -> dict:
@@ -75,6 +75,8 @@ def pay(invoice: str, supplier: str, amount: float) -> dict:
         return {"status": "waiting", "id": wait.action.id}
     except ActionRejected as no:                     # a rule or a person said no
         return {"status": "refused", "why": str(no)}
+    except InDoubt as lost:                          # no answer came back: nobody knows whether it was paid (step 5)
+        return {"status": "unknown", "id": lost.action.id, "why": str(lost)}
     except KeyConflict as other:                     # the invoice is known with another supplier or amount
         raise ValueError(str(other)) from other      # or an answer, whatever the callers of this function expect
 
@@ -87,7 +89,7 @@ def approve(action_id: str, person: str) -> dict:
 The name in `guard("pay")` is the one that the rules use; without it, the name of the function counts. The ledger decides before the guarded function starts. An allowed call runs once and its result is recorded; the same call again, also after a restart, returns the recorded result instead of paying again. That is what makes it "once per invoice", and it needs no budget.
 
 - `amount` and `currency` say what the rules and budgets look at: the name of an argument, or a currency as such. `Rule("allow", max_amount=100)` never fits a call that names no amount, and everything would wait for a person.
-- `key` names the argument that says what the action is about. Without it every argument counts: the same invoice with another date is paid twice, and two equal payments without a number count as one. Parts of one invoice need their number in the key: `key=lambda v: (v["invoice"], v["part"])`.
+- `key` names the argument that says what the action is about. Without it every argument counts: once an invoice is paid, the same one with another date is paid again, and two equal payments without a number count as one. Parts of one invoice need their number in the key: `key=lambda v: (v["invoice"], v["part"])`. Where a tool has nothing to take a key from, `Policy(..., hold_repeats_within=3600)` makes a request wait for a person when one like it was done in the hour before.
 - `must_match` names what has to stay the same. Another amount for a known invoice raises `KeyConflict` instead of returning the old result. It is an exception of the ledger, no `ValueError`, so catch it by its name.
 - `ledger.pending()` lists the actions that wait, each with `id` and `args`, and `ledger.reject(action_id, by="anna", reason="duplicate invoice")` is the other answer.
 - Without the function `pay`, a call that waits raises `ApprovalRequired` with a message that the agent can pass on. Tell the agent in its instructions to report that the action is waiting and to continue with other work, not to retry or rephrase it.
@@ -111,18 +113,17 @@ Show the approver the stored arguments (recipient, amount, account, text to be s
 
 ### 5. Handle unknown outcomes
 
-```python
-from brillq_ledger import OutcomeUnknown
+A connection can break after the bank has paid. So an exception says nothing about the money, and neither does a crash or a timeout: the action becomes `unknown`, the call raises `InDoubt`, the amount stays reserved, and the same call never runs again on its own. When an exception means that nothing has happened, say so with `no_effect`:
 
-@ledger.guard("pay", agent="buyer", amount="amount", currency="EUR", key="invoice", must_match=("supplier", "amount"))
+```python
+@ledger.guard("pay", agent="buyer", amount="amount", currency="EUR", key="invoice", must_match=("supplier", "amount"), no_effect=bank.Declined)
 def _pay(invoice: str, supplier: str, amount: float) -> dict:
-    try:
-        return bank.transfer(supplier, amount, idempotency_key=ledger.running.key)
-    except TimeoutError as error:
-        raise OutcomeUnknown("the bank did not answer") from error
+    return bank.transfer(supplier, amount, idempotency_key=ledger.running.key)
 ```
 
-An action interrupted by a crash or a timeout becomes `unknown` and is never run again automatically: a later call raises `InDoubt`. Any other exception means that the action certainly did not happen: the same call then raises `InvalidState` with the reason, or runs again when the guard says `retry_failed=True`. When the service recognises a key that comes again, hand over `ledger.running.key` and set `idempotent=True`; then a repeated call is safe. Otherwise a person checks and records the truth:
+After such an exception the action has `failed`. The exception comes through to the caller, and the amount is free again. The same call then raises `InvalidState` with the reason, or runs again when the guard says `retry_failed=True`. Never name a timeout or a broken connection in `no_effect`; the tool can also raise `NoEffect("the bank is closed")` itself.
+
+When the service recognises a key that comes again, hand over `ledger.running.key` and set `idempotent=True`; then a repeated call is safe. Otherwise a person checks and records the truth:
 
 ```bash
 brillq-ledger --db ledger.db recover
@@ -138,7 +139,7 @@ brillq-ledger --db ledger.db export > history.jsonl
 
 `verify` recomputes the hash chain of events, so edits, deletions and reordering are detected. Export the history regularly to a place the agent cannot write to.
 
-Test it before it guards real money: the same call twice runs once, another amount is refused, and a call above the limit does not run. `Ledger(path, policy, clock=...)` takes a function that returns the seconds since 1970, so a test can move to the next day.
+Test it before it guards real money: the same call twice runs once, another amount is refused, a call above the limit does not run, and after a timeout the same call does not reach the bank again. `Ledger(path, policy, clock=...)` takes a function that returns the seconds since 1970, so a test can move to the next day.
 
 ## Gotchas
 
