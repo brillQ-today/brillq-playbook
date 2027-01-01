@@ -1,0 +1,124 @@
+name: Agents with and without the skills
+
+# Lets open models do the tasks in validation/tasks, with the skills of this package and without them. That takes hours,
+# so it is started by hand, with many machines side by side. The result are the tables agents.csv and choices.csv, which
+# are stored in the repository and turned into figures by validation/run.py after every change of the code. Every word
+# and every file of the agents is kept on the branch "runs".
+on:
+  workflow_dispatch:
+    inputs:
+      models:
+        description: Names of models in validation/open_models.py, as a JSON list
+        default: '["gemma-4-e4b", "gpt-oss-20b", "granite-4.2-8b", "ministral-3-8b", "qwen-3.5-9b"]'
+      parts:
+        description: Parts of the tasks, as a JSON list; every part runs on a machine of its own
+        default: '["1/6", "2/6", "3/6", "4/6", "5/6", "6/6"]'
+      options:
+        description: More options for validation/agents.py ask, for example --trial --repeat 1
+        default: ""
+      earlier:
+        description: Number of an earlier run, to put its results together. No agent works then.
+        default: ""
+      machines:
+        description: How many machines may work side by side. Fewer leave room for the tests of other repositories.
+        default: "18"
+
+permissions:
+  contents: read
+
+jobs:
+  work:
+    if: inputs.earlier == ''
+    name: ${{ matrix.model }} ${{ matrix.part }}
+    # Gemma writes as fast on the one kind of processor as on the other and reads four times as fast on this one. The
+    # other models write up to twice as fast on ARM.
+    runs-on: ${{ startsWith(matrix.model, 'gemma') && 'ubuntu-24.04' || 'ubuntu-24.04-arm' }}
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      max-parallel: ${{ fromJSON(inputs.machines) }}
+      matrix:
+        model: ${{ fromJSON(inputs.models) }}
+        part: ${{ fromJSON(inputs.parts) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Install
+        run: python -m pip install . -r validation/agents-requirements.txt
+      - name: Work
+        env:
+          MODEL: ${{ matrix.model }}
+          PART: ${{ matrix.part }}
+          OPTIONS: ${{ inputs.options }}
+        run: |
+          read -r -a options <<< "$OPTIONS"
+          python validation/agents.py ask --model "$MODEL" --part "$PART" --out runs "${options[@]}" 2> errors.txt ||
+            { cat errors.txt; echo "::error::$(tail -n 1 errors.txt)"; exit 1; }
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: runs-${{ strategy.job-index }}
+          path: runs
+
+  collect:
+    name: One table of all runs
+    needs: work
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: runs-*
+          merge-multiple: true
+          path: runs
+          run-id: ${{ inputs.earlier || github.run_id }}
+          github-token: ${{ github.token }}
+      - name: Install
+        run: python -m pip install -r validation/agents-requirements.txt
+      - name: Collect
+        run: python validation/agents.py collect runs
+      - uses: actions/upload-artifact@v7
+        with:
+          name: tables
+          path: |
+            validation/agents.csv
+            validation/choices.csv
+            runs
+
+  # Only this job may write, only to the branch "runs", and it runs no code of the repository.
+  store:
+    name: Keep them on the branch "runs"
+    needs: collect
+    if: ${{ !cancelled() && needs.collect.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: tables
+          path: page
+      - name: Push
+        env:
+          TOKEN: ${{ github.token }}
+          RUN: ${{ inputs.earlier || github.run_id }}
+        run: |
+          cd page
+          printf '# Agents with and without the skills\n\nEvery word and every file of the agents that did the tasks in validation/tasks (runs/), and the tables made from them (validation/). From [this run](%s/%s/actions/runs/%s).\n' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$RUN" > README.md
+          git init --quiet --initial-branch=runs
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add --all
+          git commit --quiet --message "Runs of agents, from run $RUN"
+          git push --quiet --force "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}" runs

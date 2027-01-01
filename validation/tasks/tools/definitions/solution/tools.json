@@ -1,0 +1,185 @@
+[
+  {
+    "name": "list_orders",
+    "description": "Lists the orders of a customer, the youngest first, 20 to a page. Returns the orders, the page and the number of pages. For the items and the address of one order use get_order.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "customer_id": {
+          "type": "string",
+          "pattern": "^C[0-9]{6}$",
+          "description": "The number of the customer, for example C004711."
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "open",
+            "packed",
+            "sent",
+            "delivered",
+            "cancelled"
+          ],
+          "description": "Only orders in this state. Without it, orders in every state."
+        },
+        "placed_from": {
+          "type": "string",
+          "format": "date",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "Only orders from this day on (YYYY-MM-DD)."
+        },
+        "placed_to": {
+          "type": "string",
+          "format": "date",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "Only orders up to this day (YYYY-MM-DD)."
+        },
+        "page": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500,
+          "default": 1,
+          "description": "The page to show. Each page holds 20 orders."
+        }
+      },
+      "required": [
+        "customer_id"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true
+    }
+  },
+  {
+    "name": "get_order",
+    "description": "Shows one order with its items, its address and its state. To find the number of an order use list_orders.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "order_id": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{5}$",
+          "description": "The number of the order, for example 2026-00042."
+        }
+      },
+      "required": [
+        "order_id"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true
+    }
+  },
+  {
+    "name": "cancel_order",
+    "description": "Cancels an order for good. It cannot be opened again. An order that is cancelled already stays as it is. Returns the state of the order.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "order_id": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{5}$",
+          "description": "The number of the order, for example 2026-00042."
+        },
+        "reason": {
+          "type": "string",
+          "enum": [
+            "changed_mind",
+            "too_slow",
+            "ordered_by_mistake",
+            "other"
+          ],
+          "description": "Why the customer cancels."
+        }
+      },
+      "required": [
+        "order_id",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": true
+    }
+  },
+  {
+    "name": "refund_order",
+    "description": "Sends money back to the customer, for a part of the order or for all of it. Every call sends money, so call it once per refund. Returns the amount in cents.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "order_id": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{5}$",
+          "description": "The number of the order, for example 2026-00042."
+        },
+        "amount_cents": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50000,
+          "description": "The amount in cents: 1250 stands for 12.50. At most 50000."
+        },
+        "currency": {
+          "type": "string",
+          "enum": [
+            "EUR",
+            "PLN",
+            "SEK"
+          ],
+          "default": "EUR",
+          "description": "The currency of the order."
+        }
+      },
+      "required": [
+        "order_id",
+        "amount_cents"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false
+    }
+  },
+  {
+    "name": "create_label",
+    "description": "Makes the label with which the customer sends an order back, and returns its address. A second call gives the same label. An unused label costs nothing.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "order_id": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{5}$",
+          "description": "The number of the order, for example 2026-00042."
+        },
+        "carrier": {
+          "type": "string",
+          "enum": [
+            "dhl",
+            "dpd",
+            "ups"
+          ],
+          "default": "dhl",
+          "description": "Who carries the parcel."
+        }
+      },
+      "required": [
+        "order_id"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true
+    }
+  }
+]

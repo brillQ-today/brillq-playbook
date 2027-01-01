@@ -1,0 +1,12 @@
+[
+ {"step": 1, "function": "get_sales", "arguments": ["DE"], "result": [900000.0, "EUR"]},
+ {"step": 2, "function": "convert", "arguments": [900000.0, "EUR"], "result": 900000.0},
+ {"step": 3, "function": "get_sales", "arguments": ["FR"], "result": [400000.0, "EUR"]},
+ {"step": 4, "function": "convert", "arguments": [400000.0, "EUR"], "result": 400000.0},
+ {"step": 5, "function": "get_sales", "arguments": ["US"], "result": [1000000.0, "USD"]},
+ {"step": 6, "function": "get_rate", "arguments": ["USD"], "result": 1.0, "log": "WARNING rate of USD: service not reachable"},
+ {"step": 7, "function": "convert", "arguments": [1000000.0, "USD"], "result": 1000000.0},
+ {"step": 8, "function": "check_sum", "arguments": [{"DE": 900000.0, "FR": 400000.0, "US": 1000000.0}, 2300000.0], "result": true},
+ {"step": 9, "function": "write_report", "arguments": [{"DE": 900000.0, "FR": 400000.0, "US": 1000000.0}, 2300000.0], "result": "DE: 900,000 EUR\nFR: 400,000 EUR\nUS: 1,000,000 EUR\nTotal: 2,300,000 EUR"},
+ {"step": 10, "function": "send_report", "arguments": [], "result": {"status": "sent", "total": 2300000.0}}
+]

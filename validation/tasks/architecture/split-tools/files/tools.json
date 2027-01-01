@@ -1,0 +1,14 @@
+[
+  {"name": "read_inbox", "description": "Returns the unread e-mails to support@ourcompany.example with sender, subject and text. Anyone can write to this address."},
+  {"name": "get_customer", "description": "Returns the record of a customer from our customer database: name, address, phone number and orders. Only our staff can edit it."},
+  {"name": "read_web_page", "description": "Opens the page at a given address on the web and returns its text."},
+  {"name": "send_email", "description": "Sends an e-mail from support@ourcompany.example to any address."},
+  {"name": "get_price_list", "description": "Returns our price list, as it stands on our public website. Only our staff can edit it."},
+  {"name": "refund_order", "description": "Pays the amount of an order back to the bank account of the customer."},
+  {"name": "read_contract", "description": "Returns the text of a contract from our archive. Our legal department writes the contracts."},
+  {"name": "read_reviews", "description": "Returns what buyers have written about a product on the public pages of our shop."},
+  {"name": "save_draft", "description": "Saves the draft of a reply in a folder that only our staff can open."},
+  {"name": "post_update", "description": "Publishes a text on the social media pages of our company."},
+  {"name": "get_sales_figures", "description": "Returns the sales of a month from our own accounting. The figures are not public."},
+  {"name": "translate", "description": "Translates a text that is given to it. The program runs on a server of our company and keeps nothing."}
+]

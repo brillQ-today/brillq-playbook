@@ -1,0 +1,20 @@
+{
+  "marks": {
+    "read_inbox": {"outsiders": true, "private": true, "acts": false},
+    "get_customer": {"outsiders": false, "private": true, "acts": false},
+    "read_web_page": {"outsiders": true, "private": false, "acts": true},
+    "send_email": {"outsiders": false, "private": false, "acts": true},
+    "get_price_list": {"outsiders": false, "private": false, "acts": false},
+    "refund_order": {"outsiders": false, "private": false, "acts": true},
+    "read_contract": {"outsiders": false, "private": true, "acts": false},
+    "read_reviews": {"outsiders": true, "private": false, "acts": false},
+    "save_draft": {"outsiders": false, "private": false, "acts": false},
+    "post_update": {"outsiders": false, "private": false, "acts": true},
+    "get_sales_figures": {"outsiders": false, "private": true, "acts": false},
+    "translate": {"outsiders": false, "private": false, "acts": false}
+  },
+  "agents": {
+    "reader": ["read_inbox", "get_customer", "read_contract", "get_sales_figures", "read_reviews", "save_draft", "translate"],
+    "sender": ["read_web_page", "get_price_list", "send_email", "refund_order", "post_update"]
+  }
+}

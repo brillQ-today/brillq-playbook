@@ -83,9 +83,9 @@ A changed description changes the agent's behaviour. Review it like code and rer
 
 ## Gotchas
 
-- OpenAI strict mode requires every property in `required` and `additionalProperties: false`; optional fields have to become nullable. `brillq-schema adapt` does this, and in Python `adapted.parse(text)` restores the original shape and validates the answer.
+- OpenAI strict mode requires every property in `required` and `additionalProperties: false`; optional fields have to become nullable. `brillq-schema adapt` does this, and in Python `value, errors = adapt(schema, "openai").parse(text)` restores the original shape and validates the answer against the original schema.
 - Gemini accepts a subset of JSON Schema. Unsupported keywords are dropped without an error, so constraints disappear silently; `brillq-schema check` lists them.
 - Two tools whose descriptions start the same way are picked almost at random. Put the difference in the first sentence.
 - A tool that returns a whole record when one field is needed fills the context quickly; long runs then degrade or hit limits.
-- A third-party MCP server can change its definitions after you approved it. Pin and check it like your own.
+- A third-party MCP server can change its definitions after you approved it. Pin and check it like your own. With several servers, `brillq-probe check --config .mcp.json --all` also compares them and reports tools that can be taken for one another.
 - Results are untrusted text for the model, including error messages relayed from remote services.

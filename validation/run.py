@@ -31,6 +31,7 @@ from pathlib import Path
 from typing import NamedTuple
 from urllib.parse import unquote
 
+import effect
 import yaml
 from skills_ref.validator import validate
 
@@ -402,6 +403,7 @@ UNCLEAR: dict[str, Callable[[Draft], Draft | str]] = {
 
 REFERENCE, OURS = "reference tool", "brillQ Playbook"
 TOOLS = (REFERENCE, OURS)
+AGENTS = "agents with and without the skills of this package"
 RULES = {  # the findings of brillQ Playbook that are about a rule of the specification; the others go beyond it
     "missing-skill-md", "encoding", "front-matter", "unknown-field", "name-missing", "name-too-long", "name-case",
     "name-hyphen", "name-hyphens", "name-characters", "name-folder", "description-missing", "description-too-long",
@@ -566,6 +568,7 @@ def collect(rows: list[dict], variants: list[dict], own: list[dict], broken: dic
         "beyond the specification": {part: beyond([row for row in rows if part in (half(row["name"]), "all")]) for part in ("held out", "development", "all")},
         "held-out findings read by hand": by_hand(rows),
         "the skills of this package": {"skills": len(own), **{f"reported by {tool}": sum(bool(row[tool]) for row in own) for tool in TOOLS}},
+        **({AGENTS: effect.figures()} if (HERE / "agents.csv").is_file() else {}),
     }
 
 
@@ -602,6 +605,7 @@ def report(results: dict) -> str:
     parts.append(table([["held-out findings read by hand", "findings", "read", "true", "share"], *(
         [title, own.get("findings", "-"), own["read"], own.get("true", 0), own["share that is true"]] for title, own in results["held-out findings read by hand"].items())]))
     parts.append("the skills of this package: " + "; ".join(f"{key}: {value}" for key, value in results["the skills of this package"].items()))
+    parts += map(table, effect.tables(results[AGENTS]) if AGENTS in results else [])
     return "\n\n".join(parts)
 
 

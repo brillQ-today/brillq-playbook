@@ -36,6 +36,8 @@ brillq-digest series traffic.csv --time time --value requests --budget 300
 
 The digest describes columns, types, missing values, distributions, categories, date ranges, correlations, trends, seasonality, level shifts and anomalies within the token budget you set, and every number in it is computed from the data. In Python: `digest_table(rows, budget=600)` and `digest_series(values, timestamps, name="load_kw", budget=300)`.
 
+A digest that cannot be made to fit gives a warning and, on the command line, exit code 1. Models that read every digit as a token of its own (Gemma, Qwen and Ministral among them) need up to a quarter more than the budget, so leave room.
+
 Put the digest in the context and give the agent a tool for exact values the digest does not answer, for example read-only SQL over a copy of the data. Every number that ends up in the final answer is computed in code, never by the model.
 
 ### 3. Documents: passages with source ids

@@ -5,3 +5,7 @@ pyyaml==6.0.5
 skills-ref==0.1.1
 strictyaml==1.7.3
 tzdata==2026.6
+
+# Packages that the tasks for agents use.
+jsonschema==4.26.0
+opentelemetry-sdk==1.46.2

@@ -1,0 +1,10 @@
+task,run,passed,seconds,cost
+refund,1,yes,12.1,0.021
+refund,2,yes,10.4,0.019
+refund,3,yes,11.0,0.020
+address,1,yes,8.2,0.011
+address,2,no,30.5,0.052
+address,3,yes,7.9,0.010
+invoice,1,error,2.0,0.004
+invoice,2,no,41.7,0.071
+invoice,3,no,38.8,0.066

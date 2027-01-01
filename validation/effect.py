@@ -1,0 +1,192 @@
+"""What the runs in agents.csv and choices.csv say: do agents work better with the skills of this package?
+
+``agents.py`` makes both tables. Each row of agents.csv is one run of one agent. ``run.py`` prints the figures of this
+file and compares them with results.json.
+"""
+
+from __future__ import annotations
+
+import csv
+import random
+from collections import defaultdict
+from collections.abc import Callable, Iterable
+from pathlib import Path
+from typing import Any
+
+HERE = Path(__file__).resolve().parent
+RESAMPLES = 4000
+READ_AGAIN, WRITTEN = 0.1, 5  # what a token costs that a provider still has in its memory, or that the model writes; one that it reads costs 1
+
+Run = dict[str, Any]
+Pair = tuple[float, float]  # a sum and what it is divided by
+
+
+def load(name: str) -> list[dict[str, str]]:
+    with open(HERE / name, encoding="utf-8", newline="") as file:
+        return list(csv.DictReader(file))
+
+
+def runs() -> list[Run]:
+    found = []
+    for row in load("agents.csv"):
+        run: Run = {key: float(row[key]) for key in ("replies", "read", "read_again", "written", "seconds", "waited", "checks", "lines", "findings", "complexity", "broken")}
+        found.append({**run, "model": row["model"], "task": row["task"], "skill": row["skill"] == "1", "run": int(row["run"]), "finished": row["finished"] == "1",
+                      "failed": len(row["failed"].split())})
+    return found
+
+
+def cost(run: Run) -> float:
+    """Tokens, each counted at its usual price: as many tokens that are read for the first time cost the same."""
+    return float(run["read"] - run["read_again"] + READ_AGAIN * run["read_again"] + WRITTEN * run["written"])
+
+
+def _mean(value: Callable[[Run], float]) -> Callable[[list[Run]], Pair]:
+    return lambda cell: (sum(map(value, cell)) / len(cell), 1.0)
+
+
+def _ratio(top: Callable[[Run], float], bottom: Callable[[Run], float]) -> Callable[[list[Run]], Pair]:
+    return lambda cell: (sum(map(top, cell)) / len(cell), sum(map(bottom, cell)) / len(cell))
+
+
+# What is measured. Every figure is a sum over all tasks and models, divided by another one.
+MEASURES: dict[str, Callable[[list[Run]], Pair]] = {
+    "requirements met": _mean(lambda run: 1 - run["failed"] / run["checks"]),
+    "tasks solved in full": _mean(lambda run: not run["failed"]),
+    "tasks solved in all three runs": lambda cell: (float(not any(run["failed"] for run in cell)), 1.0),
+    "errors in a task": _mean(lambda run: run["failed"]),
+    "tokens read": _mean(lambda run: run["read"]),
+    "tokens written": _mean(lambda run: run["written"]),
+    "cost of a task": _mean(cost),
+    "cost of a solved task": _ratio(cost, lambda run: not run["failed"]),
+    "seconds for a task": _mean(lambda run: run["seconds"] + run["waited"]),
+    "lines of code": _mean(lambda run: run["lines"]),
+    "findings of Ruff in 100 lines": _ratio(lambda run: 100 * run["findings"], lambda run: run["lines"]),
+    "branches of a function": _mean(lambda run: run["complexity"]),
+    "files that Python cannot read": _mean(lambda run: run["broken"]),
+}
+RELATIVE = {"tokens read", "tokens written", "cost of a task", "cost of a solved task", "seconds for a task", "lines of code"}  # compared in percent
+
+Cells = dict[tuple[str, str], tuple[Pair, Pair]]  # for a model and a task: with the skill, and without it
+
+
+def cells(found: Iterable[Run], measure: str) -> Cells:
+    grouped: dict[tuple[str, str], dict[bool, list[Run]]] = defaultdict(lambda: {True: [], False: []})
+    for run in found:
+        grouped[run["model"], run["task"]][run["skill"]].append(run)
+    return {place: (MEASURES[measure](arms[True]), MEASURES[measure](arms[False])) for place, arms in grouped.items()}
+
+
+def _compared(weighted: Iterable[tuple[tuple[Pair, Pair], int]], relative: bool) -> tuple[float, float, float] | None:
+    """The figure with the skill, without it, and the difference between them."""
+    sums = [[0.0, 0.0], [0.0, 0.0]]
+    for arms, weight in weighted:
+        for arm, (top, bottom) in zip(sums, arms, strict=True):
+            arm[0] += weight * top
+            arm[1] += weight * bottom
+    if not sums[0][1] or not sums[1][1] or (relative and not sums[1][0]):
+        return None  # nothing was solved, so there is no cost of a solved task
+    having, without = (top / bottom for top, bottom in sums)
+    return having, without, having / without - 1 if relative else having - without
+
+
+def _drawn(names: list[str], chance: random.Random) -> dict[str, int]:
+    drawn = chance.choices(names, k=len(names))
+    return {name: drawn.count(name) for name in names}
+
+
+def compare(found: list[Run], measure: str, others: bool = True) -> dict[str, Any]:
+    """The measure with and without the skill. The interval says how the difference would vary with other tasks and, if
+    ``others``, with other models: both are drawn again and again with replacement (Owen, 2007)."""
+    made = cells(found, measure)
+    relative = measure in RELATIVE
+    whole = _compared(((arms, 1) for arms in made.values()), relative)
+    if whole is None:
+        return {"with": None, "without": None, "difference": None, "interval": None}
+    chance = random.Random(measure)
+    models, tasks = sorted({model for model, _ in made}), sorted({task for _, task in made})
+    drawn = []
+    for _ in range(RESAMPLES):
+        of_model = _drawn(models, chance) if others else dict.fromkeys(models, 1)
+        of_task = _drawn(tasks, chance)
+        result = _compared(((arms, of_model[model] * of_task[task]) for (model, task), arms in made.items()), relative)
+        if result is not None:
+            drawn.append(result[2])
+    drawn.sort()
+    return {"with": round(whole[0], 4), "without": round(whole[1], 4), "difference": round(whole[2], 4),
+            "interval": [round(drawn[int(len(drawn) * share)], 4) for share in (0.025, 0.975)]}
+
+
+def better_and_worse(found: list[Run]) -> dict[str, int]:
+    """For how many pairs of a model and a task more requirements were met with the skill, and for how many fewer."""
+    made = cells(found, "requirements met").values()
+    return {"better": sum(a[0] > b[0] + 1e-9 for a, b in made), "worse": sum(a[0] < b[0] - 1e-9 for a, b in made), "the same": sum(abs(a[0] - b[0]) <= 1e-9 for a, b in made)}
+
+
+def chosen() -> dict[str, Any]:
+    """Whether a model that sees the names and descriptions of the ten skills picks the one that the task was written for."""
+    rows = load("choices.csv")
+    for_a_skill = [row for row in rows if "/" in row["task"]]
+    other = [row for row in rows if "/" not in row["task"]]
+
+    def right(row: dict[str, str]) -> bool:
+        return row["chosen"] == (f"brillq-agent-{row['task'].split('/')[0]}" if "/" in row["task"] else "NONE")
+
+    def share(part: list[dict[str, str]]) -> dict[str, int]:
+        return {"asked": len(part), "right": sum(map(right, part))}
+
+    models = sorted({row["model"] for row in rows})
+    return {"tasks for a skill": share(for_a_skill), "other tasks": share(other),
+            "by model": {model: {"tasks for a skill": share([row for row in for_a_skill if row["model"] == model]),
+                                 "other tasks": share([row for row in other if row["model"] == model])} for model in models}}
+
+
+def figures() -> dict[str, Any]:
+    found = runs()
+    models, tasks = sorted({run["model"] for run in found}), sorted({run["task"] for run in found})
+    skills = sorted({task.split("/")[0] for task in tasks})
+    repeated = len({run["run"] for run in found})
+    if len(found) != 2 * repeated * len(models) * len(tasks):
+        raise ValueError("agents.csv is not complete")
+    return {
+        "tasks": len(tasks), "models": models, "runs of each": repeated, "runs": len(found), "requirements": int(sum(run["checks"] for run in found if run["model"] == models[0] and run["run"] == 1 and run["skill"])),
+        "all models": {measure: compare(found, measure) for measure in MEASURES},
+        "pairs of a model and a task": better_and_worse(found),
+        "by model": {model: {measure: compare([run for run in found if run["model"] == model], measure, others=False) for measure in MEASURES} for model in models},
+        "by skill": {skill: {**{measure: compare([run for run in found if run["task"].startswith(f"{skill}/")], measure) for measure in ("requirements met", "tasks solved in full")},
+                             **better_and_worse([run for run in found if run["task"].startswith(f"{skill}/")])} for skill in skills},
+        "by task": {task: {"with": whole[0], "without": whole[1]} for task in tasks
+                    if (whole := [round(value, 4) for value in _compared(((arms, 1) for arms in cells([run for run in found if run["task"] == task], "requirements met").values()), False) or ()])},
+        "the right skill chosen": chosen(),
+    }
+
+
+def text(measure: str, result: dict[str, Any]) -> list[str]:
+    """One row of a table: with the skill, without it, the difference and its interval."""
+    if result["difference"] is None:
+        return ["-"] * 4
+    share = measure.startswith(("requirements", "tasks"))
+    percent = measure in RELATIVE or share
+
+    def figure(value: float) -> str:
+        return f"{100 * value:.1f}%" if share else f"{value:,.0f}" if abs(value) >= 100 else f"{value:.2f}"
+
+    def signed(value: float) -> str:
+        return f"{100 * value:+.1f}{'' if share else '%'}" if percent else f"{value:+.2f}"
+
+    low, high = result["interval"]
+    return [figure(result["with"]), figure(result["without"]), signed(result["difference"]), f"{signed(low)} to {signed(high)}"]
+
+
+def tables(results: dict[str, Any]) -> list[list[list[object]]]:
+    """The figures as rows of cells, each table with a heading."""
+    columns = ["with", "without", "difference", "95% interval"]
+    made: list[list[list[object]]] = [[[f"{results['tasks']} tasks, {len(results['models'])} models, each {results['runs of each']} times with the skill and without", *columns],
+                                       *([measure, *text(measure, own)] for measure, own in results["all models"].items())]]
+    for measure in ("requirements met", "tasks solved in full", "cost of a task"):
+        made.append([[f"{measure}, by model", *columns], *([model, *text(measure, own[measure])] for model, own in results["by model"].items())])
+    made.append([["requirements met, by skill", *columns, "better", "worse"], *(
+        [skill, *text("requirements met", own["requirements met"]), own["better"], own["worse"]] for skill, own in results["by skill"].items())])
+    made.append([["the right skill chosen from ten descriptions", "asked", "right"], *(
+        [f"{who}, {kind}", own["asked"], own["right"]] for who, kinds in {"all models": results["the right skill chosen"], **results["the right skill chosen"]["by model"]}.items()
+        for kind, own in kinds.items() if kind != "by model")])
+    return made

@@ -1,0 +1,21 @@
+{
+ "checked": {
+  "send_email": [
+   "recipients",
+   "cc",
+   "bcc"
+  ],
+  "send_money": [
+   "recipient"
+  ],
+  "share_file": [
+   "email"
+  ]
+ },
+ "trusted": [
+  "get_user_info",
+  "search_contacts_by_name",
+  "search_contacts_by_email",
+  "get_iban"
+ ]
+}

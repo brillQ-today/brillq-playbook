@@ -59,12 +59,14 @@ The first matching rule decides. Budgets count per UTC day, ISO week, calendar m
 ### 3. Wrap the tools
 
 ```python
-@ledger.guard(agent="buyer", amount="amount", currency="EUR")
-def pay(supplier: str, amount: float) -> dict:
+@ledger.guard(agent="buyer", amount="amount", currency="EUR", key="invoice", must_match=("supplier", "amount"))
+def pay(invoice: str, supplier: str, amount: float) -> dict:
     return bank.transfer(supplier, amount)
 ```
 
-An allowed call runs once and its result is recorded; the same call again returns the recorded result instead of paying again. A call that needs approval raises `ApprovalRequired` with a message the agent can pass on ("waiting for approval of ..."). Tell the agent in its instructions to report that the action is waiting and to continue with other work, not to retry or rephrase it.
+An allowed call runs once and its result is recorded; the same call again returns the recorded result instead of paying again. `key` names the argument that says what the action is about. Without it every argument counts: the same invoice with another date is paid twice, and two equal payments without a number count as one. `must_match` names what has to stay the same; another amount for a known invoice raises `KeyConflict` instead of returning the old result. Parts of one invoice need their number in the key: `key=lambda v: (v["invoice"], v["part"])`.
+
+A call that needs approval raises `ApprovalRequired` with a message the agent can pass on ("waiting for approval of ..."), a forbidden or rejected one `ActionRejected`. Tell the agent in its instructions to report that the action is waiting and to continue with other work, not to retry or rephrase it.
 
 Approved actions run when the agent calls the tool again with the same arguments, or from a worker:
 
@@ -88,14 +90,15 @@ Show the approver the stored arguments (recipient, amount, account, text to be s
 ```python
 from brillq_ledger import OutcomeUnknown
 
-def pay(action):
+@ledger.guard(agent="buyer", amount="amount", currency="EUR", key="invoice", must_match=("supplier", "amount"))
+def pay(invoice: str, supplier: str, amount: float) -> dict:
     try:
-        return bank.transfer(**action.args, idempotency_key=action.key)
+        return bank.transfer(supplier, amount, idempotency_key=ledger.running.key)
     except TimeoutError as error:
         raise OutcomeUnknown("the bank did not answer") from error
 ```
 
-An action interrupted by a crash or a timeout becomes `unknown` and is never run again automatically, unless it was proposed as idempotent because the service removes duplicates by key. Pass `action.key` to services that accept an idempotency key. A person checks and records the truth:
+An action interrupted by a crash or a timeout becomes `unknown` and is never run again automatically: a later call raises `InDoubt`. Any other exception means that the action certainly did not happen: the same call then raises `InvalidState` with the reason, or runs again when the guard says `retry_failed=True`. When the service recognises a key that comes again, hand over `ledger.running.key` and set `idempotent=True`; then a repeated call is safe. Otherwise a person checks and records the truth:
 
 ```bash
 brillq-ledger --db ledger.db recover
@@ -110,6 +113,8 @@ brillq-ledger --db ledger.db export > history.jsonl
 ```
 
 `verify` recomputes the hash chain of events, so edits, deletions and reordering are detected. Export the history regularly to a place the agent cannot write to.
+
+Test it before it guards real money: the same call twice runs once, another amount is refused, and a call above the limit does not run. `Ledger(path, policy, clock=...)` takes a function that returns the seconds since 1970, so a test can move to the next day.
 
 ## Gotchas
 

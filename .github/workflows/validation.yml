@@ -37,3 +37,6 @@ jobs:
           python validation/run.py --check | tee -a "$GITHUB_STEP_SUMMARY" || result=$?
           echo '```' >> "$GITHUB_STEP_SUMMARY"
           exit "$result"
+      - name: Every solution passes the checks of its task
+        if: always()
+        run: python validation/agents.py try all

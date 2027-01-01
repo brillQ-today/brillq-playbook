@@ -70,14 +70,15 @@ flow.tool_result("read_inbox", inbox_text)          # after every result the mod
 decision = flow.check("send_email", args)           # before every call the model asks for
 if decision.action == "allow":
     send_email(**args)
-elif decision.action == "ask" and ask_the_user(decision.explain()):
+elif decision.action == "ask" and ask_the_user(decision.question()):
     flow.approve(decision, by="anna")
     send_email(**args)
 else:
-    refuse(decision.explain())
+    flow.refuse(decision, by="anna")
+    tell_the_agent(decision.explain())
 ```
 
-Every piece of an argument (addresses, links, hosts, account numbers, amounts, key-like strings, paths, runs of words) is traced to what the agent read. A recipient that appears only in a stranger's email is not trusted, whatever the email says.
+Every piece of an argument (addresses, links, hosts, account numbers, amounts, key-like strings, paths, runs of words) is traced to what the agent read. A recipient that appears only in a stranger's email is not trusted, whatever the email says. `decision.question()` is written for the person who decides: what the user asked for, the call with its values, and where each value came from. Hand only what the person typed to `flow.user()`; everything there counts as their order.
 
 For strict isolation, keep untrusted content out of the model's context entirely: `ref = flow.store("web_fetch", page_text)` gives the model `[[ref:1]]` to pass around; `flow.quarantine(fn, ref)` lets a model without tools work on it; `flow.resolve(args)` puts the content back for the real call.
 

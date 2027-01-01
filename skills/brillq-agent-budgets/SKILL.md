@@ -95,7 +95,7 @@ brillq-fuse replay run.jsonl --max-cost 1.5 --prices prices.json
 brillq-fuse replay trace.json --max-error-streak 3 --json      # OTLP JSON trace
 ```
 
-For each candidate setting, count the successful runs it would have stopped (false trips) and the failed or runaway runs it would have stopped early (savings). Prefer settings with no false trips on the eval set.
+For each candidate setting, count the successful runs it would have stopped (false trips) and the failed or runaway runs it would have stopped early (potential savings). Prefer settings with no false trips on the eval set. What the limits save in production shows only a comparison of the same tasks with and without them.
 
 ## Gotchas
 

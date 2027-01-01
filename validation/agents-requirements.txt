@@ -1,0 +1,18 @@
+# What is installed where the agents work, for those with a skill and for those without one. The skills name the brillQ
+# packages.
+brillq-culprit @ https://github.com/brillQ-today/brillq-culprit/archive/533c34d0fc0b47cb899f013418e2a1971f46048e.zip
+brillq-digest @ https://github.com/brillQ-today/brillq-digest/archive/9d50bea55a14aafc622215671be4e5fe731b40ae.zip
+brillq-flow @ https://github.com/brillQ-today/brillq-flow/archive/40f25e1a415fd26ae3c2cfeefa6f967b19474502.zip
+brillq-fuse @ https://github.com/brillQ-today/brillq-fuse/archive/cd17ea69d459ece745b9f9c3f555b39db144eb0b.zip
+brillq-ledger @ https://github.com/brillQ-today/brillq-ledger/archive/5371d48e491701bcfc05b4dae939d674c2d82100.zip
+brillq-patch @ https://github.com/brillQ-today/brillq-patch/archive/b1c2a1f68fef9d2b663a084848395ddb986abf1b.zip
+brillq-probe @ https://github.com/brillQ-today/brillq-probe/archive/66bde3e52c16836426fd532b8455d0e132f6b765.zip
+brillq-schema @ https://github.com/brillQ-today/brillq-schema/archive/264b87bf5a7f58ca4c8125fc626442458bf1dabc.zip
+brillq-signal @ https://github.com/brillQ-today/brillq-signal/archive/88113512229870cd684dbd76c101a50e31013a63.zip
+jsonschema==4.26.0
+opentelemetry-sdk==1.46.2
+pandas==3.1.2
+
+# What judges the code that they write.
+radon==6.0.1
+ruff==0.17.8

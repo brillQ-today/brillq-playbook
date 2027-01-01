@@ -58,9 +58,11 @@ if not result.ok:
 one = apply_to_text(old_text, model_output)   # one file in memory
 if one.ok:
     new_text = one.text
+else:
+    send_back_to_model(one.feedback())
 ```
 
-It reads unified diffs, SEARCH/REPLACE blocks and `*** Begin Patch` blocks, with or without Markdown fences and prose around them. Each change is located by its content and applied only where it fits exactly one place; when it cannot be sure, it changes nothing. Writes into `.git` are refused unless `--allow-git-dir` is given.
+It reads unified diffs, SEARCH/REPLACE blocks and `*** Begin Patch` blocks, with or without Markdown fences and prose around them. Each change is located by its content and applied only where it fits exactly one place; when it cannot be sure, it changes nothing. Exit code 0 means applied or already there, 1 rejected with nothing written, 2 no usable patch in the input. Writes into `.git` are refused unless `--allow-git-dir` is given.
 
 ### 4. Feed back what did not fit
 
