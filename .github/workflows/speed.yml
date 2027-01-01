@@ -1,0 +1,22 @@
+name: Speed
+on:
+  push:
+    branches: [speed]
+permissions:
+  contents: read
+jobs:
+  speed:
+    name: ${{ matrix.model }} on ${{ matrix.machine }}
+    runs-on: ${{ matrix.machine }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        machine: [ubuntu-latest, ubuntu-24.04-arm]
+        model: [gemma-4-e4b, gpt-oss-20b, qwen-3.5-9b]
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 speed.py ${{ matrix.model }} >> "$GITHUB_STEP_SUMMARY" 2> errors.txt || { tail -n 20 errors.txt; exit 1; }
+      - run: |
+          lscpu | grep -E "Model name|Flags|^CPU\(s\)" | cut -c1-300
+          echo "::notice::$(tr '\n' '~' < result.txt | cut -c1-900)"
