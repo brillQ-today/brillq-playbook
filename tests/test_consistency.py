@@ -87,7 +87,12 @@ def test_rules_that_hold_together(tmp_path, one, other):
     "Requests that fail are the ones that:\n\n- Ask for the address\n\nNever ask for the address.",  # the list ends the sentence above it
     "- Summary: brief description\n- Body: detailed description", "- Too long\n- Too short",
     "1 modules: [list] the part of the weights that the setting is meant for.\n\n8 modules: [list] the part of the weights that the setting is meant for.",
-    "Use this skill when the user asks for a plan of the whole journey.\n\nUse this skill ONLY when the user asks for a plan of the whole journey."])
+    "Use this skill when the user asks for a plan of the whole journey.\n\nUse this skill ONLY when the user asks for a plan of the whole journey.",
+    "Use when:\n\n- A test fails\n\nDon't use when:\n\n- All tests pass",  # what follows is the rule
+    "Don't overwhelm the reader.\n\n\u274c Overwhelm the reader.", "## Bad\n\n- Every form must have a prefix\n\n## Good\n\n- Every form must not have a prefix",
+    "The caller must keep the order of the groups and of the ranks that it sends to all of the others.\n\n"
+    "Pattern 6: The caller must keep the order of the groups and of the ranks that it sends to all of the others.",  # one more number is no other number
+    "## Titles\n\nKeep it under 60 characters.\n\n## Texts\n\nKeep it under 160 characters."])
 def test_what_only_looks_like_a_contradiction(tmp_path, body):
     assert said(make(tmp_path, body), "contradiction") == []
 
@@ -104,6 +109,26 @@ def test_rules_for_different_cases(tmp_path):
     body = "## Reports\n\nAnswer in at most 300 words.\n\n## Messages\n\nAnswer in at most 50 words."
     assert said(make(tmp_path, body), "contradiction") == [
         ("info", "SKILL.md", 12, 'another rule than line 8, "Answer in at most 300 words.": "Answer in at most 50 words."; say when each of them holds')]
+
+
+@pytest.mark.parametrize("one,other", [
+    ("Don't overwhelm the reader.", "Overwhelm the reader."), ("Always impose one format on every file.", "Never impose one format on every file."),
+    ("- Ask: a question must be answered first.", "- Ask: a question must not be answered first.")])
+def test_the_same_sentence_with_and_without_a_no(tmp_path, one, other):
+    for number, (first, second) in enumerate(((one, other), (other, one))):
+        told = said(make(tmp_path / str(number), f"## Steps\n\n{first}\n\n## Replies\n\n{second}"), "contradiction")
+        assert [(level, line) for level, _, line, _ in told] == [("info", 12)] and told[0][3].startswith("another rule than line 8")
+    assert said(make(tmp_path / "together", f"## Steps\n\n{one}\n\n{other}"), "contradiction")[0][0] == "warning"
+
+
+def test_another_limit_in_the_same_words(tmp_path):
+    assert said(make(tmp_path, "## Videos\n\nKeep it under 30 seconds.\n\nKeep it under 60 seconds."), "contradiction") == [
+        ("warning", "SKILL.md", 10, 'contradicts line 8, "Keep it under 30 seconds.": "Keep it under 60 seconds."')]
+
+
+def test_what_must_be_done_under_any_heading(tmp_path):
+    body = "## Features\n\n- You must name the source.\n- Names the source\n\n## Output\n\n- The source must not be named."
+    assert [(level, line) for level, _, line, _ in said(make(tmp_path, body), "contradiction")] == [("info", 13)]
 
 
 def test_examples_and_quotations_are_no_rules(tmp_path):

@@ -92,17 +92,19 @@ brillq-playbook demo --report demo.html
     <source media="(max-width: 700px) and (prefers-color-scheme: dark)" srcset="docs/measured-phone-dark.svg">
     <source media="(max-width: 700px)" srcset="docs/measured-phone-light.svg">
     <source media="(prefers-color-scheme: dark)" srcset="docs/measured-dark.svg">
-    <img src="docs/measured-light.svg" alt="All 771 public skills that break a rule are found. Skills that break a rule found (771 of 1,993 public ones): brillQ Playbook 100.0%, skills-ref, the reference tool 83.3%. Sound skills reported by mistake (1,222 public ones that keep every rule): brillQ Playbook 0.0%, skills-ref, the reference tool 0.0%. Ways to break a rule always found (27, each tried on 100 skills): brillQ Playbook 100.0%, skills-ref, the reference tool 81.5%. Its other reports that are true (40 of 439, drawn at random and read by hand): brillQ Playbook 97.5%. Not measured: whether the ten skills help an agent. That takes runs with and without them." width="100%">
+    <img src="docs/measured-light.svg" alt="919 of 920 public skills that break a rule are found. Skills that break a rule found (920 of 2,512 public ones): brillQ Playbook 99.9%, skills-ref, the reference tool 83.0%, SkillEvaluator, without a model 78.0%, skillcheck 62.4%, skilllint 62.0%. Found when unknown fields do not count (530 skills that break another rule): brillQ Playbook 99.8%, skilllint 99.8%, skills-ref, the reference tool 70.6%. Sound skills reported by mistake (1,522 public ones that keep every rule): brillQ Playbook 0.0%, skills-ref and skilllint 0.0%, skillcheck 20.6%. Its other reports that are true (read by hand): in unseen skills (all 159) 93.1%, in official skills (40 of 439) 97.5%. Mostly missed: an instruction said again with one word in eight changed, 11 of 100 found." width="100%">
   </picture>
 </p>
 
-The [42 collections](https://github.com/libukai/awesome-agent-skills) that a public list calls official hold 1,993 different skills, by Anthropic, AWS, Google, Microsoft, NVIDIA, OpenAI and others. `brillq-playbook validate` read them all, and so did [skills-ref](https://pypi.org/project/skills-ref/), the reference tool of the [Agent Skills](https://github.com/agentskills/agentskills) project.
+A [public list](https://github.com/libukai/awesome-agent-skills) names 42 official collections of skills, by Anthropic, AWS, Google, Microsoft, NVIDIA, OpenAI and others, and 20 of the community. They hold 2,512 different skills. Five validators read them all: `brillq-playbook validate`, [skills-ref](https://pypi.org/project/skills-ref/), the reference tool of the [Agent Skills](https://github.com/agentskills/agentskills) project, [skilllint](https://pypi.org/project/skilllint/), [skillcheck](https://pypi.org/project/skillcheck/) and NVIDIA's [SkillEvaluator](https://pypi.org/project/skillevaluator/), as far as it needs no model.
 
-- **It finds what breaks the specification.** 771 of the skills break a rule, and all are reported; the reference tool reports 83.3%. The other 129 hold a list or a mapping where the specification asks for text, in `metadata` or `allowed-tools`. Neither tool reports one of the 1,222 sound skills.
-- **Its other reports mostly hold.** They name links that lead nowhere, descriptions that do not say when to use the skill, or texts so long that they crowd the context. 40 of them were drawn at random and read by hand, and 39 are true (97.5%). Earlier readings of these skills led to corrections, so this is no test on unseen ones.
-- **What is not measured.** Whether an agent works better with the ten skills of this package takes runs of a model with and without them; `brillq-playbook benchmark` compares such runs. And what breaks a rule is our own plain reading of the specification, written without either tool. More in [validation/README.md](validation/README.md).
+- **It finds what breaks the specification.** 920 of the skills break a rule. `validate` reports 919 of them as an error and warns about the last one. The reference tool finds 83.0%: it lets lists and mappings pass where the specification asks for text. skilllint finds these as well, but takes the fields of single clients for known ones. Where unknown fields do not count, it is as good, 99.8%.
+- **It leaves sound skills alone.** None of the 1,522 skills that keep every rule is reported. skillcheck reports 20.6% of them, because it does not know the field `compatibility`.
+- **Its other reports mostly hold.** They name links that lead nowhere, descriptions that do not say when to use the skill, or texts so long that they crowd the context. The collections of the community served as a test on unseen skills: all 159 reports were read by hand, and 148 are true (93.1%).
+- **It finds instructions that contradict or repeat each other, in nearly the same words.** An instruction was planted in 100 skills a second time. Word for word, 97 are found; turned into its opposite, 93; with one word in eight changed, only 11.
+- **What is not measured.** Whether an agent works better with the ten skills of this package takes runs of a model with and without them; `brillq-playbook benchmark` compares such runs. And what breaks a rule is our own plain reading of the specification, written without any of the validators. More in [validation/README.md](validation/README.md).
 
-brillQ ran the measurement; the skills and the reference tool are the work of others. [GitHub repeats it](https://github.com/brillQ-today/brillq-playbook/actions/workflows/validation.yml) after every change of the code, and so can you: `python validation/run.py --check`. If you try the validator on skills of your own, [tell us what came out](https://github.com/brillQ-today/brillq-playbook/issues/new?template=2-measurement.yml), good or bad.
+brillQ ran the measurement; the skills and the other validators are the work of others. [GitHub repeats it](https://github.com/brillQ-today/brillq-playbook/actions/workflows/validation.yml) after every change of the code, and so can you: `python validation/run.py --check`. If you try the validator on skills of your own, [tell us what came out](https://github.com/brillQ-today/brillq-playbook/issues/new?template=2-measurement.yml), good or bad.
 
 ## 💡 In plain words
 
@@ -200,7 +202,7 @@ migrations (migrations): invalid, about 129 tokens, 9 lines
 
 The comparison of instructions, in `SKILL.md` and in its references, reads words and understands nothing. It finds what was pasted twice or corrected in one place only. Two rules that contradict each other in quite different words pass.
 
-How well the validator does on 1,993 public skills, next to the reference tool of the specification, is [measured](#-measured-on-data-made-by-others).
+How well the validator does on 2,512 public skills, next to four others, is [measured](#-measured-on-data-made-by-others).
 
 ## 📊 Benchmark skill evaluations
 

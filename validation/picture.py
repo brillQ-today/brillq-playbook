@@ -42,38 +42,47 @@ def share(hits: int, cases: int) -> tuple[float, float, float]:
     return 100 * part, max(0.0, low), min(100.0, high)
 
 
-NAME = "Playbook"
-PUBLIC, RULES = RESULTS["public skills"], RESULTS["one rule at a time"]
-READ = RESULTS["held-out findings read by hand"]["a sample of all errors and warnings"]
-BROKEN, OWN, REFERENCE = PUBLIC["break a rule"], "brillQ Playbook", "reference tool"
-SOUND = PUBLIC["skills"] - BROKEN
-FOUND = {tool: PUBLIC[tool]["reports"] - PUBLIC[tool]["false reports"] for tool in (OWN, REFERENCE)}
-LABEL = "skills-ref, the reference tool"
+NAME, OWN, REFERENCE = "Playbook", "brillQ Playbook", "skills-ref"
+PUBLIC, RULES, READ = RESULTS["public skills"]["all public skills"], RESULTS["one rule at a time"], RESULTS["findings read by hand"]
+TOOLS, BROKEN, SOUND = PUBLIC["validators"], PUBLIC["break a rule"], PUBLIC["keep every rule"]
+ANOTHER = PUBLIC["break another rule than an unknown field"]
+SAMPLE = READ["a sample of all errors and warnings"]
+UNSEEN = READ["all errors and warnings in the collections of the community, before anything was learned from them"]
+LABELS = {OWN: OWN, REFERENCE: "skills-ref, the reference tool", "SkillEvaluator": "SkillEvaluator, without a model"}
+
+
+def compared(figure: str, cases: int) -> list[Bar]:
+    """A bar for every validator, its own one first and then the best of the others."""
+    order = sorted(TOOLS, key=lambda tool: (tool != OWN, -TOOLS[tool][figure]))
+    return [Bar(LABELS.get(tool, tool), *share(TOOLS[tool][figure], cases), own=tool == OWN) for tool in order]
+
+
+MISTAKES = "skills that keep every rule, reported"
+SILENT = [tool for tool in TOOLS if tool != OWN and not TOOLS[tool][MISTAKES]]
+LOUDEST = max(TOOLS, key=lambda tool: TOOLS[tool][MISTAKES])
 
 GROUPS = [
-    Group("Skills that break a rule found", f"{BROKEN} of {PUBLIC['skills']:,} public ones", [
-        Bar(OWN, *share(FOUND[OWN], BROKEN)),
-        Bar(LABEL, *share(FOUND[REFERENCE], BROKEN), own=False),
-    ]),
+    Group("Skills that break a rule found", f"{BROKEN} of {PUBLIC['skills']:,} public ones", compared("found", BROKEN)),
+    Group("Found when unknown fields do not count", f"{ANOTHER} skills that break another rule",
+          compared("found, of those that break another rule than an unknown field", ANOTHER)[:3]),
     Group("Sound skills reported by mistake", f"{SOUND:,} public ones that keep every rule", [
-        Bar(OWN, *share(PUBLIC[OWN]["false reports"], SOUND)),
-        Bar(LABEL, *share(PUBLIC[REFERENCE]["false reports"], SOUND), own=False),
+        Bar(OWN, *share(TOOLS[OWN][MISTAKES], SOUND)),
+        Bar(" and ".join(SILENT), *share(0, SOUND), own=False),
+        Bar(LOUDEST, *share(TOOLS[LOUDEST][MISTAKES], SOUND), own=False),
     ]),
-    Group("Ways to break a rule always found", f"{RULES['ways to break a rule']}, each tried on {RULES['skills']} skills", [
-        Bar(OWN, *share(RULES[f"always found by {OWN}"], RULES["ways to break a rule"])),
-        Bar(LABEL, *share(RULES[f"always found by {REFERENCE}"], RULES["ways to break a rule"]), own=False),
-    ]),
-    Group("Its other reports that are true", f"{READ['read']} of {READ['findings']}, drawn at random and read by hand", [
-        Bar(OWN, *share(READ["true"], READ["read"])),
+    Group("Its other reports that are true", "read by hand", [
+        Bar(f"in unseen skills (all {UNSEEN['read']})", *share(UNSEEN["true"], UNSEEN["read"])),
+        Bar(f"in official skills ({SAMPLE['read']} of {SAMPLE['findings']})", *share(SAMPLE["true"], SAMPLE["read"])),
     ]),
 ]
-MARKED = f"{'All' if FOUND[OWN] == BROKEN else f'{FOUND[OWN]} of'} {BROKEN} public skills"
+MARKED = f"{TOOLS[OWN]['found']} of {BROKEN} public skills"
 VERDICT = f"{MARKED} that break a rule are found."
-WHOSE = (f"The skills come from {RESULTS['data']['repositories']} public collections, by Anthropic, AWS, Google, Microsoft, NVIDIA, OpenAI "
-         "and others.")
-WEAK = "Not measured:"
-MISSED = "whether the ten skills help an agent. That takes runs with and without them."
-SOURCE = "Rules and tool: Agent Skills. What breaks a rule: our reading. Measured by brillQ."
+WHOSE = (f"The skills come from {sum(part['repositories'] for part in RESULTS['data'].values())} public collections, by Anthropic, AWS, Google, "
+         "Microsoft, NVIDIA, OpenAI, the community and others.")
+WEAK = "Mostly missed:"
+REWORDED = RESULTS["planted instructions"]["an instruction again, one word in eight changed"]
+MISSED = f"an instruction said again with one word in eight changed, {REWORDED['told']} of {REWORDED['skills']} found."
+SOURCE = "Rules: Agent Skills, in our plain reading. Of the other validators even a note counts as found. Measured by brillQ."
 
 
 def _bar(stage: Stage, bar: Bar, left: float, full: float, y: float, at: float) -> None:

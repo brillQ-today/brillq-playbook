@@ -2,10 +2,30 @@
   "question": "Does brillq-playbook validate find what breaks the Agent Skills specification, and is what it reports beyond the specification true?",
   "sources": [
     {
-      "name": "Agent Skills specification, and skills-ref 0.1.1, the reference tool",
+      "name": "Agent Skills, the specification",
       "url": "https://github.com/agentskills/agentskills",
       "commit": "83021e2be457a9b6679148719c1f6074f0ad975e",
       "licence": "Apache-2.0 (code), CC-BY-4.0 (text)"
+    },
+    {
+      "name": "skills-ref 0.1.1, the reference tool of the specification",
+      "url": "https://pypi.org/project/skills-ref/",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "skilllint 1.27.1, a linter for skills and plugins",
+      "url": "https://pypi.org/project/skilllint/",
+      "licence": "MIT"
+    },
+    {
+      "name": "SkillEvaluator 1.5.0, NVIDIA's evaluator, its checks that need no model",
+      "url": "https://pypi.org/project/skillevaluator/",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "skillcheck 1.5.0, a validator",
+      "url": "https://pypi.org/project/skillcheck/",
+      "licence": "MIT"
     },
     {
       "name": "awesome-agent-skills, the list that names the repositories",
@@ -264,229 +284,501 @@
       "url": "https://github.com/wpsnote/wpsnote-skills",
       "commit": "f67bd6aeb678ce23ebee18d05d22649ae2483c78",
       "licence": "MIT"
+    },
+    {
+      "name": "JimLiu/baoyu-skills",
+      "url": "https://github.com/JimLiu/baoyu-skills",
+      "commit": "bf1ff076e25f8da4a339eb1c8cf03361fea5ea4c",
+      "licence": "MIT"
+    },
+    {
+      "name": "K-Dense-AI/claude-scientific-skills",
+      "url": "https://github.com/K-Dense-AI/claude-scientific-skills",
+      "commit": "cf1d86a151032053f89089b79f24642240b754cb",
+      "licence": "MIT"
+    },
+    {
+      "name": "cclank/news-aggregator-skill",
+      "url": "https://github.com/cclank/news-aggregator-skill",
+      "commit": "ab8735b017f3676efe65c34d3c50cb852c37e477",
+      "licence": "MIT, stated in its README"
+    },
+    {
+      "name": "cloudai-x/threejs-skills",
+      "url": "https://github.com/cloudai-x/threejs-skills",
+      "commit": "9dd1234d3a3bbc23be6d0d46bce63c2962b940c6",
+      "licence": "MIT"
+    },
+    {
+      "name": "coreyhaines31/marketingskills",
+      "url": "https://github.com/coreyhaines31/marketingskills",
+      "commit": "47035bbd89c1b472dc54c011189d234d68e9c234",
+      "licence": "MIT"
+    },
+    {
+      "name": "czlonkowski/n8n-skills",
+      "url": "https://github.com/czlonkowski/n8n-skills",
+      "commit": "f370a6c7085e52ed9749c53820ff495584ecfbf2",
+      "licence": "MIT, parts Apache-2.0"
+    },
+    {
+      "name": "dontbesilent2025/dbskill",
+      "url": "https://github.com/dontbesilent2025/dbskill",
+      "commit": "d102fa09dabe5cb7f547c8bf7918c6d6e727cd12",
+      "licence": "all rights reserved"
+    },
+    {
+      "name": "earthtojake/text-to-cad",
+      "url": "https://github.com/earthtojake/text-to-cad",
+      "commit": "825a155b1671101006e07857d8d7e95758cc1b39",
+      "licence": "MIT"
+    },
+    {
+      "name": "garrytan/gstack",
+      "url": "https://github.com/garrytan/gstack",
+      "commit": "2ba27bf7ca1f8080967450e82dbaea8662d4f2ca",
+      "licence": "MIT"
+    },
+    {
+      "name": "geekjourneyx/md2wechat-skill",
+      "url": "https://github.com/geekjourneyx/md2wechat-skill",
+      "commit": "16090eb24a6b96471a07a8d3a6aee4d72b78741e",
+      "licence": "md2wechat Source Available License"
+    },
+    {
+      "name": "huangserva/skill-prompt-generator",
+      "url": "https://github.com/huangserva/skill-prompt-generator",
+      "commit": "e9512498402f6625300f42b9633d907a28dda126",
+      "licence": "MIT, stated in its README"
+    },
+    {
+      "name": "kangarooking/cangjie-skill",
+      "url": "https://github.com/kangarooking/cangjie-skill",
+      "commit": "9ebc23b8733eca03b62d61e455a0dd1493828d1c",
+      "licence": "MIT"
+    },
+    {
+      "name": "nextlevelbuilder/ui-ux-pro-max-skill",
+      "url": "https://github.com/nextlevelbuilder/ui-ux-pro-max-skill",
+      "commit": "662ee36deaf157f173ec1a0cd791f0540965ce0f",
+      "licence": "MIT"
+    },
+    {
+      "name": "obra/superpowers",
+      "url": "https://github.com/obra/superpowers",
+      "commit": "522986dabe61efd8bee711a6ffe30df679cf6195",
+      "licence": "MIT"
+    },
+    {
+      "name": "op7418/guizang-ppt-skill",
+      "url": "https://github.com/op7418/guizang-ppt-skill",
+      "commit": "93d21bf4a73a851907a6eb00acbf30618236667a",
+      "licence": "AGPL-3.0"
+    },
+    {
+      "name": "shikaijiaoyu/awesome-agent-skills",
+      "url": "https://github.com/shikaijiaoyu/awesome-agent-skills",
+      "commit": "3159af9b36eda650e6e4e7ac7ff8bd59f24f4983",
+      "licence": "none stated"
+    },
+    {
+      "name": "tanweai/pua",
+      "url": "https://github.com/tanweai/pua",
+      "commit": "e6e6cd237ad17750d179674bff52f8184abea8fd",
+      "licence": "MIT, stated in its README"
+    },
+    {
+      "name": "teng-lin/notebooklm-py",
+      "url": "https://github.com/teng-lin/notebooklm-py",
+      "commit": "60efd08da19fd2facb6bef41d28248f836ff9d0c",
+      "licence": "MIT"
+    },
+    {
+      "name": "tt-a1i/archify",
+      "url": "https://github.com/tt-a1i/archify",
+      "commit": "8eac8a23ad43c1747da7ded807f40b9cecac1c3a",
+      "licence": "Apache-2.0, parts MIT"
+    },
+    {
+      "name": "yetone/native-feel-skill",
+      "url": "https://github.com/yetone/native-feel-skill",
+      "commit": "9bd88c6378e1a80a4da165f3ee7bebb761a74945",
+      "licence": "MIT"
     }
   ],
   "data": {
-    "repositories": 42,
-    "folders with a SKILL.md": 2430,
-    "different skills": 1993,
-    "of these, with evals/evals.json": 714
-  },
-  "public skills": {
-    "skills": 1993,
-    "break a rule": 771,
-    "share that breaks a rule": "38.7% (36.6-40.8)",
-    "reference tool": {
-      "reports": 642,
-      "share": "83.3% (80.5-85.7)",
-      "misses": 129,
-      "false reports": 0
+    "official collections": {
+      "repositories": 42,
+      "folders with a SKILL.md": 2430,
+      "different skills": 1993,
+      "of these, with evals/evals.json": 714
     },
-    "brillQ Playbook": {
-      "reports": 771,
-      "share": "100.0% (99.5-100.0)",
-      "misses": 0,
-      "false reports": 0
-    },
-    "both report": 642,
-    "only the reference tool reports": 0,
-    "only brillQ Playbook reports": 129,
-    "neither reports": 1222,
-    "rules": {
-      "a field that the specification does not know": {
-        "skills": 515,
-        "skills that break only this rule": 359,
-        "reference tool": 359,
-        "brillQ Playbook": 359
-      },
-      "a list or a mapping inside metadata": {
-        "skills": 338,
-        "skills that break only this rule": 169,
-        "reference tool": 56,
-        "brillQ Playbook": 169
-      },
-      "a name that is not the name of the folder": {
-        "skills": 71,
-        "skills that break only this rule": 52,
-        "reference tool": 52,
-        "brillQ Playbook": 52
-      },
-      "allowed-tools that is not one text": {
-        "skills": 16,
-        "skills that break only this rule": 16,
-        "reference tool": 0,
-        "brillQ Playbook": 16
-      },
-      "no front matter between two --- lines": {
-        "skills": 2,
-        "skills that break only this rule": 2,
-        "reference tool": 2,
-        "brillQ Playbook": 2
-      },
-      "a description of more than 1,024 characters": {
-        "skills": 1,
-        "skills that break only this rule": 1,
-        "reference tool": 1,
-        "brillQ Playbook": 1
-      },
-      "no description": {
-        "skills": 1,
-        "skills that break only this rule": 0,
-        "reference tool": 0,
-        "brillQ Playbook": 0
-      },
-      "no name": {
-        "skills": 1,
-        "skills that break only this rule": 0,
-        "reference tool": 0,
-        "brillQ Playbook": 0
-      }
-    },
-    "can be read both ways": {
-      "a number, date, boolean or nothing in metadata, where text is asked for": 35,
-      "commas between the allowed tools, where spaces are asked for": 74,
-      "no Markdown content after the front matter": 0
+    "collections of the community": {
+      "repositories": 20,
+      "folders with a SKILL.md": 540,
+      "different skills": 519,
+      "of these, with evals/evals.json": 53
     }
   },
-  "one rule at a time": {
-    "skills": 100,
-    "ways to break a rule": 27,
-    "always found by reference tool": 22,
-    "always found by brillQ Playbook": 27,
-    "changes that the specification allows": 19,
-    "never reported by reference tool": 18,
-    "never reported by brillQ Playbook": 19,
-    "found, of the skills changed in this way": {
-      "name of 65 characters": {
-        "reference tool": 100,
-        "brillQ Playbook": 100
+  "public skills": {
+    "official collections": {
+      "skills": 1993,
+      "break a rule": 771,
+      "share that breaks a rule": "38.7% (36.6-40.8)",
+      "break another rule than an unknown field": 412,
+      "keep every rule": 1165,
+      "can be read both ways": 57,
+      "validators": {
+        "brillQ Playbook": {
+          "found": 771,
+          "share": "100.0% (99.5-100.0)",
+          "found as an error or a warning": 771,
+          "found as an error": 771,
+          "found, of those that break another rule than an unknown field": 412,
+          "skills that keep every rule, reported": 0
+        },
+        "skills-ref": {
+          "found": 642,
+          "share": "83.3% (80.5-85.7)",
+          "found as an error or a warning": 642,
+          "found as an error": 642,
+          "found, of those that break another rule than an unknown field": 283,
+          "skills that keep every rule, reported": 0
+        },
+        "skilllint": {
+          "found": 452,
+          "share": "58.6% (55.1-62.1)",
+          "found as an error or a warning": 452,
+          "found as an error": 412,
+          "found, of those that break another rule than an unknown field": 412,
+          "skills that keep every rule, reported": 0
+        },
+        "SkillEvaluator": {
+          "found": 596,
+          "share": "77.3% (74.2-80.1)",
+          "found as an error or a warning": 91,
+          "found as an error": 91,
+          "found, of those that break another rule than an unknown field": 240,
+          "skills that keep every rule, reported": 0
+        },
+        "skillcheck": {
+          "found": 447,
+          "share": "58.0% (54.5-61.4)",
+          "found as an error or a warning": 444,
+          "found as an error": 74,
+          "found, of those that break another rule than an unknown field": 189,
+          "skills that keep every rule, reported": 162
+        }
       },
-      "uppercase letter in the name": {
-        "reference tool": 100,
-        "brillQ Playbook": 100
+      "rules": {
+        "a field that the specification does not know": {
+          "skills": 515,
+          "skills that break only this rule": 359,
+          "brillQ Playbook": 359,
+          "skills-ref": 359,
+          "skilllint": 40,
+          "SkillEvaluator": 356,
+          "skillcheck": 258
+        },
+        "a list or a mapping inside metadata": {
+          "skills": 338,
+          "skills that break only this rule": 169,
+          "brillQ Playbook": 169,
+          "skills-ref": 56,
+          "skilllint": 169,
+          "SkillEvaluator": 0,
+          "skillcheck": 36
+        },
+        "a name that is not the name of the folder": {
+          "skills": 71,
+          "skills that break only this rule": 52,
+          "brillQ Playbook": 52,
+          "skills-ref": 52,
+          "skilllint": 52,
+          "SkillEvaluator": 51,
+          "skillcheck": 51
+        },
+        "allowed-tools that is not one text": {
+          "skills": 16,
+          "skills that break only this rule": 16,
+          "brillQ Playbook": 16,
+          "skills-ref": 0,
+          "skilllint": 16,
+          "SkillEvaluator": 16,
+          "skillcheck": 0
+        },
+        "no front matter between two --- lines": {
+          "skills": 2,
+          "skills that break only this rule": 2,
+          "brillQ Playbook": 2,
+          "skills-ref": 2,
+          "skilllint": 2,
+          "SkillEvaluator": 2,
+          "skillcheck": 2
+        },
+        "a description of more than 1,024 characters": {
+          "skills": 1,
+          "skills that break only this rule": 1,
+          "brillQ Playbook": 1,
+          "skills-ref": 1,
+          "skilllint": 1,
+          "SkillEvaluator": 1,
+          "skillcheck": 1
+        },
+        "no description": {
+          "skills": 1,
+          "skills that break only this rule": 0,
+          "brillQ Playbook": 0,
+          "skills-ref": 0,
+          "skilllint": 0,
+          "SkillEvaluator": 0,
+          "skillcheck": 0
+        },
+        "no name": {
+          "skills": 1,
+          "skills that break only this rule": 0,
+          "brillQ Playbook": 0,
+          "skills-ref": 0,
+          "skilllint": 0,
+          "SkillEvaluator": 0,
+          "skillcheck": 0
+        }
       },
-      "name starts with a hyphen": {
-        "reference tool": 100,
-        "brillQ Playbook": 100
-      },
-      "name ends with a hyphen": {
-        "reference tool": 100,
-        "brillQ Playbook": 100
-      },
-      "two hyphens in a row in the name": {
-        "reference tool": 100,
-        "brillQ Playbook": 100
-      },
-      "underscore in the name": {
-        "reference tool": 100,
-        "brillQ Playbook": 100
-      },
-      "folder with another name": {
-        "reference tool": 100,
-        "brillQ Playbook": 100
-      },
-      "no name": {
-        "reference tool": 100,
-        "brillQ Playbook": 100
-      },
-      "empty name": {
-        "reference tool": 100,
-        "brillQ Playbook": 100
-      },
-      "no description": {
-        "reference tool": 100,
-        "brillQ Playbook": 100
-      },
-      "empty description": {
-        "reference tool": 100,
-        "brillQ Playbook": 100
-      },
-      "description of 1,025 characters": {
-        "reference tool": 100,
-        "brillQ Playbook": 100
-      },
-      "empty compatibility": {
-        "reference tool": 0,
-        "brillQ Playbook": 100
-      },
-      "compatibility of 501 characters": {
-        "reference tool": 100,
-        "brillQ Playbook": 100
-      },
-      "compatibility as a list": {
-        "reference tool": 100,
-        "brillQ Playbook": 100
-      },
-      "metadata as a text": {
-        "reference tool": 0,
-        "brillQ Playbook": 100
-      },
-      "a list inside metadata": {
-        "reference tool": 0,
-        "brillQ Playbook": 100
-      },
-      "a mapping inside metadata": {
-        "reference tool": 0,
-        "brillQ Playbook": 100
-      },
-      "allowed-tools as a list": {
-        "reference tool": 0,
-        "brillQ Playbook": 100
-      },
-      "unknown field": {
-        "reference tool": 100,
-        "brillQ Playbook": 100
-      },
-      "field twice": {
-        "reference tool": 100,
-        "brillQ Playbook": 100
-      },
-      "unquoted colon in the description": {
-        "reference tool": 100,
-        "brillQ Playbook": 100
-      },
-      "quote that is not closed": {
-        "reference tool": 100,
-        "brillQ Playbook": 100
-      },
-      "tab instead of spaces": {
-        "reference tool": 100,
-        "brillQ Playbook": 100
-      },
-      "no front matter": {
-        "reference tool": 100,
-        "brillQ Playbook": 100
-      },
-      "front matter without its last ---": {
-        "reference tool": 100,
-        "brillQ Playbook": 100
-      },
-      "no SKILL.md": {
-        "reference tool": 100,
-        "brillQ Playbook": 100
+      "open points": {
+        "a number, date, boolean or nothing in metadata, where text is asked for": 35,
+        "commas between the allowed tools, where spaces are asked for": 74,
+        "no Markdown content after the front matter": 0
       }
     },
-    "reported although allowed": {
-      "metadata written with braces": {
-        "reference tool": 100,
-        "brillQ Playbook": 0
+    "collections of the community": {
+      "skills": 519,
+      "break a rule": 149,
+      "share that breaks a rule": "28.7% (25.0-32.7)",
+      "break another rule than an unknown field": 118,
+      "keep every rule": 357,
+      "can be read both ways": 13,
+      "validators": {
+        "brillQ Playbook": {
+          "found": 148,
+          "share": "99.3% (96.3-99.9)",
+          "found as an error or a warning": 149,
+          "found as an error": 148,
+          "found, of those that break another rule than an unknown field": 117,
+          "skills that keep every rule, reported": 0
+        },
+        "skills-ref": {
+          "found": 122,
+          "share": "81.9% (74.9-87.2)",
+          "found as an error or a warning": 122,
+          "found as an error": 122,
+          "found, of those that break another rule than an unknown field": 91,
+          "skills that keep every rule, reported": 0
+        },
+        "skilllint": {
+          "found": 118,
+          "share": "79.2% (72.0-84.9)",
+          "found as an error or a warning": 118,
+          "found as an error": 117,
+          "found, of those that break another rule than an unknown field": 117,
+          "skills that keep every rule, reported": 0
+        },
+        "SkillEvaluator": {
+          "found": 122,
+          "share": "81.9% (74.9-87.2)",
+          "found as an error or a warning": 70,
+          "found as an error": 70,
+          "found, of those that break another rule than an unknown field": 91,
+          "skills that keep every rule, reported": 1
+        },
+        "skillcheck": {
+          "found": 127,
+          "share": "85.2% (78.7-90.0)",
+          "found as an error or a warning": 126,
+          "found as an error": 5,
+          "found, of those that break another rule than an unknown field": 97,
+          "skills that keep every rule, reported": 151
+        }
+      },
+      "rules": {
+        "a field that the specification does not know": {
+          "skills": 119,
+          "skills that break only this rule": 31,
+          "brillQ Playbook": 31,
+          "skills-ref": 31,
+          "skilllint": 1,
+          "SkillEvaluator": 31,
+          "skillcheck": 30
+        },
+        "allowed-tools that is not one text": {
+          "skills": 66,
+          "skills that break only this rule": 0,
+          "brillQ Playbook": 0,
+          "skills-ref": 0,
+          "skilllint": 0,
+          "SkillEvaluator": 0,
+          "skillcheck": 0
+        },
+        "a list or a mapping inside metadata": {
+          "skills": 48,
+          "skills that break only this rule": 26,
+          "brillQ Playbook": 26,
+          "skills-ref": 0,
+          "skilllint": 26,
+          "SkillEvaluator": 0,
+          "skillcheck": 26
+        },
+        "a name that is not the name of the folder": {
+          "skills": 4,
+          "skills that break only this rule": 3,
+          "brillQ Playbook": 3,
+          "skills-ref": 3,
+          "skilllint": 3,
+          "SkillEvaluator": 3,
+          "skillcheck": 3
+        },
+        "no name": {
+          "skills": 1,
+          "skills that break only this rule": 1,
+          "brillQ Playbook": 0,
+          "skills-ref": 0,
+          "skilllint": 0,
+          "SkillEvaluator": 1,
+          "skillcheck": 1
+        }
+      },
+      "open points": {
+        "a number, date, boolean or nothing in metadata, where text is asked for": 14,
+        "commas between the allowed tools, where spaces are asked for": 0,
+        "no Markdown content after the front matter": 0
       }
     },
-    "can be read both ways": {
-      "nothing after the front matter": {
-        "reference tool": 0,
-        "brillQ Playbook": 100,
-        "brillQ Playbook, as a warning": 0
+    "all public skills": {
+      "skills": 2512,
+      "break a rule": 920,
+      "share that breaks a rule": "36.6% (34.8-38.5)",
+      "break another rule than an unknown field": 530,
+      "keep every rule": 1522,
+      "can be read both ways": 70,
+      "validators": {
+        "brillQ Playbook": {
+          "found": 919,
+          "share": "99.9% (99.4-100.0)",
+          "found as an error or a warning": 920,
+          "found as an error": 919,
+          "found, of those that break another rule than an unknown field": 529,
+          "skills that keep every rule, reported": 0
+        },
+        "skills-ref": {
+          "found": 764,
+          "share": "83.0% (80.5-85.3)",
+          "found as an error or a warning": 764,
+          "found as an error": 764,
+          "found, of those that break another rule than an unknown field": 374,
+          "skills that keep every rule, reported": 0
+        },
+        "skilllint": {
+          "found": 570,
+          "share": "62.0% (58.8-65.0)",
+          "found as an error or a warning": 570,
+          "found as an error": 529,
+          "found, of those that break another rule than an unknown field": 529,
+          "skills that keep every rule, reported": 0
+        },
+        "SkillEvaluator": {
+          "found": 718,
+          "share": "78.0% (75.3-80.6)",
+          "found as an error or a warning": 161,
+          "found as an error": 161,
+          "found, of those that break another rule than an unknown field": 331,
+          "skills that keep every rule, reported": 1
+        },
+        "skillcheck": {
+          "found": 574,
+          "share": "62.4% (59.2-65.5)",
+          "found as an error or a warning": 570,
+          "found as an error": 79,
+          "found, of those that break another rule than an unknown field": 286,
+          "skills that keep every rule, reported": 313
+        }
       },
-      "a number as a value of metadata": {
-        "reference tool": 0,
-        "brillQ Playbook": 0,
-        "brillQ Playbook, as a warning": 100
+      "rules": {
+        "a field that the specification does not know": {
+          "skills": 634,
+          "skills that break only this rule": 390,
+          "brillQ Playbook": 390,
+          "skills-ref": 390,
+          "skilllint": 41,
+          "SkillEvaluator": 387,
+          "skillcheck": 288
+        },
+        "a list or a mapping inside metadata": {
+          "skills": 386,
+          "skills that break only this rule": 195,
+          "brillQ Playbook": 195,
+          "skills-ref": 56,
+          "skilllint": 195,
+          "SkillEvaluator": 0,
+          "skillcheck": 62
+        },
+        "allowed-tools that is not one text": {
+          "skills": 82,
+          "skills that break only this rule": 16,
+          "brillQ Playbook": 16,
+          "skills-ref": 0,
+          "skilllint": 16,
+          "SkillEvaluator": 16,
+          "skillcheck": 0
+        },
+        "a name that is not the name of the folder": {
+          "skills": 75,
+          "skills that break only this rule": 55,
+          "brillQ Playbook": 55,
+          "skills-ref": 55,
+          "skilllint": 55,
+          "SkillEvaluator": 54,
+          "skillcheck": 54
+        },
+        "no front matter between two --- lines": {
+          "skills": 2,
+          "skills that break only this rule": 2,
+          "brillQ Playbook": 2,
+          "skills-ref": 2,
+          "skilllint": 2,
+          "SkillEvaluator": 2,
+          "skillcheck": 2
+        },
+        "no name": {
+          "skills": 2,
+          "skills that break only this rule": 1,
+          "brillQ Playbook": 0,
+          "skills-ref": 0,
+          "skilllint": 0,
+          "SkillEvaluator": 1,
+          "skillcheck": 1
+        },
+        "a description of more than 1,024 characters": {
+          "skills": 1,
+          "skills that break only this rule": 1,
+          "brillQ Playbook": 1,
+          "skills-ref": 1,
+          "skilllint": 1,
+          "SkillEvaluator": 1,
+          "skillcheck": 1
+        },
+        "no description": {
+          "skills": 1,
+          "skills that break only this rule": 0,
+          "brillQ Playbook": 0,
+          "skills-ref": 0,
+          "skilllint": 0,
+          "SkillEvaluator": 0,
+          "skillcheck": 0
+        }
       },
-      "commas between the allowed tools": {
-        "reference tool": 0,
-        "brillQ Playbook": 0,
-        "brillQ Playbook, as a warning": 100
+      "open points": {
+        "a number, date, boolean or nothing in metadata, where text is asked for": 49,
+        "commas between the allowed tools, where spaces are asked for": 74,
+        "no Markdown content after the front matter": 0
       }
     }
   },
@@ -629,7 +921,7 @@
         "skills": 2
       }
     },
-    "all": {
+    "official collections": {
       "skills": 1993,
       "skills without any error or warning": 881,
       "skills with a broken link": 47,
@@ -697,9 +989,50 @@
         "findings": 7,
         "skills": 7
       }
+    },
+    "collections of the community": {
+      "skills": 519,
+      "skills without any error or warning": 270,
+      "skills with a broken link": 0,
+      "note: missing-file": {
+        "findings": 1,
+        "skills": 1
+      },
+      "warning: description-tags": {
+        "findings": 1,
+        "skills": 1
+      },
+      "warning: description-trigger": {
+        "findings": 55,
+        "skills": 55
+      },
+      "warning: front-matter-style": {
+        "findings": 19,
+        "skills": 15
+      },
+      "warning: large-body": {
+        "findings": 62,
+        "skills": 62
+      },
+      "warning: long-body": {
+        "findings": 16,
+        "skills": 16
+      },
+      "warning: missing-file": {
+        "findings": 8,
+        "skills": 3
+      },
+      "warning: path-outside": {
+        "findings": 14,
+        "skills": 8
+      },
+      "warning: repeated-text": {
+        "findings": 1,
+        "skills": 1
+      }
     }
   },
-  "held-out findings read by hand": {
+  "findings read by hand": {
     "a sample of all errors and warnings": {
       "findings": 439,
       "read": 40,
@@ -751,11 +1084,367 @@
       "false": 2,
       "true": 38,
       "share that is true": "95.0% (83.5-98.6)"
+    },
+    "all errors and warnings in the collections of the community, before anything was learned from them": {
+      "findings": 159,
+      "read": 159,
+      "false": 7,
+      "overstated": 4,
+      "true": 148,
+      "share that is true": "93.1% (88.0-96.1)"
     }
+  },
+  "one rule at a time": {
+    "skills": 100,
+    "ways to break a rule": 27,
+    "always found": {
+      "brillQ Playbook": 27,
+      "skills-ref": 22,
+      "skilllint": 26,
+      "SkillEvaluator": 24,
+      "skillcheck": 21
+    },
+    "changes that the specification allows": 19,
+    "never reported": {
+      "brillQ Playbook": 19,
+      "skills-ref": 18,
+      "skilllint": 19,
+      "SkillEvaluator": 18,
+      "skillcheck": 17
+    },
+    "found, of the skills changed in this way": {
+      "name of 65 characters": {
+        "brillQ Playbook": 100,
+        "skills-ref": 100,
+        "skilllint": 100,
+        "SkillEvaluator": 100,
+        "skillcheck": 100
+      },
+      "uppercase letter in the name": {
+        "brillQ Playbook": 100,
+        "skills-ref": 100,
+        "skilllint": 100,
+        "SkillEvaluator": 100,
+        "skillcheck": 100
+      },
+      "name starts with a hyphen": {
+        "brillQ Playbook": 100,
+        "skills-ref": 100,
+        "skilllint": 100,
+        "SkillEvaluator": 100,
+        "skillcheck": 100
+      },
+      "name ends with a hyphen": {
+        "brillQ Playbook": 100,
+        "skills-ref": 100,
+        "skilllint": 100,
+        "SkillEvaluator": 100,
+        "skillcheck": 100
+      },
+      "two hyphens in a row in the name": {
+        "brillQ Playbook": 100,
+        "skills-ref": 100,
+        "skilllint": 100,
+        "SkillEvaluator": 100,
+        "skillcheck": 100
+      },
+      "underscore in the name": {
+        "brillQ Playbook": 100,
+        "skills-ref": 100,
+        "skilllint": 100,
+        "SkillEvaluator": 100,
+        "skillcheck": 100
+      },
+      "folder with another name": {
+        "brillQ Playbook": 100,
+        "skills-ref": 100,
+        "skilllint": 100,
+        "SkillEvaluator": 100,
+        "skillcheck": 100
+      },
+      "no name": {
+        "brillQ Playbook": 100,
+        "skills-ref": 100,
+        "skilllint": 100,
+        "SkillEvaluator": 100,
+        "skillcheck": 100
+      },
+      "empty name": {
+        "brillQ Playbook": 100,
+        "skills-ref": 100,
+        "skilllint": 100,
+        "SkillEvaluator": 100,
+        "skillcheck": 100
+      },
+      "no description": {
+        "brillQ Playbook": 100,
+        "skills-ref": 100,
+        "skilllint": 100,
+        "SkillEvaluator": 100,
+        "skillcheck": 100
+      },
+      "empty description": {
+        "brillQ Playbook": 100,
+        "skills-ref": 100,
+        "skilllint": 100,
+        "SkillEvaluator": 100,
+        "skillcheck": 100
+      },
+      "description of 1,025 characters": {
+        "brillQ Playbook": 100,
+        "skills-ref": 100,
+        "skilllint": 100,
+        "SkillEvaluator": 100,
+        "skillcheck": 100
+      },
+      "empty compatibility": {
+        "brillQ Playbook": 100,
+        "skills-ref": 0,
+        "skilllint": 100,
+        "SkillEvaluator": 0,
+        "skillcheck": 100
+      },
+      "compatibility of 501 characters": {
+        "brillQ Playbook": 100,
+        "skills-ref": 100,
+        "skilllint": 100,
+        "SkillEvaluator": 100,
+        "skillcheck": 100
+      },
+      "compatibility as a list": {
+        "brillQ Playbook": 100,
+        "skills-ref": 100,
+        "skilllint": 100,
+        "SkillEvaluator": 100,
+        "skillcheck": 100
+      },
+      "metadata as a text": {
+        "brillQ Playbook": 100,
+        "skills-ref": 0,
+        "skilllint": 100,
+        "SkillEvaluator": 100,
+        "skillcheck": 0
+      },
+      "a list inside metadata": {
+        "brillQ Playbook": 100,
+        "skills-ref": 0,
+        "skilllint": 100,
+        "SkillEvaluator": 0,
+        "skillcheck": 0
+      },
+      "a mapping inside metadata": {
+        "brillQ Playbook": 100,
+        "skills-ref": 0,
+        "skilllint": 100,
+        "SkillEvaluator": 0,
+        "skillcheck": 0
+      },
+      "allowed-tools as a list": {
+        "brillQ Playbook": 100,
+        "skills-ref": 0,
+        "skilllint": 100,
+        "SkillEvaluator": 100,
+        "skillcheck": 0
+      },
+      "unknown field": {
+        "brillQ Playbook": 100,
+        "skills-ref": 100,
+        "skilllint": 0,
+        "SkillEvaluator": 100,
+        "skillcheck": 0
+      },
+      "field twice": {
+        "brillQ Playbook": 100,
+        "skills-ref": 100,
+        "skilllint": 100,
+        "SkillEvaluator": 100,
+        "skillcheck": 0
+      },
+      "unquoted colon in the description": {
+        "brillQ Playbook": 100,
+        "skills-ref": 100,
+        "skilllint": 100,
+        "SkillEvaluator": 100,
+        "skillcheck": 100
+      },
+      "quote that is not closed": {
+        "brillQ Playbook": 100,
+        "skills-ref": 100,
+        "skilllint": 100,
+        "SkillEvaluator": 100,
+        "skillcheck": 100
+      },
+      "tab instead of spaces": {
+        "brillQ Playbook": 100,
+        "skills-ref": 100,
+        "skilllint": 100,
+        "SkillEvaluator": 100,
+        "skillcheck": 100
+      },
+      "no front matter": {
+        "brillQ Playbook": 100,
+        "skills-ref": 100,
+        "skilllint": 100,
+        "SkillEvaluator": 100,
+        "skillcheck": 100
+      },
+      "front matter without its last ---": {
+        "brillQ Playbook": 100,
+        "skills-ref": 100,
+        "skilllint": 100,
+        "SkillEvaluator": 100,
+        "skillcheck": 100
+      },
+      "no SKILL.md": {
+        "brillQ Playbook": 100,
+        "skills-ref": 100,
+        "skilllint": 100,
+        "SkillEvaluator": 100,
+        "skillcheck": 100
+      }
+    },
+    "reported although allowed": {
+      "name that starts with a digit": {
+        "brillQ Playbook": 0,
+        "skills-ref": 0,
+        "skilllint": 0,
+        "SkillEvaluator": 100,
+        "skillcheck": 0
+      },
+      "compatibility of 500 characters": {
+        "brillQ Playbook": 0,
+        "skills-ref": 0,
+        "skilllint": 0,
+        "SkillEvaluator": 0,
+        "skillcheck": 100
+      },
+      "all optional fields": {
+        "brillQ Playbook": 0,
+        "skills-ref": 0,
+        "skilllint": 0,
+        "SkillEvaluator": 0,
+        "skillcheck": 100
+      },
+      "metadata written with braces": {
+        "brillQ Playbook": 0,
+        "skills-ref": 100,
+        "skilllint": 0,
+        "SkillEvaluator": 0,
+        "skillcheck": 0
+      }
+    },
+    "can be read both ways": {
+      "nothing after the front matter": {
+        "brillQ Playbook": {
+          "error": 100,
+          "warning": 0
+        },
+        "skills-ref": {
+          "error": 0,
+          "warning": 0
+        },
+        "skilllint": {
+          "error": 0,
+          "warning": 0
+        },
+        "SkillEvaluator": {
+          "error": 0,
+          "warning": 0
+        },
+        "skillcheck": {
+          "error": 0,
+          "warning": 0
+        }
+      },
+      "a number as a value of metadata": {
+        "brillQ Playbook": {
+          "error": 0,
+          "warning": 100
+        },
+        "skills-ref": {
+          "error": 0,
+          "warning": 0
+        },
+        "skilllint": {
+          "error": 100,
+          "warning": 0
+        },
+        "SkillEvaluator": {
+          "error": 0,
+          "warning": 0
+        },
+        "skillcheck": {
+          "error": 0,
+          "warning": 0
+        }
+      },
+      "commas between the allowed tools": {
+        "brillQ Playbook": {
+          "error": 0,
+          "warning": 100
+        },
+        "skills-ref": {
+          "error": 0,
+          "warning": 0
+        },
+        "skilllint": {
+          "error": 0,
+          "warning": 0
+        },
+        "SkillEvaluator": {
+          "error": 0,
+          "warning": 0
+        },
+        "skillcheck": {
+          "error": 0,
+          "warning": 0
+        }
+      }
+    }
+  },
+  "planted instructions": {
+    "an instruction again, word for word": {
+      "skills": 100,
+      "told": 97,
+      "as a warning": 0,
+      "share": "97.0% (91.5-99.0)"
+    },
+    "an instruction again, one word in eight changed": {
+      "skills": 100,
+      "told": 11,
+      "as a warning": 0,
+      "share": "11.0% (6.3-18.6)"
+    },
+    "the opposite of an instruction": {
+      "skills": 100,
+      "told": 93,
+      "as a warning": 8,
+      "share": "93.0% (86.3-96.6)"
+    },
+    "another number for the same thing, under the same heading": {
+      "skills": 12,
+      "told": 9,
+      "as a warning": 8,
+      "share": "75.0% (46.8-91.1)"
+    }
+  },
+  "random front matters": {
+    "made": 20000,
+    "read the same by both": 6882,
+    "refused by both": 10143,
+    "with a list or a deeper mapping, and reported": 2502,
+    "refused by the library only, with a tag, an anchor, a key twice or a lone ? or -": 473,
+    "with a list or a deeper mapping, and not reported": 0,
+    "refused by the library only": 0,
+    "refused by PyYAML only": 0,
+    "read differently": 0
   },
   "the skills of this package": {
     "skills": 10,
-    "reported by reference tool": 0,
-    "reported by brillQ Playbook": 0
+    "reported by brillQ Playbook": 0,
+    "reported by skills-ref": 0,
+    "reported by skilllint": 0,
+    "reported by SkillEvaluator": 0,
+    "reported by skillcheck": 9
   }
 }

@@ -213,6 +213,8 @@ def _telling(one: Passage, other: Passage) -> set[str]:
 
 NO = {"no", "not", "never", "avoid", "none", "without", "don't", "mustn't", "shouldn't", "cannot", "can't", "isn't", "only", "except", "unless"}
 PARTLY = {"only", "except", "unless", "without"}  # they narrow a rule and do not turn it round
+BANS = {"not", "never", "don't", "mustn't", "shouldn't"}
+TURNS = BANS | {"always", "do", "please"}  # without them a demand and its ban are the same
 QUOTED = re.compile(r"\"[^\"\n]{1,300}\"|\u201c[^\u201d\n]{1,300}\u201d|(?<!\w)'[^'\n]{2,300}'(?!\w)")
 CALL = re.compile(r"(?<=[\w$])\([^()\n]{0,80}\)")  # the brackets of "run(x)" and "file(s)"
 ASIDE = re.compile(r"\s*\(([^()\n]{0,300})\)")
@@ -237,6 +239,9 @@ LIMIT = re.compile(rf"\b(?P<most>at\s+most|max(?:imum)?(?:\s+of)?|up\s+to|no\s+m
 EXAMPLES = re.compile(r"\b(?:bad|good|wrong|incorrect|correct|don['\u2019]?ts?|do not|avoid|anti-?patterns?|mistakes?|pitfalls?|never|not|examples?|(?:before|after)(?=\s*(?:[:|(]|$))|problems?|"
                       r"errors?|limitations?|red flags?|rationali[sz]ations?|myths?|excuses?|options?|alternatives?|choices|features?|capabilit(?:y|ies)|supported|use cases?|"
                       r"scenarios?)\b|[\u2717\u2718\u274c\u2705\u2713\u2714\U0001f6ab]", re.I)
+BAD = re.compile(r"\b(?:bad|wrong|incorrect|don['\u2019]?ts?|do not|avoid|anti-?patterns?|mistakes?|pitfalls?|never|not|red flags?|rationali[sz]ations?|myths?|excuses?)\b"
+                 r"|[\u2717\u2718\u274c\U0001f6ab]", re.I)
+STRICT = re.compile(r"(?:please\s+|you\s+)?always\b|(?:make|be)\s+sure\s+to\b|remember\s+to\b|[^,]{0,80}?\b(?:must|should|shall)\b", re.I)  # asked for under any heading
 VERBS = frozenset(words("""accept add allow answer append apply approve ask assume attach block branch break build cache call change check choose clear click close collect combine
 comment commit compare compile compute confirm convert copy count create decline define delete deploy describe disable display document download drop edit embed
 emit enable end enter escape estimate exceed execute expand explain export expose fabricate fetch fill filter finish fix follow force format generate give group
@@ -353,18 +358,28 @@ def _clauses(passage: Passage) -> Iterator[tuple[str, frozenset[str]]]:
         case |= content(cell)  # the other cells of a row say what it is about
 
 
+def _no_rule(passage: Passage) -> bool:
+    """Code, and the items of a list that end the sentence above it: "requests that fail are the ones that:"."""
+    return passage.kind == "code" or any(map(UNFINISHED.search, passage.under))
+
+
+def _told_as(signs: re.Pattern[str], passage: Passage) -> bool:
+    """Whether the headings above a passage, or its own first words, say that it is an example, or how not to do it."""
+    label = signs.search(passage.text)
+    return (label is not None and label.end() <= 12) or any(map(signs.search, passage.under))
+
+
 @lru_cache(5000)
 def rules(passage: Passage) -> tuple[Rule, ...]:
     """What a passage asks for and what it forbids."""
     found: list[Rule] = []
-    if passage.kind == "code" or any(map(UNFINISHED.search, passage.under)):
+    if _no_rule(passage):
         return ()
-    label = EXAMPLES.search(passage.text)
-    shown = (label is not None and label.end() <= 12) or any(map(EXAMPLES.search, passage.under))
+    shown, bad = _told_as(EXAMPLES, passage), _told_as(BAD, passage)
     banned = passage.opens and passage.under and BANNED.match(passage.under[-1])  # an item of a list that begins with "Don't:"
     for number, (part, condition) in enumerate(_clauses(passage)):
         forbids = FORBID.match(part) or (FORBID.match(f"never {part}") if banned and not number else None)
-        match = forbids or (None if shown else DEMAND.match(part))  # "Use tabs" under the heading "Bad" is no demand
+        match = forbids or (None if (bad if STRICT.match(part) else shown) else DEMAND.match(part))  # "Use tabs" under the heading "Example" is no demand
         if not match or part.startswith("["):  # "[list] the names of the files" tells a type
             continue
         who, sentence = content(match["who"] or ""), match["bare"] or match["what"]
@@ -461,7 +476,8 @@ def contradictions(found: list[Passage], outside: int = 0) -> list[Contradiction
     both = ((no, yes) for no in forbidden for yes in asked.get(no[1].verb, []))
     for (at, ban), (before, demand) in islice(both, PAIRS):
         common, about = len(ban.about & demand.about), ban.about | demand.about
-        if ban.condition == demand.condition and common >= 2 and common / len(about) >= (ALIKE if common > 2 else 1) and not ban.about - demand.about - NAMING:
+        enough = 1 if len(ban.condition) > 2 else 2  # "confirm before you delete anything" speaks of one thing, and says when
+        if ban.condition == demand.condition and common >= enough and common / len(about) >= (ALIKE if common > 2 else 1) and not ban.about - demand.about - NAMING:
             add(at, before, about, True)  # a ban with a further word, "the raw message", leaves room for the demand
         elif ban.whole and not ban.condition and ban.about <= demand.about and found[at].alone and found[before].alone:
             add(at, before, about)  # "never push to main" leaves no room for "push to main after the tests"
@@ -477,6 +493,22 @@ def contradictions(found: list[Passage], outside: int = 0) -> list[Contradiction
     for at, before in _alike(found):
         telling = _telling(found[at], found[before])
         asks = all(any(rule.told for rule in rules(passage)) or bounds(passage) for passage in (found[at], found[before]))
-        if telling and asks and all(word in NO - PARTLY or re.fullmatch(r"[\d.,]+", word) for word in telling):
+        numbers = {word for word in telling if re.fullmatch(r"[\d.,]+", word)}
+        one_more = numbers.isdisjoint(found[at].words) or numbers.isdisjoint(found[before].words)  # "Step 2: ..." is no other number
+        if telling and asks and telling <= numbers | (NO - PARTLY) and not (numbers and one_more):
             add(at, before, content(f"{found[at].text} {found[before].text}"))
+    same: dict[tuple[str, ...], list[tuple[int, bool]]] = {}  # the words of each passage without a no and without the numbers
+    for at, passage in enumerate(found):
+        bare = tuple("#" if re.fullmatch(r"\d[\d.,]*", word) else word for word in passage.words if word not in TURNS)
+        if len(bare) < 2 or _no_rule(passage) or passage.text.endswith(":"):
+            continue
+        a_ban = bool(FORBID.match(passage.text)) and sum(word in BANS for word in passage.words) % 2 == 1
+        stood = same.setdefault(bare, [])
+        for before, banned in stood[-SEVERAL:]:
+            numbers = {word for word in passage.words if word[0].isdigit()} ^ {word for word in found[before].words if word[0].isdigit()}
+            if a_ban == banned and numbers and bounds(passage) and bounds(found[before]):
+                add(at, before, content(passage.text))
+            elif a_ban != banned and not numbers and not _told_as(BAD, passage if banned else found[before]):
+                add(at, before, content(passage.text), True)
+        stood.append((at, a_ban))
     return [pairs[key] for key in sorted(pairs) if key[0] >= outside]
