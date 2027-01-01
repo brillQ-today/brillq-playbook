@@ -27,6 +27,7 @@ import tempfile
 import unicodedata
 from collections.abc import Callable, Container, Iterable
 from dataclasses import dataclass, replace
+from functools import partial
 from pathlib import Path
 from typing import NamedTuple
 from urllib.parse import unquote
@@ -98,8 +99,15 @@ OUTSIDE = re.compile(r"(?:\.\./)+[^\s)>`\"'#\]]+")  # a path that leaves the fol
 
 class Skill(NamedTuple):
     name: str  # owner/repository/folder
-    place: str  # the folder, from the root of the repository
+    place: str  # the folder, from the root of the repository; "" for a repository that is one skill
     text: str  # the contents of SKILL.md
+
+    @property
+    def folder(self) -> str:
+        return posixpath.basename(self.name)
+
+    def below(self, root: Path) -> Path:
+        return root.joinpath(*self.name.split("/")[:2], self.place)
 
 
 Files = dict[str, "bytes | str | None"]  # path: the contents, the target of a link, or nothing for a folder
@@ -145,7 +153,7 @@ def load(cache: Path) -> tuple[list[Skill], dict[str, Files], dict]:
     counts = {"repositories": len(REPOSITORIES), "folders with a SKILL.md": 0, "different skills": 0, "of these, with evals/evals.json": 0}
     for name, (commit, _) in REPOSITORIES.items():
         folder = repository(cache / name.replace("/", "__"), name, commit)
-        trees, blobs, links = {}, {}, set()
+        trees, blobs, links = {"": git(folder, "rev-parse", f"{commit}^{{tree}}").decode().strip()}, {}, set()
         for row in filter(None, git(folder, "ls-tree", "-r", "-t", "-z", commit).decode("utf-8", "replace").split("\0")):
             (mode, kind, oid), path = row.split("\t", 1)[0].split(), row.split("\t", 1)[1]
             {"tree": trees, "blob": blobs}.get(kind, {})[path] = oid
@@ -154,12 +162,12 @@ def load(cache: Path) -> tuple[list[Skill], dict[str, Files], dict]:
         places = sorted(posixpath.dirname(path) for path in blobs if posixpath.basename(path) == "SKILL.md" and path not in links)
         own = []
         for place in places:
-            if (key := (trees[place], posixpath.basename(place))) not in seen:
+            if (key := (trees[place], posixpath.basename(place or name))) not in seen:
                 seen.add(key)
                 own.append(place)
-        inside = {path for path in blobs if any(path.startswith(place + "/") for place in parents(path, set(places)))}
+        inside = {path for path in blobs if parents(path, set(places))}
         wanted = {path: blobs[path] for path in inside if path in links}
-        wanted |= {path: blobs[path] for place in own for path in (f"{place}/SKILL.md", f"{place}/evals/evals.json")
+        wanted |= {path: blobs[path] for place in own for path in map(partial(posixpath.join, place), ("SKILL.md", "evals/evals.json"))
                    if path in inside and path not in links}
         if not (folder / "files").exists():
             git(folder, "-c", "fetch.negotiationAlgorithm=noop", "fetch", "-q", "--no-tags", "--no-write-fetch-head",
@@ -170,10 +178,10 @@ def load(cache: Path) -> tuple[list[Skill], dict[str, Files], dict]:
                         for path in inside}
         beside = {posixpath.join(posixpath.dirname(path), str(files[path])) for path in inside & links}
         for place in own:
-            text = contents[wanted[f"{place}/SKILL.md"]].decode("utf-8", "replace")
-            skills.append(Skill(f"{name}/{place}", place, text))
+            text = contents[wanted[posixpath.join(place, "SKILL.md")]].decode("utf-8", "replace")
+            skills.append(Skill(posixpath.join(name, place).rstrip("/"), place, text))
             beside |= {posixpath.join(place, unquote(path)) for path in OUTSIDE.findall(text)}
-            counts["of these, with evals/evals.json"] += f"{place}/evals/evals.json" in inside
+            counts["of these, with evals/evals.json"] += posixpath.join(place, "evals/evals.json") in inside
         for path in map(posixpath.normpath, beside):  # what links and texts name outside the folders of the skills
             if path in trees:
                 files.setdefault(path, None)
@@ -189,12 +197,13 @@ def load(cache: Path) -> tuple[list[Skill], dict[str, Files], dict]:
 def parents(path: str, places: set[str]) -> list[str]:
     """The folders of skills that a path lies in."""
     parts = path.split("/")
-    return [place for at in range(1, len(parts)) if (place := "/".join(parts[:at])) in places]
+    return [place for at in range(len(parts)) if (place := "/".join(parts[:at])) in places]
 
 
 def lay_out(root: Path, layout: dict[str, Files]) -> None:
     for name, files in layout.items():
-        base = root / name.replace("/", "__")
+        base = root / name
+        (base / ".git").mkdir(parents=True)  # the skills lie in a repository
         for path, content in files.items():
             (base / path if content is None else (base / path).parent).mkdir(parents=True, exist_ok=True)
             if isinstance(content, str):
@@ -411,7 +420,8 @@ RULES = {  # the findings of brillQ Playbook that are about a rule of the specif
     "compatibility", "metadata", "license", "allowed-tools", "empty-body"}
 PATHS = {  # findings about paths that lead nowhere or out of the folder, and what README.md calls them
     "error: path-outside": "links out of the folder where nothing is", "error: missing-file": "links to files that are missing",
-    "error: symlink-outside": "symbolic links out of the folder", "error: absolute-path": "absolute paths",
+    "error: symlink-outside": "symbolic links out of the repository", "error: absolute-path": "absolute paths",
+    "warning: missing-file": "files that are mentioned and missing", "warning: symlink-outside": "symbolic links out of the folder",
     "note: missing-file": "paths in code that are not in the folder"}
 BROKEN_LINKS = {"error: path-outside", "error: missing-file"}
 
@@ -439,7 +449,7 @@ def changed(skills: list[Skill], root: Path) -> list[tuple[str, Path]]:
     """Write every skill once for each entry of BREAK, KEEP and UNCLEAR, and check that the entry does what it says."""
     jobs = []
     for skill in skills:
-        own = draft(posixpath.basename(skill.place), skill.text)
+        own = draft(skill.folder, skill.text)
         if broken_rules(own.folder, own.text()):
             raise ValueError(f"{skill.name} does not stay as it is")
         changes = {**{what: change for what, (_, change) in BREAK.items()}, **KEEP, **UNCLEAR}
@@ -548,8 +558,9 @@ def by_hand(rows: list[dict]) -> dict:
     for code, title in PATHS.items():
         if own := [name for name in paths if name.endswith(f", {code}")]:
             summary[title] = {"findings": len(own), **tally(notes["paths"], own)}
-    first = "errors and warnings of the library at commit 2874a88"
-    summary[f"a sample of all {first}"] = tally(notes[first], notes[first])
+    for earlier, verdicts in notes.items():
+        if earlier.startswith("errors and warnings of the library at commit "):
+            summary[f"a sample of all {earlier}"] = tally(verdicts, verdicts)
     return summary
 
 
@@ -626,11 +637,11 @@ def main() -> int:
     parser.add_argument("--show", metavar="NAME", help="print what is found in one skill")
     args = parser.parse_args()
     skills, layout, counts = load(args.cache)
-    broken = {skill.name: broken_rules(posixpath.basename(skill.place), skill.text) for skill in skills}
+    broken = {skill.name: broken_rules(skill.folder, skill.text) for skill in skills}
     with tempfile.TemporaryDirectory(prefix="brillq-") as folder, multiprocessing.Pool(args.jobs) as pool:
         root = Path(folder).resolve()
         lay_out(root, layout)
-        rows = pool.map(check, [(skill.name, root / "__".join(skill.name.split("/")[:2]) / skill.place) for skill in skills], chunksize=16)
+        rows = pool.map(check, [(skill.name, skill.below(root)) for skill in skills], chunksize=16)
         for row in rows:
             for issue in row["beyond"]:
                 issue["message"] = issue["message"].replace(str(root), "")

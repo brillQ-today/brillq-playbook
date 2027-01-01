@@ -37,7 +37,7 @@ In every brillQ library also: a report page that runs a script or loads somethin
 
 These follow from how the library works. They are not vulnerabilities, and the [README](README.md) has more of them; ideas for narrowing them are welcome as ordinary [issues](https://github.com/brillQ-today/brillq-playbook/issues).
 
-- **A valid skill is not a safe skill.** The validator checks form, files and links. Read the instructions and scripts of a skill before you give it to an agent, the way you would read code.
+- **A valid skill is not a safe skill.** The validator checks form, files, links and characters that nobody sees. Read the instructions and scripts of a skill before you give it to an agent, the way you would read code.
 - **Agents follow skills with your rights.** What an agent does with a skill depends on the agent, its permissions and the model.
 
 ## Where the code comes from

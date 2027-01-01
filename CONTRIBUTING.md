@@ -31,7 +31,7 @@ python -m pip install -e . --group dev
 ## Check your change
 
 ```bash
-python -m pytest                             # about 5 seconds
+python -m pytest                             # about 20 seconds
 ruff check .                                 # style
 mypy --strict src                            # types
 ```
@@ -58,8 +58,11 @@ GitHub runs the same checks for every pull request, on Linux with Python 3.10 to
 |---|---|
 | [`benchmark.py`](src/brillq_playbook/benchmark.py) | Aggregate graded eval runs of a skill into benchmark.json |
 | [`cli.py`](src/brillq_playbook/cli.py) | Command line: brillq-playbook list | show | install | status | validate | benchmark |
+| [`consistency.py`](src/brillq_playbook/consistency.py) | Instructions that stand in a skill twice, and instructions that contradict each other |
 | [`frontmatter.py`](src/brillq_playbook/frontmatter.py) | Read the YAML front matter of a SKILL.md file |
 | [`install.py`](src/brillq_playbook/install.py) | The bundled skills, and installing them where agents look for skills |
+| [`tokens.py`](src/brillq_playbook/tokens.py) | How many tokens a text takes, estimated without a tokenizer |
+| [`unseen.py`](src/brillq_playbook/unseen.py) | Characters that nobody sees when they read a skill, and that a model reads all the same |
 | [`validate.py`](src/brillq_playbook/validate.py) | Check Agent Skills against the specification and for problems that make them work badly |
 | [`visual.py`](src/brillq_playbook/visual.py) | The picture and the report of validated skills: the worst one marked with a red pen, all of them on a shelf |
 | [`validation/`](validation) | measurements on data made by others |

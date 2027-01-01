@@ -383,10 +383,10 @@ def test_files_of_other_skills_and_projects(tmp_path):
     (other / "references" / "schema.md").write_text("x", encoding="utf-8")
     for number, (body, expected) in enumerate({
         "Load the `other` skill,\nthen read `references/schema.md`.": [],
-        "Read `references/schema.md`.": [("info", "missing-file", "references/schema.md")],
+        "Read `references/schema.md`.": [("warning", "missing-file", "references/schema.md")],
         "See the build skill's `references/api.md` and the chosen model's\n`references/info.yaml`.": [],
-        "See this skill's `references/api.md`.": [("info", "missing-file", "references/api.md")],
-        "Run `scripts/build.sh`.": [("info", "missing-file", "scripts/build.sh")],
+        "See this skill's `references/api.md`.": [("warning", "missing-file", "references/api.md")],
+        "Run `scripts/build.sh`, then `scripts/send.sh`.": [("info", "missing-folder", "scripts/build.sh")],
         "[a](../other/SKILL.md) [b](../other/SKILL.md) [c](../gone/SKILL.md)": [
             ("warning", "path-outside", "../other/SKILL.md"), ("error", "path-outside", "../gone/SKILL.md")]}.items()):
         assert found(make_skill(tmp_path, f"s{number}", body + "\n")) == expected, body
@@ -409,11 +409,11 @@ def test_paths_longer_than_windows_allows(tmp_path, monkeypatch):
         return follow(path, **options)
 
     monkeypatch.setattr(os.path, "realpath", as_on_windows)
-    long = "x" * 40_000
+    long = "ab" * 20_000
     folder = make_skill(tmp_path, body=f"Run `scripts/{long}.py`.\n")
     (folder / "evals").mkdir()
     (folder / "evals" / "evals.json").write_text(json.dumps({"evals": [{"prompt": "p", "expected_output": "e", "files": [f"{long}.csv", f"../../{long}.csv"]}]}), encoding="utf-8")
-    assert codes(folder) == {"large-body", "missing-file", "evals-file", "evals-file-outside", "evals-assertions"}
+    assert codes(folder) == {"large-body", "missing-folder", "evals-file", "evals-file-outside", "evals-assertions"}
 
 
 def test_absolute_paths_are_never_looked_up(tmp_path, monkeypatch):
@@ -449,7 +449,7 @@ def test_evals_are_no_part_of_the_specification(tmp_path):
     (folder / "evals" / "files").mkdir(parents=True)
     (folder / "evals" / "files" / "a.csv").write_text("x", encoding="utf-8")
     case = {"prompt": "p", "expected_output": "e", "assertions": ["x"], "files": ["evals/files/a.csv", "files/a.csv"]}
-    for data, expected in {json.dumps({"evals": [case]}): set(), json.dumps([{"question": "q"}]): {("warning", "evals-format")},
+    for data, expected in {json.dumps({"evals": [case]}): set(), json.dumps([{"question": "q"}]): {("info", "evals-format")},
                            json.dumps({"evals": [{**case, "files": ["files/b.csv", "/b.csv"]}]}): {("warning", "evals-file"), ("warning", "evals-file-outside")},
                            json.dumps({"evals": [{"id": 1, "files": "a", "assertions": "a"}, {"id": 1}, 5]}) + "x": {("warning", "evals-json")}}.items():
         (folder / "evals" / "evals.json").write_text(data, encoding="utf-8")
@@ -462,11 +462,23 @@ def test_evals_are_no_part_of_the_specification(tmp_path):
     ("Use only when another skill asks.", True), ("Applies when the code imports boto3.", True), ("Applies to Llama models.", True), ("WHEN: a KQL query.", True),
     ("Triggers: 'make a podcast'.", True), ("Trigger keywords: DNS.", True), ("Triggered by 'run the eval'.", True), ("Invoke BEFORE a launch.", True),
     ("When a build fails, reads the log.", True), ("For questions about costs.", True), ("Helps if you need a table.", True),
+    ("Use from a build or manually for failures of the compiler.", True), ("Applicable to any question on InfluxDB.", True),
+    ("Any live-web task, such as a search.", True), ("Typically after the comments have been addressed.", True),
+    ("Looks for offers AFTER the plan is final.", True), ("Perfect for release notes.", True), ("Useful if the build is slow.", True), ("Use immediately after a fix.", True),
+    ("Use demo-skill for every new order.", True), ("Run once before the first order.", True), ("Great prices for a large company.", False), ("Uses profile.py for a single frame.", False), ("Covers many kinds of work.", False),
     ("Uses release files to build a board.", False), ("Triggers a deployment and waits.", False), ("Do not use for videos.", False),
     ("Creates an environment when none exists.", False), ("Asks for either when missing.", False)])
 def test_descriptions_that_say_when_to_use_the_skill(tmp_path, text, said):
     folder = make_skill(tmp_path, description=f"\"Reads the invoices of a company and lists what is missing. {text}\"")
     assert ("description-trigger" not in codes(folder)) is said
+
+
+def test_a_skill_that_only_a_person_starts_needs_no_occasion(tmp_path):
+    folder = make_skill(tmp_path, description="Reads the invoices of a company and lists what is missing.")
+    assert "description-trigger" in codes(folder)
+    text = (folder / "SKILL.md").read_text(encoding="utf-8")
+    (folder / "SKILL.md").write_text(text.replace("\nname:", "\ndisable-model-invocation: true\nname:", 1), encoding="utf-8")
+    assert codes(folder) & {"description-trigger", "unknown-field"} == {"unknown-field"}
 
 
 def test_a_description_made_to_be_slow_is_read_at_once(tmp_path):

@@ -493,23 +493,19 @@
   "beyond the specification": {
     "held out": {
       "skills": 1012,
-      "skills without any error or warning": 414,
-      "skills with a broken link": 33,
+      "skills without any error or warning": 449,
+      "skills with a broken link": 30,
       "error: missing-file": {
-        "findings": 8,
-        "skills": 5
+        "findings": 2,
+        "skills": 2
       },
       "error: path-outside": {
         "findings": 81,
         "skills": 28
       },
-      "error: symlink-outside": {
-        "findings": 5,
-        "skills": 5
-      },
       "note: missing-file": {
-        "findings": 116,
-        "skills": 55
+        "findings": 30,
+        "skills": 19
       },
       "warning: allowed-tools": {
         "findings": 41,
@@ -519,38 +515,54 @@
         "findings": 12,
         "skills": 12
       },
+      "warning: description-tags": {
+        "findings": 7,
+        "skills": 7
+      },
       "warning: description-trigger": {
-        "findings": 135,
-        "skills": 135
+        "findings": 128,
+        "skills": 128
       },
       "warning: evals-assertions": {
         "findings": 17,
         "skills": 3
-      },
-      "warning: evals-format": {
-        "findings": 225,
-        "skills": 225
       },
       "warning: front-matter-style": {
         "findings": 15,
         "skills": 15
       },
       "warning: large-body": {
-        "findings": 92,
-        "skills": 92
+        "findings": 96,
+        "skills": 96
       },
       "warning: long-body": {
         "findings": 20,
         "skills": 20
       },
+      "warning: missing-file": {
+        "findings": 4,
+        "skills": 3
+      },
+      "warning: name-reserved": {
+        "findings": 2,
+        "skills": 2
+      },
       "warning: path-outside": {
         "findings": 199,
         "skills": 75
+      },
+      "warning: repeated-text": {
+        "findings": 2,
+        "skills": 2
+      },
+      "warning: symlink-outside": {
+        "findings": 5,
+        "skills": 5
       }
     },
     "development": {
       "skills": 981,
-      "skills without any error or warning": 409,
+      "skills without any error or warning": 432,
       "skills with a broken link": 17,
       "error: missing-file": {
         "findings": 2,
@@ -560,13 +572,9 @@
         "findings": 155,
         "skills": 16
       },
-      "error: symlink-outside": {
-        "findings": 2,
-        "skills": 2
-      },
       "note: missing-file": {
-        "findings": 72,
-        "skills": 39
+        "findings": 12,
+        "skills": 12
       },
       "warning: allowed-tools": {
         "findings": 33,
@@ -576,54 +584,66 @@
         "findings": 8,
         "skills": 8
       },
+      "warning: description-tags": {
+        "findings": 8,
+        "skills": 8
+      },
       "warning: description-trigger": {
-        "findings": 133,
-        "skills": 133
+        "findings": 123,
+        "skills": 123
       },
       "warning: evals-assertions": {
         "findings": 26,
         "skills": 4
-      },
-      "warning: evals-format": {
-        "findings": 184,
-        "skills": 184
       },
       "warning: front-matter-style": {
         "findings": 20,
         "skills": 20
       },
       "warning: large-body": {
-        "findings": 110,
-        "skills": 110
+        "findings": 113,
+        "skills": 113
       },
       "warning: long-body": {
         "findings": 25,
         "skills": 25
       },
+      "warning: missing-file": {
+        "findings": 6,
+        "skills": 4
+      },
+      "warning: name-reserved": {
+        "findings": 1,
+        "skills": 1
+      },
       "warning: path-outside": {
         "findings": 296,
         "skills": 85
+      },
+      "warning: repeated-text": {
+        "findings": 4,
+        "skills": 4
+      },
+      "warning: symlink-outside": {
+        "findings": 2,
+        "skills": 2
       }
     },
     "all": {
       "skills": 1993,
-      "skills without any error or warning": 823,
-      "skills with a broken link": 50,
+      "skills without any error or warning": 881,
+      "skills with a broken link": 47,
       "error: missing-file": {
-        "findings": 10,
-        "skills": 6
+        "findings": 4,
+        "skills": 3
       },
       "error: path-outside": {
         "findings": 236,
         "skills": 44
       },
-      "error: symlink-outside": {
-        "findings": 7,
-        "skills": 7
-      },
       "note: missing-file": {
-        "findings": 188,
-        "skills": 94
+        "findings": 42,
+        "skills": 31
       },
       "warning: allowed-tools": {
         "findings": 74,
@@ -633,43 +653,59 @@
         "findings": 20,
         "skills": 20
       },
+      "warning: description-tags": {
+        "findings": 15,
+        "skills": 15
+      },
       "warning: description-trigger": {
-        "findings": 268,
-        "skills": 268
+        "findings": 251,
+        "skills": 251
       },
       "warning: evals-assertions": {
         "findings": 43,
         "skills": 7
-      },
-      "warning: evals-format": {
-        "findings": 409,
-        "skills": 409
       },
       "warning: front-matter-style": {
         "findings": 35,
         "skills": 35
       },
       "warning: large-body": {
-        "findings": 202,
-        "skills": 202
+        "findings": 209,
+        "skills": 209
       },
       "warning: long-body": {
         "findings": 45,
         "skills": 45
       },
+      "warning: missing-file": {
+        "findings": 10,
+        "skills": 7
+      },
+      "warning: name-reserved": {
+        "findings": 3,
+        "skills": 3
+      },
       "warning: path-outside": {
         "findings": 495,
         "skills": 160
+      },
+      "warning: repeated-text": {
+        "findings": 6,
+        "skills": 6
+      },
+      "warning: symlink-outside": {
+        "findings": 7,
+        "skills": 7
       }
     }
   },
   "held-out findings read by hand": {
     "a sample of all errors and warnings": {
-      "findings": 656,
+      "findings": 439,
       "read": 40,
-      "false": 2,
-      "true": 38,
-      "share that is true": "95.0% (83.5-98.6)"
+      "overstated": 1,
+      "true": 39,
+      "share that is true": "97.5% (87.1-99.6)"
     },
     "links out of the folder where nothing is": {
       "findings": 28,
@@ -678,24 +714,30 @@
       "share that is true": "100.0% (87.9-100.0)"
     },
     "links to files that are missing": {
-      "findings": 5,
-      "read": 5,
-      "false": 3,
+      "findings": 2,
+      "read": 2,
       "true": 2,
-      "share that is true": "40.0% (11.8-76.9)"
+      "share that is true": "100.0% (34.2-100.0)"
+    },
+    "files that are mentioned and missing": {
+      "findings": 3,
+      "read": 3,
+      "overstated": 1,
+      "true": 2,
+      "share that is true": "66.7% (20.8-93.9)"
     },
     "symbolic links out of the folder": {
       "findings": 5,
       "read": 5,
-      "overstated": 5,
-      "share that is true": "0.0% (0.0-43.4)"
+      "true": 5,
+      "share that is true": "100.0% (56.6-100.0)"
     },
     "paths in code that are not in the folder": {
-      "findings": 55,
-      "read": 55,
-      "false": 43,
-      "true": 12,
-      "share that is true": "21.8% (12.9-34.4)"
+      "findings": 19,
+      "read": 19,
+      "false": 10,
+      "true": 9,
+      "share that is true": "47.4% (27.3-68.3)"
     },
     "a sample of all errors and warnings of the library at commit 2874a88": {
       "read": 40,
@@ -703,6 +745,12 @@
       "overstated": 9,
       "true": 16,
       "share that is true": "40.0% (26.3-55.4)"
+    },
+    "a sample of all errors and warnings of the library at commit ea3526d": {
+      "read": 40,
+      "false": 2,
+      "true": 38,
+      "share that is true": "95.0% (83.5-98.6)"
     }
   },
   "the skills of this package": {

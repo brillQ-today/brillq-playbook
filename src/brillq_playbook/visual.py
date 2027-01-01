@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+import re
+from collections.abc import Container, Sequence
 from pathlib import Path
 
 from ._stage import Stage, cell, grid, page, section
@@ -11,7 +12,10 @@ from .validate import Issue, Report, inside
 _SAID = {"name-case": "lowercase letters only", "name-characters": "no underscores or signs", "name-folder": "not the name of its folder",
          "front-matter": "strict YAML rejects this", "unknown-field": "no such field", "description-short": "says too little to choose by",
          "description-trigger": "does not say when to use it", "long-body": "too long, move details out", "path-outside error": "leads nowhere",
-         "path-outside warning": "outside the skill folder", "allowed-tools warning": "spaces, not commas"}
+         "path-outside warning": "outside the skill folder", "allowed-tools warning": "spaces, not commas", "repeated-text": "says the same things twice",
+         "description-clash": "same description as another", "name-reserved": "a reserved word",
+         "description-tags": "no tags in here", "hidden-text error": "text that nobody sees",
+         "hidden-text warning": "characters that nobody sees"}
 _ORDER = {"error": 0, "warning": 1, "info": 2}
 
 
@@ -24,8 +28,22 @@ def _lines(report: Report) -> list[str]:
         return []
 
 
-def _remark(issue: Issue) -> str:
-    """What is wrong, short enough for a margin."""
+def _remark(issue: Issue, shown: Container[int]) -> tuple[int, str]:
+    """The line of the page to mark, or 0, and what is wrong, short enough for a margin."""
+    own = issue.file in ("SKILL.md", "skill.md")
+    line = issue.line if own and issue.line and issue.line in shown else 0
+    pair = re.match(r"(contradicts (?:line (\d+)|the description))(?: of (\S+?))?,", issue.message)
+    if pair is None:
+        return line, _short(issue)
+    if line:
+        return line, pair[1]
+    file = issue.file.rsplit("/", 1)[-1]  # the later of the two is not on the page: mark the earlier one when it is
+    who = f"line {issue.line}" if own else file if len(file) < 16 else "a reference"
+    other = int(pair[2] or 0) if own or pair[3] == "SKILL.md" else 0
+    return (other, f"{who} says otherwise") if other in shown else (0, f"{who} {pair[1]}")
+
+
+def _short(issue: Issue) -> str:
     if issue.code == "missing-file":
         name = issue.message.split(" ", 1)[0].rsplit("/", 1)[-1]
         return f"{name if len(name) < 22 else 'this file'} is not there"
@@ -73,9 +91,10 @@ def _marked_page(stage: Stage, report: Report, x: float, top: float, wide: float
         spots[number + 1] = y
         stage.text(x + 18, y, line, 14, "mono", at=0.4 + number * 0.04, limit=page_wide - 34)
     telling = sorted((i for i in report.issues if i.level != "info"), key=lambda i: _ORDER[i.level])
-    by_line: dict[int, list[Issue]] = {}
+    by_line: dict[int, list[tuple[Issue, str]]] = {}
     for issue in telling:
-        by_line.setdefault(issue.line if issue.line in spots else 0, []).append(issue)
+        line_number, remark = _remark(issue, spots)
+        by_line.setdefault(line_number, []).append((issue, remark))
     groups = [(n, by_line[n][:3]) for n in sorted(by_line, key=lambda n: n or 9999)]
     while sum(len(g) for _, g in groups) > 9:
         groups.pop()
@@ -84,12 +103,12 @@ def _marked_page(stage: Stage, report: Report, x: float, top: float, wide: float
     start, room = x + page_wide + 50, wide - page_wide - 60
     for number, (line_number, group) in enumerate(groups):
         at = 1.1 + number * 0.35
-        colour = "red" if group[0].level == "error" else "goldtext"
+        colour = "red" if group[0][0].level == "error" else "goldtext"
         height = 26 * len(group) + 12
         aim = spots.get(line_number, top + tall - 40)
         y = max(seen, min(aim - 6, top + tall - left))
-        for place, issue in enumerate(group):
-            stage.text(start, y + 10 + 26 * place, _remark(issue), 25, "hand", "red" if issue.level == "error" else "goldtext", at=at + 0.3 + 0.1 * place, limit=room)
+        for place, (issue, remark) in enumerate(group):
+            stage.text(start, y + 10 + 26 * place, remark, 25, "hand", "red" if issue.level == "error" else "goldtext", at=at + 0.3 + 0.1 * place, limit=room)
         if line_number:
             length = min(page_wide - 34, len(lines[line_number - 1]) * 14 * 0.6 + 4)
             stage.line((x + 16, aim + 6), (x + 16 + length, aim + 6), colour, 2.4, at, twice=True)
