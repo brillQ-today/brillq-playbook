@@ -13,7 +13,7 @@ Agent systems fail more often from their structure than from the model: more age
 
 ## Workflow
 
-Copy this checklist and tick it off:
+For a whole system, copy this checklist and tick it off. For a single function or a fix inside of one, keep to the control points and the gotchas that apply to it, and write no documents that nobody asked for.
 
 - [ ] 1. Task contract
 - [ ] 2. Pattern
@@ -107,6 +107,7 @@ Owner: <name>. Updated: <date>.
 - A plan with a "researcher", a "writer" and a "critic" agent is usually a workflow of three prompts in a fixed order. Build it as a workflow; it is cheaper and easier to test.
 - Workers with a vague brief duplicate each other or leave gaps. Give each a distinct scope, sources to use or avoid, an output format and a stop condition.
 - Parallel workers multiply spend at once. Put the budget on the whole task, with a share per worker.
+- When a model picks one of several names, take its reply only if nothing but the name is left once spaces, quotation marks and full stops are gone. Do not search the reply for a name: "a refund or a delivery, I think" holds two. Everything else goes to a person.
 - A model that merges worker results can drop or invent content. Merge in code where possible (join, deduplicate, sort) and use a model only for the final wording.
 - "The agent will ask before doing anything risky" is not a control. The check must sit in code the model cannot skip.
 - Retries after timeouts repeat side effects. Every tool that sends, pays or creates needs an idempotency key.

@@ -7,9 +7,11 @@ from __future__ import annotations
 
 import ast
 import importlib.util
+import json
 import sys
 import threading
 import time
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
 import pytest
@@ -174,6 +176,34 @@ def test_questions_wait_until_the_memory_has_room_for_them():
     for thread in (*first, waiting):
         thread.join(5)
     assert seen[-1] == 5000
+
+
+def test_a_model_at_an_address_can_do_the_tasks_too(monkeypatch):
+    asked = []
+
+    class Provider(BaseHTTPRequestHandler):
+        def do_POST(self):
+            asked.append((self.path, self.headers["Authorization"], json.loads(self.rfile.read(int(self.headers["Content-Length"])))))
+            answer = json.dumps({"choices": [{"message": {"content": None}, "finish_reason": "length"}],
+                                 "usage": {"prompt_tokens": 120, "completion_tokens": 30, "prompt_tokens_details": {"cached_tokens": 100}}}).encode()
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(answer)))
+            self.end_headers()
+            self.wfile.write(answer)
+
+        def log_message(self, *args):
+            pass
+
+    monkeypatch.setenv("API_KEY", "secret")
+    with HTTPServer(("127.0.0.1", 0), Provider) as server:
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            with agents.answering("model-x", Path(), f"http://127.0.0.1:{server.server_port}/v1/") as model:
+                reply = model.ask([{"role": "user", "content": "Hello"}], 50)
+        finally:
+            server.shutdown()
+    assert asked == [("/v1/chat/completions", "Bearer secret", {"model": "model-x", "messages": [{"role": "user", "content": "Hello"}], "max_completion_tokens": 50})]
+    assert {key: reply[key] for key in reply if key != "seconds"} == {"text": "", "complete": False, "read": 120, "read_again": 100, "written": 30}
 
 
 def run_of(model, task, number, skill, failed, **values):

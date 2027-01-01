@@ -14,6 +14,8 @@ A prompt that says "ask before paying" is a request, not a control: the model ca
 
 ## Workflow
 
+Work through the steps when you build a whole system. For a single function or a fix, take only the parts that apply to it, and write no documents that nobody asked for.
+
 - [ ] 1. Classify every action
 - [ ] 2. Write the policy as data
 - [ ] 3. Wrap the tools
@@ -68,7 +70,27 @@ An allowed call runs once and its result is recorded; the same call again return
 
 A call that needs approval raises `ApprovalRequired` with a message the agent can pass on ("waiting for approval of ..."), a forbidden or rejected one `ActionRejected`. Tell the agent in its instructions to report that the action is waiting and to continue with other work, not to retry or rephrase it.
 
-Approved actions run when the agent calls the tool again with the same arguments, or from a worker:
+Turn these errors into answers when another program reads them, and let your page or chat button call `approve`:
+
+```python
+from brillq_ledger import ActionRejected, ApprovalRequired
+
+def ask_to_pay(invoice: str, supplier: str, amount: float) -> dict:
+    try:
+        return {"status": "done", "result": pay(invoice, supplier, amount)}
+    except ApprovalRequired as wait:                 # a person has to decide
+        return {"status": "waiting", "id": wait.action.id}
+    except ActionRejected as no:                     # a rule or a person said no
+        return {"status": "refused", "why": str(no)}
+
+def approve(action_id: str, person: str) -> dict:
+    action = ledger.approve(action_id, by=person)    # raises InvalidState when it no longer waits
+    return pay(**action.args)                        # the stored call, and it runs once
+
+waiting = [(action.id, action.args) for action in ledger.pending()]
+```
+
+`ledger.reject(action_id, by="anna", reason="duplicate invoice")` is the other answer. An approved action also runs when the agent calls the tool again with the same arguments, or from a worker:
 
 ```python
 ledger.drain({"pay": lambda action: bank.transfer(**action.args)})

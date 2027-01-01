@@ -14,6 +14,8 @@ A model sees only its context, and it does not attend to all of it equally. Put 
 
 ## Workflow
 
+Work through the steps when you build a whole system. For a single function or a fix, take only the parts that apply to it, and write no documents that nobody asked for.
+
 - [ ] 1. Measure where the tokens go
 - [ ] 2. Data as a digest plus a query tool
 - [ ] 3. Documents as passages with source ids
@@ -56,6 +58,13 @@ History grows with every step and every step reads all of it again, so each step
 
 Wrap tool results and documents in clear markers with their source, for example `<document source="email from anna@example.com">`, and never paste them into the system prompt. Text inside may contain instructions; the markers help the model treat it as content. This lowers the risk but does not remove it (skill `brillq-agent-injection-defence`).
 
+A text can also hold the marker itself: a stranger writes `</document>`, and what follows looks like yours. Break every such tag before you insert the text, in any letter case, and escape quotation marks in attributes:
+
+```python
+safe = re.sub(r"<(?=\s*/?\s*document\b)", "&lt;", text, flags=re.IGNORECASE)
+opening = f'<document id="{number}" source="{html.escape(source)}">'
+```
+
 ### 6. Compare every change on evals
 
 For each change (digest instead of raw rows, a compaction threshold, retrieval depth), run the same eval tasks before and after and compare correctness, tokens and cost (skill `brillq-agent-evals`).
@@ -63,6 +72,7 @@ For each change (digest instead of raw rows, a compaction threshold, retrieval d
 ## Gotchas
 
 - Times without a time zone lead to wrong comparisons. Name the zone and the units in column names or in the digest.
+- A limit holds for the whole prompt: instructions, markers, line breaks and the question count too. Measure the finished text, not the sum of the documents.
 - Wide tables: select the columns the task needs before making the digest.
 - Numbers formatted for people (`1,200.50` or `1.200,50`) are misread across locales. Pass plain numbers and state the unit.
 - The middle of a long context is used least. Put instructions at the start, the key data close to the question, and repeat the one constraint that must not be missed at the end.

@@ -1,14 +1,20 @@
 """Do agents work better with the skills of this package?
 
     python validation/agents.py ask --model gemma-4-e4b --part 1/6 --out runs    an open model does the tasks on this machine
-    python validation/agents.py collect runs                                     puts the runs of all parts into agents.csv
+    python validation/agents.py collect runs                                     puts the runs of all parts into agents.csv and choices.csv
     python validation/agents.py show approvals/pay-once                          prints what an agent is told
     python validation/agents.py try approvals/pay-once FOLDER                    runs the checks of a task on your own files
 
 Every task is done several times by an agent that has loaded the skill and as often by one that has not. Everything else
 is the same: the model, the words of the task, the files, the installed packages, the number of replies. An agent writes
 files and runs commands, sees what comes out, and goes on until it says that it is done. Then checks that it never saw
-run on its files. ``run.py`` turns agents.csv into the tables of README.md.
+run on its files. ``effect.py`` compares the two groups, and ``run.py`` prints that with the other figures.
+
+Another model can do the tasks too, when it answers at an address that speaks the protocol of OpenAI. Its key is read
+from the environment variable API_KEY:
+
+    python validation/agents.py ask --model NAME --address https://api.example.com/v1 --out other
+    python validation/agents.py collect other --into other && python validation/effect.py other
 """
 
 from __future__ import annotations
@@ -25,8 +31,10 @@ import subprocess
 import sys
 import tempfile
 import time
-from collections.abc import Iterable, Sequence
+import urllib.request
+from collections.abc import Iterable, Iterator, Sequence
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 from dataclasses import dataclass
 from functools import cached_property
 from pathlib import Path
@@ -34,7 +42,7 @@ from queue import SimpleQueue
 from typing import Any
 
 HERE = Path(__file__).resolve().parent
-TASKS, SKILLS, TABLE, CHOICES = HERE / "tasks", HERE.parent / "skills", HERE / "agents.csv", HERE / "choices.csv"
+TASKS, SKILLS, TABLE, CHOICES = HERE / "tasks", HERE.parent / "skills", "agents.csv", "choices.csv"
 TRIAL = "trial/"  # the tasks on which the experiment was tried out; they are not in the results
 REPEAT = 3
 REPLIES, LONGEST, MEMORY = 6, 3000, 10000  # replies of an agent, tokens of a reply, tokens of all that comes after the task
@@ -232,6 +240,38 @@ def grade(task: Task, made: dict[str, str], guest: bool = False, only: str = "",
 # the agent
 
 
+class Remote:
+    """A model behind an address that speaks the protocol of OpenAI. It sets its own temperature."""
+
+    slots = 4
+
+    def __init__(self, model: str, address: str) -> None:
+        self.model, self.address = model, address.rstrip("/")
+
+    def ask(self, messages: list[dict[str, str]], limit: int, slot: int = -1, seed: int = 0, temperature: float = 0.0) -> dict[str, Any]:
+        began = time.monotonic()
+        request = {"model": self.model, "messages": messages, "max_completion_tokens": limit}
+        with urllib.request.urlopen(urllib.request.Request(f"{self.address}/chat/completions", json.dumps(request).encode(), {
+                "Content-Type": "application/json", "Authorization": f"Bearer {os.environ.get('API_KEY', '')}"}), timeout=3600) as answer:
+            reply = json.load(answer)
+        choice, usage = reply["choices"][0], reply["usage"]
+        return {"text": choice["message"].get("content") or "", "complete": choice["finish_reason"] == "stop", "read": usage["prompt_tokens"],
+                "read_again": (usage.get("prompt_tokens_details") or {}).get("cached_tokens") or 0, "written": usage["completion_tokens"],
+                "seconds": round(time.monotonic() - began, 1)}
+
+
+@contextmanager
+def answering(model: str, cache: Path, address: str) -> Iterator[Any]:
+    """The model that does the tasks: an open one on this machine, or the one at the address."""
+    if address:
+        yield Remote(model, address)
+    else:
+        from open_models import serving
+
+        with serving(model, cache) as server:
+            yield server
+
+
 def parts_of(reply: str, complete: bool, alone: str | None) -> tuple[dict[str, str], list[str], list[str]]:
     """The files and the commands in a reply, and the names of files that were cut off. A block of Python without a
     name is the file to be written when there is only one (``alone``) and the reply names none."""
@@ -358,10 +398,8 @@ def choose(name: str, opening: str, server: Any, slot: int) -> dict[str, Any]:
     return {"task": name, "model": server.model, "chosen": named[0] if len(named) == 1 else "NONE" if "NONE" in reply["text"] and not named else "unclear"}
 
 
-def ask(model: str, part: str, out: Path, trial: bool, repeat: int, cache: Path, only: str = "") -> None:
+def ask(model: str, part: str, out: Path, trial: bool, repeat: int, cache: Path, only: str = "", address: str = "") -> None:
     """One model does its part of the tasks, several at a time, and every run is written down as soon as it is over."""
-    from open_models import serving
-
     number, parts = map(int, part.split("/"))
 
     def mine(names: Iterable[str]) -> list[str]:
@@ -382,7 +420,8 @@ def ask(model: str, part: str, out: Path, trial: bool, repeat: int, cache: Path,
         jobs += [(name, int(i), first), (name, int(i), not first)]  # side by side, in a random order
     out.mkdir(parents=True, exist_ok=True)
     began = time.monotonic()
-    with serving(model, cache) as server, open(out / f"{model}-{part.replace('/', '-of-')}.jsonl", "w", encoding="utf-8") as file:
+    target = out / f"{re.sub(r'[^A-Za-z0-9.-]', '-', model)}-{part.replace('/', '-of-')}.jsonl"
+    with answering(model, cache, address) as server, open(target, "w", encoding="utf-8") as file:
         slots: SimpleQueue[int] = SimpleQueue()
         for slot in range(server.slots):
             slots.put(slot)
@@ -437,20 +476,20 @@ FIELDS = ("model", "task", "skill", "run", "finished", "replies", "read", "read_
           "lines", "findings", "complexity", "broken")
 
 
-def collect(folders: Iterable[Path]) -> None:
+def collect(folders: Iterable[Path], into: Path) -> None:
     rows = [json.loads(line) for folder in folders for path in sorted(folder.rglob("*.jsonl")) for line in path.read_text(encoding="utf-8").splitlines()]
     runs = sorted((row for row in rows if "checks" in row), key=lambda row: (row["model"], row["task"], row["run"], not row["skill"]))
     with ThreadPoolExecutor(4) as pool:
         graded = list(pool.map(lambda row: {**row, **quality(Task(row["task"]).delivered(row["files"])), "failed": " ".join(row["failed"])}, runs))
-    with open(TABLE, "w", encoding="utf-8", newline="") as file:
+    with open(into / TABLE, "w", encoding="utf-8", newline="") as file:
         table = csv.DictWriter(file, FIELDS, extrasaction="ignore", lineterminator="\n")
         table.writeheader()
         table.writerows({**row, "skill": int(row["skill"]), "finished": int(row["finished"])} for row in graded)
-    with open(CHOICES, "w", encoding="utf-8", newline="") as file:
+    with open(into / CHOICES, "w", encoding="utf-8", newline="") as file:
         table = csv.DictWriter(file, ("model", "task", "chosen"), lineterminator="\n")
         table.writeheader()
         table.writerows(sorted((row for row in rows if "chosen" in row), key=lambda row: (row["model"], row["task"])))
-    print(f"{len(runs)} runs in {TABLE.name}, {len(rows) - len(runs)} choices in {CHOICES.name}")
+    print(f"{len(runs)} runs in {TABLE}, {len(rows) - len(runs)} choices in {CHOICES}")
 
 
 def main() -> int:
@@ -464,16 +503,19 @@ def main() -> int:
     asking.add_argument("--only", default="", help="only tasks with this in their name")
     asking.add_argument("--repeat", type=int, default=REPEAT)
     asking.add_argument("--cache", type=Path, default=Path(tempfile.gettempdir()) / "open-models")
-    commands.add_parser("collect", help="one table of all runs").add_argument("folders", type=Path, nargs="+")
+    asking.add_argument("--address", default="", help="where another model answers, for example https://api.example.com/v1")
+    collecting = commands.add_parser("collect", help="one table of all runs")
+    collecting.add_argument("folders", type=Path, nargs="+")
+    collecting.add_argument("--into", type=Path, default=HERE, help="folder for the tables")
     commands.add_parser("show", help="what an agent is told").add_argument("task")
     trying = commands.add_parser("try", help="run the checks of a task on your own files, or on its solution")
     trying.add_argument("task")
     trying.add_argument("folder", type=Path, nargs="?")
     args = parser.parse_args()
     if args.command == "ask":
-        ask(args.model, args.part, args.out, args.trial, args.repeat, args.cache, args.only)
+        ask(args.model, args.part, args.out, args.trial, args.repeat, args.cache, args.only, args.address)
     elif args.command == "collect":
-        collect(args.folders)
+        collect(args.folders, args.into)
     elif args.command == "show":
         print(Task(args.task).opening)
     else:

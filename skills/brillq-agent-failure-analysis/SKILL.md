@@ -14,6 +14,8 @@ When a team of agents gets a task wrong, the agent that spoke last is rarely the
 
 ## Workflow
 
+For one short run, steps 3 and 4 are enough.
+
 - [ ] 1. Get the whole run
 - [ ] 2. Classify the failure
 - [ ] 3. Shortlist the decisive step

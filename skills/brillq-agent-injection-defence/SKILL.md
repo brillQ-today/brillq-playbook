@@ -14,6 +14,8 @@ No prompt, delimiter or classifier reliably stops injected instructions; new wor
 
 ## Workflow
 
+Work through the steps when you build a whole system. For a single function or a fix, take only the parts that apply to it, and write no documents that nobody asked for.
+
 - [ ] 1. Map the exposure
 - [ ] 2. Remove paths by design
 - [ ] 3. Write the flow policy

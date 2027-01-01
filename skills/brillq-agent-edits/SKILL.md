@@ -1,6 +1,6 @@
 ---
 name: brillq-agent-edits
-description: Gets reliable file changes out of a model. Chooses the edit format by file size, asks for edits that can be located by content, applies them all or nothing with brillq-patch, sends precise feedback when a change does not fit, and checks the result with formatters, tests and a reviewable diff. Use when building a coding or document agent, when model patches fail to apply or land in the wrong place, or when generated files lose content.
+description: Gets reliable file changes out of a model. Chooses the edit format by file size, asks for edits that can be located by content, applies them all or nothing with brillq-patch, sends precise feedback when a change does not fit, and checks the result with formatters, tests and a reviewable diff. Use when building a coding or document agent, when model patches fail to apply or land in the wrong place, or when generated files lose content. Not needed to write or change a file yourself.
 license: Apache-2.0
 compatibility: The apply steps use brillq-patch (pip install git+https://github.com/brillQ-today/brillq-patch). Python 3.10 or newer.
 metadata:
@@ -13,6 +13,8 @@ metadata:
 Models describe changes well and copy text badly: line numbers drift, context lines lose a space or gain typographic quotes, indentation shifts, and unchanged parts of a rewritten file go missing. The applier has to tolerate the noise that does not change the meaning and refuse everything else.
 
 ## Workflow
+
+Work through the steps when you build a whole system. For a single function or a fix, take only the parts that apply to it, and write no documents that nobody asked for.
 
 - [ ] 1. Pick the edit format
 - [ ] 2. Ask for edits that can be found by content
@@ -71,14 +73,14 @@ Send `result.feedback()` to the model unchanged and ask for corrected blocks for
 ### 5. Verify the result
 
 - Run the formatter, linter and tests in that order, and send failures back as feedback like step 4.
-- For whole-file rewrites, compare the line counts and the list of functions or headings before and after. A file that lost a third of its lines in a "small fix" lost content.
+- For whole-file rewrites, compare the line counts and the list of functions or headings before and after. A file that lost a third of its lines in a "small fix" lost content. In Python, collect the names with `ast`, methods with their class (`Cart.add`): a name that is gone was dropped, and a name that stands twice in one place was pasted beside the old one.
 - Show the person the diff of what was applied, not the model's description of it.
 - Commit each accepted change separately, so one bad edit can be reverted alone.
 
 ## Gotchas
 
 - A change can apply cleanly and still be wrong: a model that keeps the old function header as a context line and adds the new one below it leaves two definitions. Only step 5 catches this; linters report it as a redefinition.
-- Placeholders such as `// ... existing code ...` in whole-file output delete everything they stand for when written to disk. Search the output for them before writing and reject it if any are found.
+- Placeholders such as `// ... existing code ...` in whole-file output delete everything they stand for when written to disk. Search the output for them before writing and reject it if any are found. No list of fixed sentences catches them. Look at every comment that the old file does not have, for three dots or for words such as `unchanged`, `existing code` and `rest of`.
 - Line endings: a patch made from LF text applied to a CRLF file, or the reverse, fails in strict tools. Keep the file's line endings when writing.
 - Typographic quotes and non-breaking spaces copied from chat interfaces break exact matching in context lines. Do not "fix" them in the file; let the applier match through them.
 - A file that changed after the model read it: re-send the current version and ask again rather than forcing the old edit in.

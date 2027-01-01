@@ -1,13 +1,16 @@
 """What the runs in agents.csv and choices.csv say: do agents work better with the skills of this package?
 
 ``agents.py`` makes both tables. Each row of agents.csv is one run of one agent. ``run.py`` prints the figures of this
-file and compares them with results.json.
+file and compares them with results.json. For the tables in another folder:
+
+    python validation/effect.py FOLDER
 """
 
 from __future__ import annotations
 
 import csv
 import random
+import sys
 from collections import defaultdict
 from collections.abc import Callable, Iterable
 from pathlib import Path
@@ -21,14 +24,14 @@ Run = dict[str, Any]
 Pair = tuple[float, float]  # a sum and what it is divided by
 
 
-def load(name: str) -> list[dict[str, str]]:
-    with open(HERE / name, encoding="utf-8", newline="") as file:
+def load(path: Path) -> list[dict[str, str]]:
+    with open(path, encoding="utf-8", newline="") as file:
         return list(csv.DictReader(file))
 
 
-def runs() -> list[Run]:
+def runs(folder: Path) -> list[Run]:
     found = []
-    for row in load("agents.csv"):
+    for row in load(folder / "agents.csv"):
         run: Run = {key: float(row[key]) for key in ("replies", "read", "read_again", "written", "seconds", "waited", "checks", "lines", "findings", "complexity", "broken")}
         found.append({**run, "model": row["model"], "task": row["task"], "skill": row["skill"] == "1", "run": int(row["run"]), "finished": row["finished"] == "1",
                       "failed": len(row["failed"].split())})
@@ -122,9 +125,9 @@ def better_and_worse(found: list[Run]) -> dict[str, int]:
     return {"better": sum(a[0] > b[0] + 1e-9 for a, b in made), "worse": sum(a[0] < b[0] - 1e-9 for a, b in made), "the same": sum(abs(a[0] - b[0]) <= 1e-9 for a, b in made)}
 
 
-def chosen() -> dict[str, Any]:
+def chosen(folder: Path) -> dict[str, Any]:
     """Whether a model that sees the names and descriptions of the ten skills picks the one that the task was written for."""
-    rows = load("choices.csv")
+    rows = load(folder / "choices.csv")
     for_a_skill = [row for row in rows if "/" in row["task"]]
     other = [row for row in rows if "/" not in row["task"]]
 
@@ -140,8 +143,8 @@ def chosen() -> dict[str, Any]:
                                  "other tasks": share([row for row in other if row["model"] == model])} for model in models}}
 
 
-def figures() -> dict[str, Any]:
-    found = runs()
+def figures(folder: Path = HERE) -> dict[str, Any]:
+    found = runs(folder)
     models, tasks = sorted({run["model"] for run in found}), sorted({run["task"] for run in found})
     skills = sorted({task.split("/")[0] for task in tasks})
     repeated = len({run["run"] for run in found})
@@ -156,7 +159,7 @@ def figures() -> dict[str, Any]:
                              **better_and_worse([run for run in found if run["task"].startswith(f"{skill}/")])} for skill in skills},
         "by task": {task: {"with": whole[0], "without": whole[1]} for task in tasks
                     if (whole := [round(value, 4) for value in _compared(((arms, 1) for arms in cells([run for run in found if run["task"] == task], "requirements met").values()), False) or ()])},
-        "the right skill chosen": chosen(),
+        "the right skill chosen": chosen(folder),
     }
 
 
@@ -190,3 +193,13 @@ def tables(results: dict[str, Any]) -> list[list[list[object]]]:
         [f"{who}, {kind}", own["asked"], own["right"]] for who, kinds in {"all models": results["the right skill chosen"], **results["the right skill chosen"]["by model"]}.items()
         for kind, own in kinds.items() if kind != "by model")])
     return made
+
+
+def table(rows: list[list[object]]) -> str:
+    width = [max(len(str(row[at])) for row in rows) for at in range(len(rows[0]))]
+    return "\n".join("  ".join(str(cell).ljust(width[at]) if not at else str(cell).rjust(width[at])
+                               for at, cell in enumerate(row)) for row in rows)
+
+
+if __name__ == "__main__":
+    print("\n\n".join(map(table, tables(figures(Path(sys.argv[1]) if len(sys.argv) > 1 else HERE)))))

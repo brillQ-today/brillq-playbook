@@ -33,6 +33,7 @@ from urllib.parse import unquote
 
 import effect
 import yaml
+from effect import table
 from skills_ref.validator import validate
 
 from brillq_playbook import validate_skill
@@ -577,12 +578,6 @@ def differences(old: object, new: object, where: str = "") -> list[str]:
         return [line for key in dict.fromkeys([*old, *new])
                 for line in differences(old.get(key), new.get(key), f"{where} > {key}" if where else str(key))]
     return [] if old == new else [f"{where}: stored {old!r}, measured {new!r}"]
-
-
-def table(rows: list[list[object]]) -> str:
-    width = [max(len(str(row[at])) for row in rows) for at in range(len(rows[0]))]
-    return "\n".join("  ".join(str(cell).ljust(width[at]) if not at else str(cell).rjust(width[at])
-                               for at, cell in enumerate(row)) for row in rows)
 
 
 def report(results: dict) -> str:

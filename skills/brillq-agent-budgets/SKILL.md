@@ -14,6 +14,8 @@ Agents fail expensively: the same search again and again, two tools calling each
 
 ## Workflow
 
+Work through the steps when you build a whole system. For a single function or a fix, take only the parts that apply to it, and write no documents that nobody asked for.
+
 - [ ] 1. Measure normal runs
 - [ ] 2. Set limits from the measurements
 - [ ] 3. Wrap the loop and the tools

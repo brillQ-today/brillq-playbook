@@ -14,6 +14,8 @@ One good demo says little; agents are not deterministic and fail on the cases no
 
 ## Workflow
 
+Work through the steps when you build a whole system. For a single function or a fix, take only the parts that apply to it, and write no documents that nobody asked for.
+
 - [ ] 1. Collect tasks
 - [ ] 2. Define the checks
 - [ ] 3. Build a resettable environment

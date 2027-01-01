@@ -14,6 +14,8 @@ An agent knows a tool only by its name, description and schema, and learns how a
 
 ## Workflow
 
+Work through the steps when you build a whole system. For a single function or a fix, take only the parts that apply to it, and write no documents that nobody asked for.
+
 - [ ] 1. Choose tools from tasks
 - [ ] 2. Write the definitions
 - [ ] 3. Design results and errors
@@ -41,7 +43,7 @@ Write down 5 to 10 real requests the agent must handle and the calls each one ne
 ### 3. Design results and errors
 
 - Return what the next step needs: readable names next to IDs, units, totals, and the reason when a result is empty.
-- Bound the size. Paginate or truncate and say so in the result: `showing 20 of 340 matches; pass page=2 or narrow the query`.
+- Bound the size. Paginate or truncate and say so in the result: `showing 20 of 340 matches; pass page=2 or narrow the query`. This sentence counts toward the limit, so keep room for it before you fill the rest.
 - Offer `response_format: "concise" | "detailed"` when results can be large.
 - Errors tell the model what to change: `date must be YYYY-MM-DD, got 03/12/2026` instead of `invalid input`. In MCP, return invalid arguments and failed executions as a tool result with `isError: true`, so the model reads the message and can retry; JSON-RPC errors are for unknown tools and malformed requests.
 - Long operations return a job id at once, with a separate tool to check the status, instead of blocking past the client's timeout.

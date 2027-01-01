@@ -14,6 +14,8 @@ Without traces, a failed or expensive run cannot be explained. Instrument from t
 
 ## Workflow
 
+Work through the steps when you build a whole system. For a single function or a fix, take only the parts that apply to it, and write no documents that nobody asked for.
+
 - [ ] 1. One trace per task
 - [ ] 2. The right span for each operation
 - [ ] 3. Required attributes on every span
