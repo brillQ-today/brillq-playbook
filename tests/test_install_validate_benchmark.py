@@ -433,15 +433,19 @@ def test_links_that_point_at_each_other(tmp_path):
     assert codes(folder) == {"missing-file", "symlink-broken"}
 
 
-def test_many_paths_take_no_longer_than_one(tmp_path):
+def test_many_paths_take_no_longer_than_one(tmp_path, monkeypatch):
     for number in range(100):
         make_skill(tmp_path, f"w{number}")
     folder = make_skill(tmp_path)
+    module, looked_up = importlib.import_module("brillq_playbook.validate"), []
+    there = module._there
+    monkeypatch.setattr(module, "_there", lambda path: looked_up.append(path) or there(path))
     began = time.monotonic()
     for body in ("\n".join(f"w{n} x{n} scripts/f{n}.py" for n in range(1_500)), " ".join(f"w{n} `scripts/f{n}.py`" for n in range(1_500)), "scripts/a " * 4_000):
         (folder / "SKILL.md").write_text(f"---\nname: demo-skill\ndescription: x\n---\n{body}\n", encoding="utf-8")
         validate_skill(folder)
-    assert time.monotonic() - began < 20  # minutes when each path looks through the whole text again
+    assert len(looked_up) < 30_000  # 300,000 when each path is looked for in each of the other skills
+    assert time.monotonic() - began < 60  # minutes when each path looks through the whole text again
 
 
 def test_evals_are_no_part_of_the_specification(tmp_path):

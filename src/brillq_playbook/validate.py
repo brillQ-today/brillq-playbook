@@ -11,7 +11,7 @@ import os
 import re
 import unicodedata
 from dataclasses import dataclass, field
-from functools import cache
+from functools import cache, lru_cache
 from pathlib import Path
 from typing import Any
 from urllib.parse import unquote
@@ -256,12 +256,18 @@ def _sentence(text: str) -> str:
     return re.split(r"(?<=[.!?])\s+(?=[A-Z])", text)[-1]
 
 
+@lru_cache(maxsize=1)  # asked once for every path of a line, and a line can be long
+def _other_skills(before: str, line: str) -> bool:
+    """Whether a line, or what stands above it, is about other skills or about skills in general."""
+    return bool(OTHER_SKILLS.search(f"{before}\n{line}"))
+
+
 def _elsewhere(line: str, match: re.Match[str], before: str, in_code: bool) -> bool:
     """Whether the text around a path says that it is not a file of the skill, or that the file need not be there."""
     if PATTERN.match(line, match.end()) or STAND_IN.search(match[1]):
         return True  # a pattern or a placeholder
     said = _sentence(f"{before[-200:]}\n{line[max(0, match.start() - 300):match.start()]}")
-    if OF_ANOTHER.search(said) or PROMISED.search(said) or INTO.search(said) or ABSENT.match(line[match.end():match.end() + 80]) or OTHER_SKILLS.search(f"{before}\n{line}"):
+    if OF_ANOTHER.search(said) or PROMISED.search(said) or INTO.search(said) or ABSENT.match(line[match.end():match.end() + 80]) or _other_skills(before, line):
         return True
     # words with a slash between them, such as assets/variants
     return not in_code and "." not in match[1].rsplit("/", 1)[-1] and not line.startswith("/", match.end())
@@ -303,6 +309,11 @@ def _references(body: str, folder: Path, report: Report, body_line: int) -> set[
         """The skills next to this one that a paragraph names."""
         end = next((at for at in range(start, len(lines)) if not lines[at].strip()), len(lines))
         return [root.parent / name for name in neighbours() & set(re.findall(r"[a-z0-9][a-z0-9-]*", "\n".join(lines[start:end])))]
+
+    @cache
+    def holding(start: int, top: str) -> list[Path]:
+        """Those of them that have such a folder. A paragraph can name many skills and many files."""
+        return [skill for skill in named(start) if _there(skill / top)]
 
     @cache
     def own() -> set[str]:
@@ -403,7 +414,7 @@ def _references(body: str, folder: Path, report: Report, body_line: int) -> set[
                 elif explicit:
                     add("error", "missing-file", f"{target} does not exist")
                 elif _elsewhere(line, match, before, text[match.start()] == "\0" or (bool(fence) and not target.startswith("references/"))) or (
-                        target in own() or written(target) or _there(folder / f"{target.rpartition('.')[0]}.py") or any(_there(skill / match[1]) for skill in named(start))):
+                        target in own() or written(target) or _there(folder / f"{target.rpartition('.')[0]}.py") or any(_there(skill / match[1]) for skill in holding(start, match[1].split("/")[0]))):
                     continue  # in a folder of the skill, a function of a script, or a file of the skill next to this one
                 elif outside := next((place for place in around if _there(place / target)), None):
                     if in_place:
