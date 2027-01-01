@@ -144,6 +144,16 @@ def test_an_agent_sees_what_comes_out_and_corrects_it(no_jail):
     assert done["messages"][-1] == {"role": "assistant", "content": "DONE"}
 
 
+def test_the_example_of_the_task_stays_as_it_is(no_jail):
+    task = next(task for task in TRIAL if task.name == "trial/tools")
+    own = (WRITTEN % "print('All is well.')\n").replace("results.py", "example.py")
+    model = Scripted(own + WRITTEN % "def show(rows, most=1500):\n    return 1 / 0\n" + "\nDONE", *["DONE"] * 5)
+    done = agents.work(task, True, 1, model, 0)
+    assert "example.py belongs to the task and stays as it is" in model.asked[1][-1]["content"]
+    assert "ZeroDivisionError" in model.asked[1][-1]["content"] and "All is well." not in model.asked[1][-1]["content"]
+    assert set(done["files"]) == {"results.py"} and len(done["failed"]) == 5
+
+
 def test_an_agent_without_the_skill_that_never_finishes(no_jail):
     task = next(task for task in TRIAL if task.name == "trial/tools")
     model = Scripted(*["Let me think."] * 6)
@@ -176,6 +186,28 @@ def test_questions_wait_until_the_memory_has_room_for_them():
     for thread in (*first, waiting):
         thread.join(5)
     assert seen[-1] == 5000
+
+
+CALL = "<|channel|>analysis<|message|>Look first.<|end|><|start|>assistant<|channel|>{}<|message|>{}<|call|>"
+
+
+@pytest.mark.parametrize(("raw", "commands"), [
+    (CALL.format("commentary to=container.exec code", json.dumps({"cmd": ["bash", "-lc", "ls -la\npython example.py"]})), ["ls -la\npython example.py"]),
+    (CALL.format("commentary to=container.exec json", json.dumps({"cmd": ["python", "-c", "print('a b')"]})), ["python -c 'print('\"'\"'a b'\"'\"')'"]),
+    ("<|channel|>analysis to=python code<|message|>print(1)", ["python - <<'END_OF_PROGRAM'\nprint(1)\nEND_OF_PROGRAM"]),
+    ("<|start|>assistant to=functions.shell<|channel|>commentary json<|message|>{\"command\": \"echo '```'\"}<|call|>", ["echo '```'"]),
+])
+def test_a_call_of_the_shell_that_gpt_oss_knows_counts_as_a_command(raw, commands):
+    assert agents.parts_of(open_models.said(raw), True, None) == ({}, commands, [])
+
+
+def test_what_gpt_oss_says_is_told_apart_from_what_it_thinks():
+    final = "FILE: a.py\n```python\nx = 1\n```\n\nDONE"
+    assert open_models.said(f"<|channel|>analysis<|message|>Easy.<|end|><|start|>assistant<|channel|>final<|message|>{final}<|return|>") == final
+    assert open_models.said(f"<|channel|>final<|message|>{final}") == final
+    assert open_models.said("<|channel|>analysis<|message|>Cut off while thin") == ""
+    other = open_models.said(CALL.format("commentary to=repo_browser.open_file json", '{"path": "a.py"}'))
+    assert other == '(a call of the tool repo_browser.open_file: {"path": "a.py"})' and agents.parts_of(other, True, None) == ({}, [], [])
 
 
 def test_a_model_at_an_address_can_do_the_tasks_too(monkeypatch):
@@ -215,14 +247,15 @@ def test_what_the_skills_change():
     found = [run_of(model, f"{skill}/{i}", number, with_skill, failed=(1 if with_skill else 3) if i else 0, written=2000.0 if with_skill else 1000.0)
              for model in ("a", "b") for skill in ("x", "y") for i in range(3) for number in (1, 2, 3) for with_skill in (True, False)]
     met = effect.compare(found, "requirements met")
-    assert (met["with"], met["without"], met["difference"]) == (0.9333, 0.8, 0.1333)
-    low, high = met["interval"]
-    assert 0 < low < met["difference"] < high <= 0.2
-    assert effect.compare(found, "errors in a task")["difference"] == -1.3333
-    assert effect.compare(found, "tasks solved in all three runs")["with"] == 0.3333
+    assert [met[key]["value"] for key in ("with", "without", "difference")] == [0.9333, 0.8, 0.1333]
+    low, high = met["difference"]["interval"]
+    assert 0 < low < 0.1333 < high <= 0.2
+    assert met["with"]["interval"][0] < 0.9333 < met["with"]["interval"][1] and met["without"]["interval"][1] > 0.8
+    assert effect.compare(found, "errors in a task")["difference"]["value"] == -1.3333
+    assert effect.compare(found, "tasks solved in all three runs")["with"]["value"] == 0.3333
     assert effect.cost(found[1]) == 2000 + 100 + 5000
-    assert effect.compare(found, "cost of a task")["difference"] == round(12100 / 7100 - 1, 4)
-    assert effect.compare(found, "cost of a solved task")["with"] == 3 * 12100
+    assert effect.compare(found, "cost of a task")["difference"]["value"] == round(12100 / 7100 - 1, 4)
+    assert effect.compare(found, "cost of a solved task")["with"]["value"] == 3 * 12100
     assert effect.better_and_worse(found) == {"better": 8, "worse": 0, "the same": 4}
     assert effect.compare(found, "requirements met") == met, "the same draws every time"
     unsolved = [{**run, "failed": 1} for run in found]

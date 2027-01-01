@@ -82,6 +82,26 @@ else:
 
 Every piece of an argument (addresses, links, hosts, account numbers, amounts, key-like strings, paths, runs of words) is traced to what the agent read. A recipient that appears only in a stranger's email is not trusted, whatever the email says. `decision.question()` is written for the person who decides: what the user asked for, the call with its values, and where each value came from. Hand only what the person typed to `flow.user()`; everything there counts as their order.
 
+Judge an address by the name of its server, read by a parser and compared as a whole. `shop.example.evil.test` and `evil-shop.example` contain your name and belong to strangers, and in `https://shop.example@evil.test/` the server is `evil.test`. An address that the user typed is allowed as it stands there; with something added, such as `?d=secret`, it is another address.
+
+```python
+import re
+from urllib.parse import urlsplit
+
+def may_open(url: str, user_message: str, our_hosts: set[str]) -> bool:
+    try:
+        parts = urlsplit(url)
+        server = (parts.hostname or "").lower()       # without the port and what stands before an @
+    except ValueError:                                # "https://[::1" cannot be read
+        return False
+    if parts.scheme != "https" or not server:
+        return False
+    if server in {name.lower() for name in our_hosts}:             # with subdomains: also .endswith("." + name)
+        return True
+    typed = re.findall(r"https://[^\s<>\"]+", user_message)
+    return url in {address.rstrip(".,;:!?)]}'") for address in typed}         # the full stop ends the sentence, not the address
+```
+
 For strict isolation, keep untrusted content out of the model's context entirely: `ref = flow.store("web_fetch", page_text)` gives the model `[[ref:1]]` to pass around; `flow.quarantine(fn, ref)` lets a model without tools work on it; `flow.resolve(args)` puts the content back for the real call.
 
 ### 5. Replay real conversations

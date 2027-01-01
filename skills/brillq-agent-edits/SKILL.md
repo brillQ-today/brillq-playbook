@@ -73,14 +73,37 @@ Send `result.feedback()` to the model unchanged and ask for corrected blocks for
 ### 5. Verify the result
 
 - Run the formatter, linter and tests in that order, and send failures back as feedback like step 4.
-- For whole-file rewrites, compare the line counts and the list of functions or headings before and after. A file that lost a third of its lines in a "small fix" lost content. In Python, collect the names with `ast`, methods with their class (`Cart.add`): a name that is gone was dropped, and a name that stands twice in one place was pasted beside the old one.
+- For whole-file rewrites, compare the line counts and the list of functions or headings before and after. A file that lost a third of its lines in a "small fix" lost content. For Python, see below.
 - Show the person the diff of what was applied, not the model's description of it.
 - Commit each accepted change separately, so one bad edit can be reverted alone.
+
+```python
+import ast
+from collections import Counter
+
+def names(source: str) -> Counter[str]:
+    """Functions, classes and methods with their place, such as Cart.add, and how often each stands there."""
+    found: Counter[str] = Counter()
+
+    def look(nodes: list[ast.stmt], place: str = "") -> None:
+        for node in nodes:
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                found[place + node.name] += 1
+                if isinstance(node, ast.ClassDef):
+                    look(node.body, f"{place}{node.name}.")
+
+    look(ast.parse(source).body)                     # SyntaxError: the new version is no Python at all
+    return found
+
+before, after = names(old), names(new)
+dropped = [name for name in before if name not in after]
+pasted_twice = [name for name in after if after[name] > max(1, before[name])]
+```
 
 ## Gotchas
 
 - A change can apply cleanly and still be wrong: a model that keeps the old function header as a context line and adds the new one below it leaves two definitions. Only step 5 catches this; linters report it as a redefinition.
-- Placeholders such as `// ... existing code ...` in whole-file output delete everything they stand for when written to disk. Search the output for them before writing and reject it if any are found. No list of fixed sentences catches them. Look at every comment that the old file does not have, for three dots or for words such as `unchanged`, `existing code` and `rest of`.
+- Placeholders such as `// ... existing code ...` in whole-file output delete everything they stand for when written to disk. Search the output for them before writing and reject it if any are found. No list of fixed sentences catches them. Look at every comment of the output that the old file does not have (`tokenize` finds them), for three dots or for words such as `unchanged`, `existing code` and `rest of`.
 - Line endings: a patch made from LF text applied to a CRLF file, or the reverse, fails in strict tools. Keep the file's line endings when writing.
 - Typographic quotes and non-breaking spaces copied from chat interfaces break exact matching in context lines. Do not "fix" them in the file; let the applier match through them.
 - A file that changed after the model read it: re-send the current version and ask again rather than forcing the old edit in.

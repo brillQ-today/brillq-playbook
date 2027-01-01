@@ -98,13 +98,14 @@ def _drawn(names: list[str], chance: random.Random) -> dict[str, int]:
 
 
 def compare(found: list[Run], measure: str, others: bool = True) -> dict[str, Any]:
-    """The measure with and without the skill. The interval says how the difference would vary with other tasks and, if
+    """The measure with and without the skill. The 95% intervals say how much it would vary with other tasks and, if
     ``others``, with other models: both are drawn again and again with replacement (Owen, 2007)."""
     made = cells(found, measure)
     relative = measure in RELATIVE
     whole = _compared(((arms, 1) for arms in made.values()), relative)
+    names = ("with", "without", "difference")
     if whole is None:
-        return {"with": None, "without": None, "difference": None, "interval": None}
+        return dict.fromkeys(names)
     chance = random.Random(measure)
     models, tasks = sorted({model for model, _ in made}), sorted({task for _, task in made})
     drawn = []
@@ -113,10 +114,10 @@ def compare(found: list[Run], measure: str, others: bool = True) -> dict[str, An
         of_task = _drawn(tasks, chance)
         result = _compared(((arms, of_model[model] * of_task[task]) for (model, task), arms in made.items()), relative)
         if result is not None:
-            drawn.append(result[2])
-    drawn.sort()
-    return {"with": round(whole[0], 4), "without": round(whole[1], 4), "difference": round(whole[2], 4),
-            "interval": [round(drawn[int(len(drawn) * share)], 4) for share in (0.025, 0.975)]}
+            drawn.append(result)
+    sortedly = [sorted(values) for values in zip(*drawn, strict=True)]
+    return {name: {"value": round(value, 4), "interval": [round(values[int(len(values) * share)], 4) for share in (0.025, 0.975)]}
+            for name, value, values in zip(names, whole, sortedly, strict=True)}
 
 
 def better_and_worse(found: list[Run]) -> dict[str, int]:
@@ -176,8 +177,8 @@ def text(measure: str, result: dict[str, Any]) -> list[str]:
     def signed(value: float) -> str:
         return f"{100 * value:+.1f}{'' if share else '%'}" if percent else f"{value:+.2f}"
 
-    low, high = result["interval"]
-    return [figure(result["with"]), figure(result["without"]), signed(result["difference"]), f"{signed(low)} to {signed(high)}"]
+    low, high = result["difference"]["interval"]
+    return [figure(result["with"]["value"]), figure(result["without"]["value"]), signed(result["difference"]["value"]), f"{signed(low)} to {signed(high)}"]
 
 
 def tables(results: dict[str, Any]) -> list[list[list[object]]]:

@@ -61,39 +61,41 @@ The first matching rule decides. Budgets count per UTC day, ISO week, calendar m
 ### 3. Wrap the tools
 
 ```python
-@ledger.guard(agent="buyer", amount="amount", currency="EUR", key="invoice", must_match=("supplier", "amount"))
+from brillq_ledger import ActionRejected, ApprovalRequired, KeyConflict
+
+@ledger.guard("pay", agent="buyer", amount="amount", currency="EUR", key="invoice", must_match=("supplier", "amount"))
+def _pay(invoice: str, supplier: str, amount: float) -> dict:
+    return bank.transfer(supplier, amount)           # the action and nothing else: no test of the amount, no question
+
 def pay(invoice: str, supplier: str, amount: float) -> dict:
-    return bank.transfer(supplier, amount)
-```
-
-An allowed call runs once and its result is recorded; the same call again returns the recorded result instead of paying again. `key` names the argument that says what the action is about. Without it every argument counts: the same invoice with another date is paid twice, and two equal payments without a number count as one. `must_match` names what has to stay the same; another amount for a known invoice raises `KeyConflict` instead of returning the old result. Parts of one invoice need their number in the key: `key=lambda v: (v["invoice"], v["part"])`.
-
-A call that needs approval raises `ApprovalRequired` with a message the agent can pass on ("waiting for approval of ..."), a forbidden or rejected one `ActionRejected`. Tell the agent in its instructions to report that the action is waiting and to continue with other work, not to retry or rephrase it.
-
-Turn these errors into answers when another program reads them, and let your page or chat button call `approve`:
-
-```python
-from brillq_ledger import ActionRejected, ApprovalRequired
-
-def ask_to_pay(invoice: str, supplier: str, amount: float) -> dict:
+    """The tool of the agent. It answers with what the ledger has decided."""
     try:
-        return {"status": "done", "result": pay(invoice, supplier, amount)}
+        return {"status": "paid", "result": _pay(invoice, supplier, amount)}
     except ApprovalRequired as wait:                 # a person has to decide
         return {"status": "waiting", "id": wait.action.id}
     except ActionRejected as no:                     # a rule or a person said no
         return {"status": "refused", "why": str(no)}
+    except KeyConflict as other:                     # the invoice is known with another supplier or amount:
+        return {"status": "refused", "why": str(other)}              # answer so, or raise the error that the task asks for
 
 def approve(action_id: str, person: str) -> dict:
+    """For a page or a chat button, never a tool of the agent."""
     action = ledger.approve(action_id, by=person)    # raises InvalidState when it no longer waits
-    return pay(**action.args)                        # the stored call, and it runs once
-
-waiting = [(action.id, action.args) for action in ledger.pending()]
+    return {"status": "paid", "result": _pay(**action.args)}
 ```
 
-`ledger.reject(action_id, by="anna", reason="duplicate invoice")` is the other answer. An approved action also runs when the agent calls the tool again with the same arguments, or from a worker:
+The name in `guard("pay")` is the one that the rules use; without it, the name of the function counts. The ledger decides before the guarded function starts. An allowed call runs once and its result is recorded; the same call again, also after a restart, returns the recorded result instead of paying again. That is what makes it "once per invoice", and it needs no budget.
+
+- `amount` and `currency` say what the rules and budgets look at: the name of an argument, or a currency as such. `Rule("allow", max_amount=100)` never fits a call that names no amount, and everything would wait for a person.
+- `key` names the argument that says what the action is about. Without it every argument counts: the same invoice with another date is paid twice, and two equal payments without a number count as one. Parts of one invoice need their number in the key: `key=lambda v: (v["invoice"], v["part"])`.
+- `must_match` names what has to stay the same. Another amount for a known invoice raises `KeyConflict` instead of returning the old result.
+- `ledger.pending()` lists the actions that wait, each with `id` and `args`, and `ledger.reject(action_id, by="anna", reason="duplicate invoice")` is the other answer.
+- Without the function `pay`, a call that waits raises `ApprovalRequired` with a message that the agent can pass on. Tell the agent in its instructions to report that the action is waiting and to continue with other work, not to retry or rephrase it.
+
+An approved action also runs when the agent calls the tool again with the same arguments, or from a worker:
 
 ```python
-ledger.drain({"pay": lambda action: bank.transfer(**action.args)})
+ledger.drain({"pay": lambda action: bank.transfer(action.args["supplier"], action.args["amount"])})
 ```
 
 ### 4. Give approvers what they need
@@ -112,8 +114,8 @@ Show the approver the stored arguments (recipient, amount, account, text to be s
 ```python
 from brillq_ledger import OutcomeUnknown
 
-@ledger.guard(agent="buyer", amount="amount", currency="EUR", key="invoice", must_match=("supplier", "amount"))
-def pay(invoice: str, supplier: str, amount: float) -> dict:
+@ledger.guard("pay", agent="buyer", amount="amount", currency="EUR", key="invoice", must_match=("supplier", "amount"))
+def _pay(invoice: str, supplier: str, amount: float) -> dict:
     try:
         return bank.transfer(supplier, amount, idempotency_key=ledger.running.key)
     except TimeoutError as error:

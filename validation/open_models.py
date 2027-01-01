@@ -10,6 +10,8 @@ import contextlib
 import hashlib
 import json
 import platform
+import re
+import shlex
 import subprocess
 import tarfile
 import threading
@@ -29,7 +31,7 @@ MODELS: dict[str, dict[str, Any]] = {
         "name": "Gemma 4 E4B", "maker": "Google", "licence": "Apache-2.0", "repository": "ai/gemma4", "options": NO_THINKING,
         "sha256": "85a896a047553e842f25297ee5b031d64ff30147d9c4af17b1e4b394cd1fab87", "gigabytes": 4.98},
     "gpt-oss-20b": {
-        "name": "gpt-oss 20B", "maker": "OpenAI", "licence": "Apache-2.0", "repository": "ai/gpt-oss", "options": {"reasoning_effort": "low"},
+        "name": "gpt-oss 20B", "maker": "OpenAI", "licence": "Apache-2.0", "repository": "ai/gpt-oss", "options": {"reasoning_effort": "low"}, "channels": True,
         "sha256": "c27536640e410032865dc68781d80a08b98f8db5e93575919af8ccc0568aeb4f", "gigabytes": 11.62},
     "granite-4.2-8b": {
         "name": "Granite 4.2 8B", "maker": "IBM", "licence": "Apache-2.0", "repository": "ai/granite4.2", "options": NO_THINKING,
@@ -41,6 +43,40 @@ MODELS: dict[str, dict[str, Any]] = {
         "name": "Qwen 3.5 9B", "maker": "Alibaba", "licence": "Apache-2.0", "repository": "ai/qwen3.5", "options": NO_THINKING,
         "sha256": "03b74727a860a56338e042c4420bb3f04b2fec5734175f4cb9fa853daf52b7e8", "gigabytes": 5.68},
 }
+
+
+def said(raw: str) -> str:
+    """What gpt-oss says. It thinks in a channel of its own, and now and then it calls a shell or Python, which it knows
+    from its training. The server leaves such calls out of its answer. Here they count as the commands that they are."""
+    parts = []
+    for message in raw.split("<|start|>assistant"):
+        head, _, text = message.partition("<|message|>")
+        text = re.split(r"<\|(?:end|call|return)\|>", text)[0]
+        tool = re.search(r"to=([\w.]+)", head)
+        if tool:
+            parts.append(_command(tool[1], text))
+        elif "analysis" not in head:
+            parts.append(text)
+    return "\n\n".join(parts).strip()
+
+
+def _command(tool: str, text: str) -> str:
+    """A call as a block that an agent of ``agents.py`` could have written."""
+    try:
+        called = json.loads(text)
+    except ValueError:
+        called = text
+    if isinstance(called, dict):
+        called = next((called[key] for key in ("cmd", "command", "code", "script") if called.get(key)), text)
+    if isinstance(called, list):
+        words = [str(word) for word in called]
+        called = words[-1] if len(words) == 3 and words[0].rpartition("/")[2] in ("bash", "sh") and words[1].startswith("-") else shlex.join(words)
+    if not re.search("exec|shell|bash|terminal|python", tool):
+        return f"(a call of the tool {tool}: {text})"
+    if "python" in tool:
+        called = f"python - <<'END_OF_PROGRAM'\n{called}\nEND_OF_PROGRAM"
+    fence = "`````" if "```" in str(called) else "```"
+    return f"{fence}bash\n{called}\n{fence}"
 
 
 class _KeepTokenHome(urllib.request.HTTPRedirectHandler):
@@ -134,12 +170,19 @@ class Server:
     def ask(self, messages: list[dict[str, str]], limit: int, slot: int = -1, seed: int = 0, temperature: float = 0.0) -> dict[str, Any]:
         """The reply, the tokens read and written, and the seconds. ``read_again`` counts those tokens of the ones read
         that a slot still had in its memory, because the text begins like the one before."""
-        request = {"messages": messages, "max_tokens": limit, "temperature": temperature, "seed": seed, "cache_prompt": True,
-                   "id_slot": slot, **MODELS[self.model]["options"]}
+        options = MODELS[self.model]["options"]
+        how = {"temperature": temperature, "seed": seed, "cache_prompt": True, "id_slot": slot}
         size = sum(len(self._post("/tokenize", {"content": message["content"]})["tokens"]) + 50 for message in messages)
         with self._room(size + limit):
             began = time.monotonic()
-            reply = self._post("/v1/chat/completions", request)
+            if MODELS[self.model].get("channels"):
+                prompt = self._post("/apply-template", {"messages": messages, **options})["prompt"]
+                reply = self._post("/completion", {"prompt": prompt, "n_predict": limit, "return_tokens": True, **how})
+                text = said(self._post("/detokenize", {"tokens": reply["tokens"]})["content"])
+                return {"text": text, "complete": reply["stop_type"] != "limit", "read": reply["tokens_evaluated"],
+                        "read_again": reply["timings"].get("cache_n", 0), "written": reply["tokens_predicted"],
+                        "seconds": round(time.monotonic() - began, 1)}
+            reply = self._post("/v1/chat/completions", {"messages": messages, "max_tokens": limit, **how, **options})
         choice, usage = reply["choices"][0], reply["usage"]
         return {"text": choice["message"].get("content") or "", "complete": choice["finish_reason"] == "stop",
                 "read": usage["prompt_tokens"], "read_again": reply["timings"].get("cache_n", 0), "written": usage["completion_tokens"],

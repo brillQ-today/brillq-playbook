@@ -357,6 +357,9 @@ def act(task: Task, folder: Path, files: dict[str, str], commands: list[str], cu
         if Path(name).is_absolute() or ".." in Path(name).parts:
             seen.append(f"{name} is outside of the folder and was not written.")
             well = False
+        elif name == "example.py" and text.strip() != task.files.get(name, text).strip():
+            seen.append("example.py belongs to the task and stays as it is. Give your own programs another name.")
+            well = False
         else:
             write(folder, name, text)
             seen.append(f"{name} is written.")

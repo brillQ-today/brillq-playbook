@@ -107,6 +107,17 @@ brillq-playbook benchmark my-skill-workspace/iteration-1
 
 It writes `benchmark.json` with pass rate, time and tokens per configuration and the difference the skill makes, and lists assertions that pass only with the skill, pass only without it, always pass (they measure nothing), always fail (check them), or differ between runs. `brillq-playbook validate my-skill` checks the skill and its `evals.json`.
 
+For a table of your own, read the runs in Python. The name of the eval is the folder below the iteration, the configuration the folder below that:
+
+```python
+from pathlib import Path
+from brillq_playbook import collect
+
+for run in collect(Path("my-skill-workspace/iteration-1")):      # ValueError when a file cannot be read
+    print(run.eval, run.config, run.pass_rate, run.tokens, run.assertions)
+    # eval-refund with_skill 0.5 8123 {"The refund is made once": True, "The refund is logged": False}
+```
+
 ## Gotchas
 
 - Tasks written by the builder test what the builder thought of. Get real tasks from the people who will use the system.
