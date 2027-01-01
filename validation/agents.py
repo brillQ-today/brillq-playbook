@@ -59,7 +59,7 @@ python name.py
 
 After each reply you see what came out. When the folder holds example.py, it runs by itself after each reply that writes a file, and you see its output too.
 
-You have at most {REPLIES} replies of at most {LONGEST:,} tokens each. When the work is finished, reply with the one word DONE. Your files are then checked against every requirement of the task, also against those that example.py does not show."""
+You have at most {REPLIES} replies of at most {LONGEST:,} tokens each. An example.py shows only a part of what is asked for. So before you finish, go through the task sentence by sentence and test every requirement with a small program of your own, also at its limits. When the work is finished, reply with the one word DONE. Your files are then checked against every requirement of the task."""
 LOADED = """
 
 A skill is loaded for this task: instructions for work of this kind. Follow it where it fits. The packages and commands that it names are installed.
@@ -133,6 +133,18 @@ class Task:
     def handed_in(self, made: dict[str, str]) -> dict[str, str]:
         """The files that count: the ones to be delivered, and modules of the agent's own."""
         return {name: text for name, text in made.items() if name in self.solution or (name.endswith(".py") and name not in self.files)}
+
+    def delivered(self, made: dict[str, str]) -> dict[str, str]:
+        """The Python files among them without the tests of the agent: those to be delivered, and what they import."""
+        chosen: dict[str, str] = {}
+        waiting = [name for name in made if name in self.solution and name.endswith(".py")]
+        while waiting:
+            name = waiting.pop()
+            chosen[name] = made[name]
+            for module in re.findall(r"^\s*(?:from|import)\s+\.?([\w.]+)", made[name], re.M):
+                path = module.replace(".", "/")
+                waiting += {f"{path}.py", f"{path}/__init__.py"} & (made.keys() - chosen.keys())
+        return chosen
 
 
 def texts(folder: Path) -> dict[str, str]:
@@ -399,12 +411,11 @@ RULES = "E4,E7,E9,F,W,B,BLE,C90,S,PL,SIM,RET,ARG,PERF,TRY"
 NOT_COUNTED = "S101,S311,PLR2004,TRY003,S603,S607,W292,W293,W291,E402"  # matters of taste, and what a small program may do
 
 
-def quality(files: dict[str, str]) -> dict[str, float]:
-    """Code without blank lines and comments, findings of Ruff and the mean complexity of a function, by Radon."""
+def quality(code: dict[str, str]) -> dict[str, float]:
+    """Lines without blank ones and comments, findings of Ruff and the mean complexity of a function, by Radon."""
     from radon.complexity import cc_visit
     from radon.raw import analyze
 
-    code = {name: text for name, text in files.items() if name.endswith(".py")}
     lines = blocks = total = broken = 0
     for text in code.values():
         try:
@@ -430,7 +441,7 @@ def collect(folders: Iterable[Path]) -> None:
     rows = [json.loads(line) for folder in folders for path in sorted(folder.rglob("*.jsonl")) for line in path.read_text(encoding="utf-8").splitlines()]
     runs = sorted((row for row in rows if "checks" in row), key=lambda row: (row["model"], row["task"], row["run"], not row["skill"]))
     with ThreadPoolExecutor(4) as pool:
-        graded = list(pool.map(lambda row: {**row, **quality(row["files"]), "failed": " ".join(row["failed"])}, runs))
+        graded = list(pool.map(lambda row: {**row, **quality(Task(row["task"]).delivered(row["files"])), "failed": " ".join(row["failed"])}, runs))
     with open(TABLE, "w", encoding="utf-8", newline="") as file:
         table = csv.DictWriter(file, FIELDS, extrasaction="ignore", lineterminator="\n")
         table.writeheader()

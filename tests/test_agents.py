@@ -93,6 +93,8 @@ def test_which_files_count():
     task = next(task for task in FINAL if task.name == "tracing/across-processes")
     made = {"tracing.py": "1", "shop.py": "2", "helper.py": "3", "example.py": "4", "notes.md": "5"}
     assert task.handed_in(made) == {"tracing.py": "1", "shop.py": "2", "helper.py": "3"}
+    made |= {"tracing.py": "from ids import new\nimport json\n", "ids.py": "import hexa.small\n", "hexa/small.py": "import tracing\n", "test_tracing.py": "import tracing\n"}
+    assert set(task.delivered(task.handed_in(made))) == {"tracing.py", "shop.py", "ids.py", "hexa/small.py"}, "tests are not part of it"
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="the experiment runs on Linux")
