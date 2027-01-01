@@ -99,23 +99,39 @@ my-skill-workspace/iteration-1/eval-<name>/with_skill/      grading.json, timing
 my-skill-workspace/iteration-1/eval-<name>/without_skill/   grading.json, timing.json
 ```
 
-`grading.json` holds `assertion_results` (text, passed, evidence) and `timing.json` holds `total_tokens` and `duration_ms`. Several runs per configuration go into `run-1/`, `run-2/` folders. Then:
+`grading.json` holds `assertion_results` (text, passed, evidence) and `timing.json` holds `total_tokens` and `duration_ms`. Several runs per configuration go into `run-1/`, `run-2/` folders. `passed` is `true` or `false`. Leave it out when nobody could grade the assertion: it then counts in no rate and is listed as not graded, which is not the same as failed. Then:
 
 ```bash
 brillq-playbook benchmark my-skill-workspace/iteration-1
 ```
 
-It writes `benchmark.json` with pass rate, time and tokens per configuration and the difference the skill makes, and lists assertions that pass only with the skill, pass only without it, always pass (they measure nothing), always fail (check them), or differ between runs. `brillq-playbook validate my-skill` checks the skill and its `evals.json`.
+It writes `benchmark.json` with pass rate, time and tokens per configuration and the difference the skill makes, from four tasks on with its 95% interval: when that holds 0, the difference can be luck. It lists assertions that pass only with the skill, pass only without it, always pass (they measure nothing), always fail (check them), or differ between runs. A mark in other words, a negative time or a fraction of a token stops it with exit code 2 and the names of all such values: correct the grader, not the file. `brillq-playbook validate my-skill` checks the skill and its `evals.json`.
 
-For a table of your own, read the runs in Python. The name of the eval is the folder below the iteration, the configuration the folder below that:
+For a table of your own, let `collect` read the files. It finds every run below the iteration and knows which eval and which configuration it belongs to:
 
 ```python
 from pathlib import Path
 from brillq_playbook import collect
 
-for run in collect(Path("my-skill-workspace/iteration-1")):      # ValueError when a file cannot be read
-    print(run.eval, run.config, run.pass_rate, run.tokens, run.assertions)
-    # eval-refund with_skill 0.5 8123 {"The refund is made once": True, "The refund is logged": False}
+runs = collect(Path("my-skill-workspace/iteration-1"))          # ValueError that names every value that cannot be a result
+for run in runs:
+    print(run.eval, run.config, run.pass_rate, run.tokens, run.assertions, run.ungraded)
+    # eval-refund with_skill 0.5 8123 {"The refund is made once": True, "The refund is logged": False} []
+    # pass_rate is None when nobody graded the run
+
+def outcomes(config: str) -> dict[tuple[str, str], list[bool]]:
+    """For each assertion of each eval whether it passed, run by run."""
+    found: dict[tuple[str, str], list[bool]] = {}
+    for run in runs:
+        if run.config == config:
+            for text, passed in run.assertions.items():
+                found.setdefault((run.eval, text), []).append(passed)
+    return found
+
+having, without = outcomes("with_skill"), outcomes("without_skill")
+both = having.keys() & without.keys()
+helps = sorted(key for key in both if all(having[key]) and not any(without[key]))
+says_nothing = sorted(key for key in both if all(having[key]) and all(without[key]))
 ```
 
 ## Gotchas

@@ -12,12 +12,12 @@ on:
         default: '["gemma-4-e4b", "gpt-oss-20b", "granite-4.2-8b", "ministral-3-8b", "qwen-3.5-9b"]'
       parts:
         description: Parts of the tasks, as a JSON list; every part runs on a machine of its own
-        default: '["1/6", "2/6", "3/6", "4/6", "5/6", "6/6"]'
+        default: '["1/12", "2/12", "3/12", "4/12", "5/12", "6/12", "7/12", "8/12", "9/12", "10/12", "11/12", "12/12"]'
       options:
         description: More options for validation/agents.py ask, for example --trial --repeat 1
         default: ""
       earlier:
-        description: Number of an earlier run, to put its results together. No agent works then.
+        description: Numbers of earlier runs, with blanks between them, to put their results together. No agent works then.
         default: ""
       machines:
         description: How many machines may work side by side. Fewer leave room for the tests of other repositories.
@@ -59,7 +59,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: runs-${{ strategy.job-index }}
+          name: runs-${{ strategy.job-index }}-${{ github.run_attempt }}
           path: runs
 
   collect:
@@ -76,13 +76,11 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
-      - uses: actions/download-artifact@v8
-        with:
-          pattern: runs-*
-          merge-multiple: true
-          path: runs
-          run-id: ${{ inputs.earlier || github.run_id }}
-          github-token: ${{ github.token }}
+      - name: Get the runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUNS: ${{ inputs.earlier || github.run_id }}
+        run: for run in $RUNS; do gh run download "$run" --repo "$GITHUB_REPOSITORY" --pattern "runs-*" --dir "runs/$run"; done
       - name: Install
         run: python -m pip install -r validation/agents-requirements.txt
       - name: Collect
@@ -112,13 +110,14 @@ jobs:
       - name: Push
         env:
           TOKEN: ${{ github.token }}
-          RUN: ${{ inputs.earlier || github.run_id }}
+          RUNS: ${{ inputs.earlier || github.run_id }}
         run: |
           cd page
-          printf '# Agents with and without the skills\n\nEvery word and every file of the agents that did the tasks in validation/tasks (runs/), and the tables made from them (validation/). From [this run](%s/%s/actions/runs/%s).\n' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$RUN" > README.md
+          printf '# Agents with and without the skills\n\nEvery word and every file of the agents that did the tasks in validation/tasks (runs/), and the tables made from them (validation/). They worked in:\n\n' > README.md
+          for run in $RUNS; do printf -- '- %s/%s/actions/runs/%s\n' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$run" >> README.md; done
           git init --quiet --initial-branch=runs
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add --all
-          git commit --quiet --message "Runs of agents, from run $RUN"
+          git commit --quiet --message "Runs of agents, from run $RUNS"
           git push --quiet --force "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}" runs

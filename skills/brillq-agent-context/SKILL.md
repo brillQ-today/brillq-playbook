@@ -36,9 +36,9 @@ brillq-digest table orders.csv --budget 600
 brillq-digest series traffic.csv --time time --value requests --budget 300
 ```
 
-The digest describes columns, types, missing values, distributions, categories, date ranges, correlations, trends, seasonality, level shifts and anomalies within the token budget you set, and every number in it is computed from the data. In Python: `digest_table(rows, budget=600)` and `digest_series(values, timestamps, name="load_kw", budget=300)`.
+The digest describes columns, types, units, missing values, distributions, categories, date ranges, correlations, trends, seasonality, lasting changes and anomalies within the token budget you set, and every number in it is computed from the data. In Python: `digest_table(rows, budget=600)` and `digest_series(values, timestamps, name="load_kw", budget=300)`.
 
-A digest that cannot be made to fit gives a warning and, on the command line, exit code 1. Models that read every digit as a token of its own (Gemma, Qwen and Ministral among them) need up to a quarter more than the budget, so leave room.
+A digest that cannot be made to fit gives a warning and, on the command line, exit code 1. For a model that reads every digit as a token of its own (Gemma, Qwen and Ministral among them) add `--tokens digits`, in Python `tokens="digits"`; otherwise it needs up to a quarter more than the budget.
 
 Put the digest in the context and give the agent a tool for exact values the digest does not answer, for example read-only SQL over a copy of the data. Every number that ends up in the final answer is computed in code, never by the model.
 
@@ -74,7 +74,7 @@ For each change (digest instead of raw rows, a compaction threshold, retrieval d
 - Times without a time zone lead to wrong comparisons. Name the zone and the units in column names or in the digest.
 - A limit holds for the whole prompt: instructions, markers, line breaks and the question count too. Measure the finished text, not the sum of the documents.
 - Wide tables: select the columns the task needs before making the digest.
-- Numbers formatted for people (`1,200.50` or `1.200,50`) are misread across locales. Pass plain numbers and state the unit.
+- Numbers formatted for people (`1,200.50` or `1.200,50`) are misread across locales. Pass plain numbers and state the unit. A digest reads such columns as a whole; when it says `Scale unclear in ...`, find out which reading is right and repeat it with `--decimal ,` or `--decimal .`.
 - The middle of a long context is used least. Put instructions at the start, the key data close to the question, and repeat the one constraint that must not be missed at the end.
 - A summary of a summary loses qualifiers such as "probably" or "except for". Keep the original wording of key facts in the notes file.
 - Prompt caching needs an identical prefix. Keep instructions and tool definitions unchanged between calls and append what changes.

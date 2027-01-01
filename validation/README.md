@@ -36,10 +36,10 @@ Whether an agent works better with the ten skills of this package is another que
 | share | 83.3% (80.5-85.7) | **100.0%** (99.5-100.0) |
 | **1,222 public skills break none:** reported | 0 | 0 |
 | **27 ways to break one rule:** always reported | 22 | **27** |
-| **19 changes that the specification allows:** always reported | 1 | 1 |
+| **19 changes that the specification allows:** always reported | 1 | **0** |
 
 - **What `skills-ref` lets pass.** 113 of the 129 skills have a list or another mapping inside `metadata`, which the specification calls "a map from string keys to string values". The other 16 write `allowed-tools` as a list, where it asks for a "Space-separated string". 112 of the 129 are from one collection, `NVIDIA/skills`. An empty `compatibility` and a `metadata` that is only a text pass too.
-- **The change that both report** is `metadata: {author: example}`. Braces are valid YAML. brillQ Playbook follows the reference tool here.
+- **The change that `skills-ref` reports** is `metadata: {author: example}`. Braces are valid YAML. brillQ Playbook reads them, and a note says that the reference tool does not.
 - **Without anything learned from these skills** the library finds the same 771 and reports 3 of the 19 allowed changes.
 - **The ten skills of this package** pass both tools.
 

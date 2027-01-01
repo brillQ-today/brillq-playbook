@@ -6,11 +6,13 @@ That every solution passes the checks of its task is tested by the workflow "Val
 from __future__ import annotations
 
 import ast
+import contextlib
 import importlib.util
 import json
 import sys
 import threading
 import time
+import types
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
@@ -164,6 +166,60 @@ def test_an_agent_without_the_skill_that_never_finishes(no_jail):
     assert agents.work(task, False, 1, Scripted(*["Let me think."] * 6, written=6000), 0)["replies"] == 2  # its memory is full
 
 
+def test_an_agent_that_only_says_that_it_has_worked(no_jail):
+    task = next(task for task in TRIAL if task.name == "trial/tools")
+    model = Scripted("Let me write results.py:\n\nAll tests pass.\n\nDONE", WRITTEN % task.solution["results.py"] + "\nDONE")
+    done = agents.work(task, True, 1, model, 0)
+    assert model.asked[1][-1]["content"].startswith("The folder holds no file of yours, so the work is not finished. There is no file")
+    assert (done["finished"], done["replies"], done["failed"]) == (True, 2, {})
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="symlinks need privileges on Windows")
+def test_a_file_takes_the_place_of_whatever_a_command_has_left_there(tmp_path):
+    (tmp_path / "outside.txt").write_text("mine", encoding="utf-8")
+    folder = tmp_path / "agent"
+    (folder / "b.py").mkdir(parents=True)
+    (folder / "a.py").symlink_to(tmp_path / "outside.txt")
+    (folder / "lib").symlink_to(tmp_path)
+    for name in ("a.py", "b.py", "lib/c.py"):
+        agents.write(folder, name, "x = 1\n")
+        assert (folder / name).read_text(encoding="utf-8") == "x = 1\n" and not (folder / name).is_symlink()
+    assert sorted(path.name for path in tmp_path.iterdir()) == ["agent", "outside.txt"]
+    assert (tmp_path / "outside.txt").read_text(encoding="utf-8") == "mine"
+
+
+def test_the_tasks_can_be_done_in_groups(tmp_path, no_jail, monkeypatch):
+    @contextlib.contextmanager
+    def answering(*_):
+        yield types.SimpleNamespace(slots=2)
+
+    monkeypatch.setattr(agents, "run", lambda *_, **__: (0, "ready"))
+    monkeypatch.setattr(agents, "answering", answering)
+    monkeypatch.setattr(agents, "choose", lambda name, *_: {"model": "m", "task": name, "chosen": "NONE"})
+    monkeypatch.setattr(agents, "work", lambda task, skill, number, *_: {
+        "model": "m", "task": task.name, "skill": skill, "run": number, "checks": 5, "failed": {}, "replies": 1, "written": 9})
+
+    def asked(**options):
+        agents.ask("m", "1/1", tmp_path, False, 2, tmp_path, **options)
+        rows = [json.loads(line) for line in (tmp_path / "m-1-of-1.jsonl").read_text(encoding="utf-8").splitlines()]
+        return {row["task"] for row in rows if "chosen" in row}, sorted((row["task"], row["run"], row["skill"]) for row in rows if "checks" in row)
+
+    names = {task.name for task in FINAL}
+    first, second = asked(only="budgets/,edits/", choices=False), asked(only="tools/")
+    assert first[0] == set() and {name.split("/")[0] for name, _, _ in first[1]} == {"budgets", "edits"} and len(first[1]) == 6 * 2 * 2
+    assert second[0] == names | set(agents.OTHER) and len(second[1]) == 3 * 2 * 2
+    assert {name for name, _, _ in asked()[1]} == names
+
+
+def test_a_file_that_cannot_be_written_is_reported(tmp_path, monkeypatch):
+    def refuse(*_):
+        raise PermissionError(1, "Operation not permitted")
+
+    monkeypatch.setattr(agents, "write", refuse)
+    seen, well = agents.act(TRIAL[0], tmp_path, {"a.py": "x = 1\n"}, [], [], 1)
+    assert "a.py could not be written: Operation not permitted." in seen and not well
+
+
 def test_questions_wait_until_the_memory_has_room_for_them():
     server = open_models.Server("gemma-4-e4b", 1, 4, 1000)
     held, seen = threading.Event(), []
@@ -241,6 +297,27 @@ def test_a_model_at_an_address_can_do_the_tasks_too(monkeypatch):
 def run_of(model, task, number, skill, failed, **values):
     return {"model": model, "task": task, "run": number, "skill": skill, "failed": failed, "checks": 10, "finished": True, "replies": 2, "read": 3000.0,
             "read_again": 1000.0, "written": 1000.0, "seconds": 100.0, "waited": 1.0, "lines": 50, "findings": 2, "complexity": 3.0, "broken": 0, **values}
+
+
+def test_a_part_that_was_done_again_counts_once(tmp_path):
+    pytest.importorskip("radon")
+    task = FINAL[0]
+    code = {name: "def ready():\n    return True\n" for name in task.solution if name.endswith(".py")}
+
+    def part(name, *rows):
+        path = tmp_path / name / "model.jsonl"
+        path.parent.mkdir(parents=True)
+        path.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
+
+    def done(number, skill, failed):
+        return {**run_of("m", task.name, number, skill, failed), "files": code}
+
+    part("runs-0-1", {"model": "m", "task": task.name, "chosen": "NONE"}, done(1, True, ["check_one"]), done(1, False, ["check_one", "check_two"]))
+    part("runs-0-2", {"model": "m", "task": task.name, "chosen": task.skill}, done(1, True, []), done(1, False, ["check_one"]), done(2, True, []))
+    agents.collect([tmp_path], tmp_path)
+    found = [(run["run"], run["skill"], run["failed"]) for run in effect.runs(tmp_path)]
+    assert found == [(1, True, 0), (1, False, 1), (2, True, 0)], "the last time holds"
+    assert effect.chosen(tmp_path)["tasks for a skill"] == {"asked": 1, "right": 1}
 
 
 def test_what_the_skills_change():

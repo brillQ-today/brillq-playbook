@@ -44,9 +44,9 @@ Crashes and budget stops point at their own step; analyse them like wrong result
 brillq-culprit analyze run.json --question "the task" --expected "the correct answer"
 ```
 
-It reads the run and scores steps by evidence: failed or empty tool calls (blamed on the step that made the call), agents proceeding on assumptions, placeholder or simulated data, values no earlier step or tool produced, failures treated as success, repeated actions, and with the correct answer, where the wrong value first appeared and where a correct value was available but not used. Mark agents that only run tools with `--tool-agent name`, so their failures are blamed on the agent that asked for them, and tools that return nothing when all is well with `--silent-tool name`.
+It names the three most probable causes, each with its evidence and an estimated chance. Evidence is: failed or empty tool calls (blamed on the step that made the call), calls that were requested and never executed, agents proceeding on assumptions, placeholder or simulated data, values no earlier step or tool produced, failures treated as success, repeated actions, and with the correct answer, where the wrong value first appeared and where a correct value was available but not used. Mark agents that only run tools with `--tool-agent name`, so their failures are blamed on the agent that asked for them, and tools that return nothing when all is well with `--silent-tool name`.
 
-It speaks of a "Decisive step" when the evidence is strong and of a "Possible cause" when it is not. When you know which calls solve the task, from a test or a run that went well, `--expected-calls calls.json` compares the run with them; that finds wrong decisions whose calls succeeded.
+It speaks of a "Decisive step" when it has evidence and a chance of 50% or more, otherwise of a "Possible cause", which is a lead and no finding. "No evidence in the log" means that only the kind of step speaks for it. When you know which calls solve the task, from a test or a run that went well, `--expected-calls calls.json` compares the run with them; that finds wrong decisions whose calls succeeded.
 
 For mistakes that leave no textual trace (the wrong link chosen, the wrong plan), add a model judge that chooses among the shortlisted steps:
 
@@ -58,7 +58,7 @@ where `judge` is any function from prompt to text.
 
 ### 4. Read the shortlisted steps
 
-Read the top candidates in the run yourself. For each, ask: if this step had been right, would the rest of the run have succeeded? The answer is the earliest step where the answer is yes.
+Read all three in the run yourself, the first one first. For each, ask: if this step had been right, would the rest of the run have succeeded? The answer is the earliest step where the answer is yes.
 
 ### 5. Confirm by replay
 
@@ -80,7 +80,8 @@ Add the failed run as a task to the eval set (skill `brillq-agent-evals`) so the
 
 ## Gotchas
 
-- Evidence rules find mistakes that leave marks (errors, "let's assume", values from nowhere, repetition). Judgement errors that look like normal work need a judge or a person.
+- Evidence rules find mistakes that leave marks (errors, "let's assume", values from nowhere, repetition). Judgement errors that look like normal work need a judge or a person, and so do runs in which every action is one line, such as clicks on a page.
+- The percentages are estimates from other runs. Report the evidence, not only the number.
 - Automatic attribution is a shortlist, not a verdict. On the Who&When benchmark (Zhang et al., ICML 2025) the methods of its authors find the decisive step in well under half of the runs; brillq-culprit's own measured results are in its README.
 - A checker agent that approved a wrong result shares the blame but is rarely the decisive step; the error existed before it.
 - Keep failure counts by class and cause across runs. Ten failures with one cause are one fix; ten different causes point at the architecture.

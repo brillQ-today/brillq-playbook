@@ -444,6 +444,9 @@ def validate_skill(folder: Path) -> Report:
         if parsed.owner(number) in unknown:
             continue
         report.issues.append(Issue("warning", "front-matter-style", message, line=number))
+    for number, message in parsed.remarks:
+        if parsed.owner(number) == "metadata":  # elsewhere a mapping is a mistake of its own
+            report.issues.append(Issue("info", "front-matter-style", message, line=number))
     reported = {parsed.owner(number) for number, _ in parsed.problems}  # one message for one mistake
     for key in unknown:
         report.issues.append(Issue("error", "unknown-field", f"'{key}' is not a field of the Agent Skills specification", line=parsed.lines.get(key)))

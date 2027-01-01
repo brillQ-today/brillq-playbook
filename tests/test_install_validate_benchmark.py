@@ -228,8 +228,11 @@ def test_scalars_read_as_yaml_reads_them(text, value):
 @pytest.mark.parametrize("text", [
     "description: > text on the same line", "description: | text", "a: -", "a: x # c\n  y", "a: |\n    b\n  c",
     'a: "x', 'a: "x" y', 'a: "\\q"', 'a: "\\UFFFFFFFF"', "m:\n  a: 1x\n    b: 2x", "m:\n  a:\n    b: c", "m:\n  a: x\n   b: y", "m:\n  a: x\n b: y", "m:\n  a: x\n\tb: y",
-    'm:\n  a: "x', 'm:\n  a: "x" y', "m:\n  - x", "m:\n  \ta: x", "m:\n  a: x\n  ???", "m:\n  a: x\n  a: y", "\ta: b", "  a: b", "- a",
-    "a:\n- x", "a: b\n\t\nc: d", "a: [x, y]", "a: [x", "a: [x\nb: y]", "a: [x] y", "a: {b: c}", "a #b: c", "? a"])
+    'm:\n  a: "x', 'm:\n  a: "x" y', "m:\n  - x", "m:\n  \ta: x", "m:\n  a: x\n  ???", "m:\n  a: x\n  a: y", "\ta: b", "- a",
+    "  a: b\nc: d", "a: b\n  c: d", "a:\n- x", "a: b\n\t\nc: d", "a: [x, y]", "a: [x", "a: [x\nb: y]", "a: [x] y", "a #b: c", "? a",
+    "a:\tb", "a: b\tc", "a: b\t", "a: b\t# c", "a: b\n  \tc", 'a: "b"\t', "a: |\t\n  b", "a\tb: c", "a\t: b", "m:\n  a: b\tc",
+    "a: {b: c", "a: {b: c} d", "a: {b: c d: e}", "a: {b: 'c}", "a: {b: c,, d: e}", "a: {, b: c}", "a: {b: {c: d}}", "a: {b: [c]}", "a: {b: 1, b: 2}", "a: {b:\tc}", "a: {\tb: c}", "a: {b: c\td}",
+    "a: {b: c?}", "a: {b: :c}", "a: {b: - c}", "a: {b: &c d}", "a: {b\n  : c}", "a: {[b]: c}", "a: {{b: c}: d}", 'a: {b: "\\q"}', "a: " + "{b: " * 30 + "c" + "}" * 30, "m:\n  a: {b: c}", "m:\n  a: {b: c, b: d}"])
 def test_what_yaml_rejects_or_nests_is_a_problem(text):
     assert parse(f"---\n{text}\n---\n").problems
 
@@ -237,6 +240,9 @@ def test_what_yaml_rejects_or_nests_is_a_problem(text):
 @pytest.mark.parametrize("text,value", [
     ("a:\n  one\n  two", {"a": "one two"}), ("a:\n\n  # note\n  'one'\nb: x", {"a": "one", "b": "x"}), ("a:\n  >-\n  one\n  two", {"a": "one two"}),
     ("m:\n  a:\nb: c", {"m": {"a": ""}, "b": "c"}), ("a: --- b", {"a": "--- b"}), ("a: |2\n    \n    b", {"a": "  \n  b\n"}),
+    ("  a: b\n  m:\n    c: d", {"a": "b", "m": {"c": "d"}}), ("a: |\n    b\n  # c\nd: e", {"a": "b\n", "d": "e"}), ('a: "b\tc"', {"a": "b\tc"}), ("a: b # c\td", {"a": "b"}), ("a: |\n  b\tc", {"a": "b\tc\n"}),
+    ("m: {a: b, c d: 'e, f', \"g\": \"h: i\" , j:k, l: m:n,}", {"m": {"a": "b", "c d": "e, f", "g": "h: i", "j:k": "", "l": "m:n"}}), ("m: {}", {"m": {}}), ("m: { a: 'it''s', b: \"\\x41\" } # c", {"m": {"a": "it's", "b": "A"}}),
+    ("m: {\n  a: b, # c, d\n  # e\n  f: g\n    h,\n  i: 'j\n\n    k'\n}\nn: o", {"m": {"a": "b", "f": "g h", "i": "j\nk"}, "n": "o"}), ('m: {"a":b, c: "d"}', {"m": {"a": "b", "c": "d"}}),
     ('m:\n  "short name": x\n  \'it\'\'s\': y\n  example.com/team: z\n  two words : ?!', {"m": {"short name": "x", "it's": "y", "example.com/team": "z", "two words": "?!"}})])
 def test_values_on_the_next_line_and_other_keys_are_yaml(text, value):
     parsed = parse(f"---\n{text}\n---\n")
@@ -245,7 +251,8 @@ def test_values_on_the_next_line_and_other_keys_are_yaml(text, value):
 
 @pytest.mark.parametrize("value,message", [
     ("\n- one\n- two: x\n  y: z", "a list"), ("\n    - one\n\n    - two", "a list"), (" [one, # note\n  'a, b'] # note", "a list"),
-    ("\n  a:\n    b: c\n    d:\n      e: f\n  g: h", "a mapping"), ("\n  a:\n    - one\n    - two", "a list"), (" {a: b,\n  c: d}", "in braces")])
+    ("\n  a:\n    b: c\n    d:\n      e: f\n  g: h", "a mapping"), ("\n  a:\n    - one\n    - two", "a list"), (" {a: b,\n  c: {d: 1, e: [f]}}", "a mapping"), (" {a: [b, c]}", "'a' is a list"),
+    ("\n  a: {b: 1}", "a mapping")])
 def test_a_list_or_mapping_is_reported_once_at_its_key(tmp_path, value, message):
     parsed = parse(f"---\nname: x\nmetadata:{value}\nlicense: MIT\n---\n")
     [(line, text)] = parsed.problems
@@ -256,6 +263,27 @@ def test_a_list_or_mapping_is_reported_once_at_its_key(tmp_path, value, message)
     assert [i.code for i in validate_skill(folder).issues] == ["front-matter"]
     (folder / "SKILL.md").write_text(page.replace("---\n\n", f"tags:{value}\n---\n\n"), encoding="utf-8")
     assert [i.code for i in validate_skill(folder).issues] == ["unknown-field"]
+
+
+@pytest.mark.parametrize("value,message", [
+    (" {a: b", "the value in braces cannot be read, the bracket is not closed;"), (" {\n  a: b,\n  c: d\te\n}", "a tab outside of quotes, which many YAML parsers refuse; write spaces in line 5;"),
+    (" [a, b", "the value in brackets cannot be read"), (" {a: b} c", "a value starting with '{' must be quoted")])
+def test_braces_that_are_no_yaml_do_not_hide_the_next_field(value, message):
+    parsed = parse(f"---\nname: x\nmetadata:{value}\nlicense: MIT\n---\n")
+    [(line, text)] = parsed.problems
+    assert parsed.data["license"] == "MIT" and message in text and parsed.owner(line) == "metadata"
+
+
+def test_metadata_in_braces_is_right_and_gets_a_note(tmp_path):
+    folder = make_skill(tmp_path)
+    page = (folder / "SKILL.md").read_text(encoding="utf-8")
+    (folder / "SKILL.md").write_text(page.replace("---\n\n", 'metadata: {author: example, version: "1.0"}\n---\n\n'), encoding="utf-8")
+    report = validate_skill(folder)
+    assert report.ok and [(i.level, i.code) for i in report.issues] == [("info", "front-matter-style")] and "skills-ref refuses" in report.issues[0].message
+    assert main(["validate", str(folder), "--fail-on", "warning"]) == 0
+    (folder / "SKILL.md").write_text(page.replace("---\n\n", "metadata: {\nauthor: example, version: 1.0\n}\n---\n\n"), encoding="utf-8")
+    found = [(i.level, i.line, i.message) for i in validate_skill(folder).issues]
+    assert [level for level, _, _ in found] == ["warning", "warning", "info"] and "must be indented" in found[0][2] and "'1.0' as a number" in found[1][2]
 
 
 def test_one_message_for_one_mistake(tmp_path):
@@ -583,7 +611,12 @@ def test_commands_and_imports_in_the_skills_exist(skill):
     commands = re.findall(r"^brillq-(\w+) (.+?)(?:\s+#.*)?$", text, re.M)
     calls = re.findall(r"^```python\n(.*?)^```", text, re.M | re.S)
     imports = [node for code in calls for node in ast.walk(ast.parse(code)) if isinstance(node, ast.ImportFrom)]
-    tools = {name for name, _ in commands} | {str(node.module).removeprefix("brillq_") for node in imports}
+    own = [node for node in imports if str(node.module).startswith("brillq_")]
+    for node in imports:
+        if str(node.module).partition(".")[0] in sys.stdlib_module_names:
+            module = importlib.import_module(str(node.module))
+            assert not [a.name for a in node.names if not hasattr(module, a.name)], ast.unparse(node)
+    tools = {name for name, _ in commands} | {str(node.module).partition(".")[0].removeprefix("brillq_") for node in own}
     missing = {name for name in tools if not _tool(name)}
     environment = {**os.environ, "PYTHONPATH": os.pathsep.join(p for p in sys.path if p)}
     for name, arguments in commands:
@@ -597,9 +630,16 @@ def test_commands_and_imports_in_the_skills_exist(skill):
         assert shown.returncode == 0, f"brillq-{name} {arguments}"
         for option in re.findall(r"(?<!\S)--[a-z][\w-]*", " ".join(words)):
             assert option in shown.stdout, f"brillq-{name} {words[0]} has no {option}"
-    for node in imports:
-        if str(node.module).removeprefix("brillq_") not in missing:
-            module = importlib.import_module(str(node.module))
-            assert not [a.name for a in node.names if not hasattr(module, a.name)]
-    if missing:
-        pytest.skip(f"not installed: {', '.join(sorted(missing))}")
+    without = [f"brillq-{name}" for name in sorted(missing)]
+    for node in own:
+        if str(node.module).partition(".")[0].removeprefix("brillq_") not in missing:
+            try:
+                module = importlib.import_module(str(node.module))
+            except ImportError as error:  # a part that needs another package says which extra brings it
+                extra = re.search(r"pip install \"(brillq-\w+\[\w+\])\"", str(error))
+                assert extra, ast.unparse(node)
+                without.append(extra[1])
+                continue
+            assert not [a.name for a in node.names if not hasattr(module, a.name)], ast.unparse(node)
+    if without:
+        pytest.skip(f"not installed: {', '.join(without)}")

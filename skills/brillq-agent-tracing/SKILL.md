@@ -44,9 +44,9 @@ Use the instrumentation library of your SDK or framework where one exists; add s
 - Model calls: `gen_ai.operation.name`, `gen_ai.provider.name`, `gen_ai.request.model`, and when available `gen_ai.response.model`, `gen_ai.usage.input_tokens`, `gen_ai.usage.output_tokens`, `gen_ai.response.finish_reasons`.
 - Tool executions: `gen_ai.operation.name` (`execute_tool`), `gen_ai.tool.name`, and `gen_ai.tool.call.id` when the model supplied one.
 - Agents: `gen_ai.agent.name`, and `gen_ai.conversation.id` when you have one.
-- Failures: set the span status to error and record `error.type` (exception class or error code). A failed span without `error.type` cannot be grouped.
+- Failures: set the span status to error and record `error.type` (exception class or error code). A failed span without `error.type` cannot be grouped. Leave the status of a successful span unset.
 
-Use `gen_ai.provider.name`, not the deprecated `gen_ai.system`. Cost is not a convention attribute: compute it from the token counts and your price table, in the backend or as your own attribute.
+Record numbers as numbers: a token count that is sent as text or as `17.7` is wrong. Use `gen_ai.provider.name`, not the deprecated `gen_ai.system`. Cost is not a convention attribute: compute it from the token counts and your price table, in the backend or as your own attribute.
 
 ### 4. Decide about content
 
@@ -69,9 +69,19 @@ brillq-signal check traces/*.json --strict --min-completeness 80 --min-correctne
 brillq-signal check traces.json --markdown >> "$GITHUB_STEP_SUMMARY"
 ```
 
-It checks required and recommended attributes per span type, types and known values, deprecated names, misspelled attribute names, span names and kinds, failed spans without `error.type`, recorded content (as a privacy note) and trace structure (missing parents, tool spans outside any agent, resources without `service.name`). It gives two scores: completeness (is everything there that the conventions ask for?) and correctness (does what is there have the right name, type and value?). Fix errors first, keep correctness at 100 and raise `--min-completeness` over time.
+It checks required and recommended attributes per span type, types and known values, deprecated names, misspelled attribute names, span names and kinds, failed spans without `error.type`, recorded content (as a privacy note) and trace structure (missing parents, tool spans outside any agent, resources without `service.name`). It gives two scores: completeness (is everything there that the conventions ask for?) and correctness (does what is there have the right name, type and value?). Every finding names its repair after `fix:`. Make it in the code that records the span, never in the exported file. Fix errors first, keep correctness at 100 and raise `--min-completeness` over time.
 
-Unit test for hand-made spans:
+A program that uses the OpenTelemetry SDK, by itself or through a framework, can be checked in a test without an export:
+
+```python
+from brillq_signal.otel import Checker
+
+provider.add_span_processor(checker := Checker())     # the TracerProvider of the program
+run_the_agent()
+assert checker.report().errors == [], checker.report()
+```
+
+For hand-made spans without the SDK:
 
 ```python
 from brillq_signal import lint_span, make_span

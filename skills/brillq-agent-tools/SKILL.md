@@ -43,10 +43,25 @@ Write down 5 to 10 real requests the agent must handle and the calls each one ne
 ### 3. Design results and errors
 
 - Return what the next step needs: readable names next to IDs, units, totals, and the reason when a result is empty.
-- Bound the size. Paginate or truncate and say so in the result: `showing 20 of 340 matches; pass page=2 or narrow the query`. This sentence counts toward the limit, so keep room for it before you fill the rest.
+- Bound the size, and say in the result what is missing and how to get it.
 - Offer `response_format: "concise" | "detailed"` when results can be large.
 - Errors tell the model what to change: `date must be YYYY-MM-DD, got 03/12/2026` instead of `invalid input`. In MCP, return invalid arguments and failed executions as a tool result with `isError: true`, so the model reads the message and can retry; JSON-RPC errors are for unknown tools and malformed requests.
 - Long operations return a job id at once, with a separate tool to check the status, instead of blocking past the client's timeout.
+
+The sentence about what is missing counts toward the limit too, so keep room for it before you fill the rest:
+
+```python
+def bounded(lines: list[str], most: int = 4000) -> str:
+    """Whole lines, in all at most ``most`` characters."""
+    if len("\n".join(lines)) <= most:
+        return "\n".join(lines)
+    note = "Showing {} of " + f"{len(lines)} matches. Pass page=2 or narrow the query."
+    room, shown = most - len(note.format(len(lines))), 0
+    while len(lines[shown]) + 1 <= room:          # each line with the break behind it
+        room -= len(lines[shown]) + 1
+        shown += 1
+    return "\n".join([*lines[:shown], note.format(shown)])
+```
 
 ### 4. Mark side effects
 
@@ -62,7 +77,7 @@ MCP server (stdio command, or `--url https://host/mcp` for a remote one):
 brillq-probe check --call safe -- python server.py
 ```
 
-`--call safe` also calls the tools that look read-only with missing and wrongly typed arguments, to see whether the errors help the model. Give real example calls with `--samples samples.json` to check results against `outputSchema`, size and time. Fix every error and warning and rerun until the score is 90 or more.
+`--call safe` also calls the tools that look read-only with missing and wrongly typed arguments, to see whether the errors help the model. Give real example calls with `--samples samples.json` to check results against `outputSchema`, size and time. The report has three parts. Read the security findings first. A formal error names the schema, the place in it as a JSON Pointer and what may stand there; correct the code that makes the schema. Then take the advice, and rerun until no error is left and the score is 90 or more. Token numbers are estimates unless you name a tokenizer, as in `--tokens gpt-4o`.
 
 Definitions kept as JSON, for any framework:
 

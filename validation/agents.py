@@ -67,6 +67,8 @@ python name.py
 
 After each reply you see what came out. When the folder holds example.py, it runs by itself after each reply that writes a file, and you see its output too.
 
+Say little: outside of files and commands at most three sentences in a reply.
+
 You have at most {REPLIES} replies of at most {LONGEST:,} tokens each. An example.py shows only a part of what is asked for. So before you finish, go through the task sentence by sentence and test every requirement with a small program of your own, also at its limits. When the work is finished, reply with the one word DONE. Your files are then checked against every requirement of the task."""
 LOADED = """
 
@@ -212,10 +214,17 @@ def folder_with(files: dict[str, str]) -> Path:
 
 
 def write(folder: Path, name: str, text: str) -> None:
+    """Puts a file there, in place of whatever a command of the guest has left under this name."""
     path = folder / name
     for parent in reversed(path.relative_to(folder).parents[:-1]):
-        (folder / parent).mkdir(exist_ok=True)
-        (folder / parent).chmod(0o777)
+        place = folder / parent
+        if place.is_symlink() or not place.is_dir():
+            place.unlink(missing_ok=True)
+            place.mkdir()
+            place.chmod(0o777)
+    if path.is_dir() and not path.is_symlink():
+        shutil.rmtree(path)
+    path.unlink(missing_ok=True)  # it may belong to the guest or lead out of the folder, so it is not written over
     path.write_bytes(text.encode())
     path.chmod(0o666)
 
@@ -337,14 +346,15 @@ def work(task: Task, skill: bool, number: int, server: Any, slot: int) -> dict[s
         answer, well = act(task, folder, files, commands, cut, used["replies"])
         used["waited"] += time.monotonic() - began
         done = bool(re.search(r"^\W*DONE\W*$", reply["text"], re.M))
+        if done and not task.handed_in(made_in(folder, task)):
+            done, answer = False, f"The folder holds no file of yours, so the work is not finished. {answer}"
         finished = done and (well or not (files or commands or cut))
         if files or commands or cut or not finished:
             messages.append({"role": "user", "content": answer})
         if reply["read"] + reply["written"] - opening > MEMORY:
             break
-    made = {name: text for name, text in texts_left(folder).items() if text != task.files.get(name)}
+    handed_in = task.handed_in(made_in(folder, task))
     shutil.rmtree(folder, ignore_errors=True)
-    handed_in = task.handed_in(made)
     return {"task": task.name, "skill": skill, "run": number, "model": server.model, "finished": finished,
             **{key: round(value, 1) for key, value in used.items()}, "failed": {k: v for k, v in grade(task, handed_in, guest=True, jobs=2).items() if v},
             "checks": len(task.checks), "files": handed_in, "messages": messages[2:]}
@@ -361,8 +371,12 @@ def act(task: Task, folder: Path, files: dict[str, str], commands: list[str], cu
             seen.append("example.py belongs to the task and stays as it is. Give your own programs another name.")
             well = False
         else:
-            write(folder, name, text)
-            seen.append(f"{name} is written.")
+            try:
+                write(folder, name, text)
+                seen.append(f"{name} is written.")
+            except OSError as error:
+                seen.append(f"{name} could not be written: {error.strerror}.")
+                well = False
     seen += [f"Your reply was cut off after {LONGEST:,} tokens. {name} was not written." for name in cut]
     if files and "example.py" in task.files and not any("example.py" in command for command in commands):
         commands = [*commands, "python example.py"]
@@ -377,8 +391,8 @@ def act(task: Task, folder: Path, files: dict[str, str], commands: list[str], cu
     return "\n\n".join([*seen, f"{left} {'reply is' if left == 1 else 'replies are'} left."]), well
 
 
-def texts_left(folder: Path) -> dict[str, str]:
-    """The text files in the folder of an agent."""
+def made_in(folder: Path, task: Task) -> dict[str, str]:
+    """The text files that the agent has written or changed."""
     found = {}
     for path in sorted(folder.rglob("*")):
         name = path.relative_to(folder).as_posix()
@@ -387,7 +401,7 @@ def texts_left(folder: Path) -> dict[str, str]:
                 text = path.read_bytes().decode()
             except (OSError, UnicodeDecodeError):
                 continue
-            if len(text) < 200_000:
+            if len(text) < 200_000 and text != task.files.get(name):
                 found[name] = text
     return found
 
@@ -401,7 +415,7 @@ def choose(name: str, opening: str, server: Any, slot: int) -> dict[str, Any]:
     return {"task": name, "model": server.model, "chosen": named[0] if len(named) == 1 else "NONE" if "NONE" in reply["text"] and not named else "unclear"}
 
 
-def ask(model: str, part: str, out: Path, trial: bool, repeat: int, cache: Path, only: str = "", address: str = "") -> None:
+def ask(model: str, part: str, out: Path, trial: bool, repeat: int, cache: Path, only: str = "", address: str = "", choices: bool = True) -> None:
     """One model does its part of the tasks, several at a time, and every run is written down as soon as it is over."""
     number, parts = map(int, part.split("/"))
 
@@ -414,8 +428,8 @@ def ask(model: str, part: str, out: Path, trial: bool, repeat: int, cache: Path,
     empty.rmdir()
     if (code, printed) != (0, "ready"):
         raise RuntimeError(f"what the agents write cannot run apart from this machine: {printed}")
-    asked = {task.name: task for task in tasks(trial) if only in task.name}
-    openings = {**{name: task.opening for name, task in asked.items()}, **({} if trial or only else OTHER)}
+    asked = {task.name: task for task in tasks(trial) if any(name in task.name for name in only.split(","))}
+    openings = {**{task.name: task.opening for task in tasks(trial)}, **({} if trial else OTHER)} if choices else {}
     jobs: list[tuple[str, int, bool | None]] = [(name, 0, None) for name in mine(openings)]
     for pair in mine(f"{name} {i}" for name in asked for i in range(1, repeat + 1)):
         name, i = pair.split(" ")
@@ -480,7 +494,12 @@ FIELDS = ("model", "task", "skill", "run", "finished", "replies", "read", "read_
 
 
 def collect(folders: Iterable[Path], into: Path) -> None:
-    rows = [json.loads(line) for folder in folders for path in sorted(folder.rglob("*.jsonl")) for line in path.read_text(encoding="utf-8").splitlines()]
+    """One table of all runs. A part that a machine had to do again counts once: its last time, the one that is complete."""
+    last = {}
+    for path in (path for folder in folders for path in sorted(folder.rglob("*.jsonl"))):
+        for row in map(json.loads, path.read_text(encoding="utf-8").splitlines()):
+            last[row["model"], row["task"], row.get("run"), row.get("skill")] = row
+    rows = list(last.values())
     runs = sorted((row for row in rows if "checks" in row), key=lambda row: (row["model"], row["task"], row["run"], not row["skill"]))
     with ThreadPoolExecutor(4) as pool:
         graded = list(pool.map(lambda row: {**row, **quality(Task(row["task"]).delivered(row["files"])), "failed": " ".join(row["failed"])}, runs))
@@ -503,7 +522,8 @@ def main() -> int:
     asking.add_argument("--part", default="1/1", help="for example 2/6: the second of six parts")
     asking.add_argument("--out", type=Path, default=Path("runs"))
     asking.add_argument("--trial", action="store_true", help="the ten tasks for trying out, which are not in the results")
-    asking.add_argument("--only", default="", help="only tasks with this in their name")
+    asking.add_argument("--only", default="", help="only tasks with this in their name, or with one of these, as in budgets/,edits/")
+    asking.add_argument("--no-choices", action="store_true", help="do not ask which skill the model would load for each of the tasks")
     asking.add_argument("--repeat", type=int, default=REPEAT)
     asking.add_argument("--cache", type=Path, default=Path(tempfile.gettempdir()) / "open-models")
     asking.add_argument("--address", default="", help="where another model answers, for example https://api.example.com/v1")
@@ -516,7 +536,7 @@ def main() -> int:
     trying.add_argument("folder", type=Path, nargs="?")
     args = parser.parse_args()
     if args.command == "ask":
-        ask(args.model, args.part, args.out, args.trial, args.repeat, args.cache, args.only, args.address)
+        ask(args.model, args.part, args.out, args.trial, args.repeat, args.cache, args.only, args.address, not args.no_choices)
     elif args.command == "collect":
         collect(args.folders, args.into)
     elif args.command == "show":

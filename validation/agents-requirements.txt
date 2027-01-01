@@ -1,14 +1,14 @@
 # What is installed where the agents work, for those with a skill and for those without one. The skills name the brillQ
 # packages.
-brillq-culprit @ https://github.com/brillQ-today/brillq-culprit/archive/533c34d0fc0b47cb899f013418e2a1971f46048e.zip
-brillq-digest @ https://github.com/brillQ-today/brillq-digest/archive/9d50bea55a14aafc622215671be4e5fe731b40ae.zip
+brillq-culprit @ https://github.com/brillQ-today/brillq-culprit/archive/0c1e37c81674a4f7f1f0ea79535f7edcb904692b.zip
+brillq-digest @ https://github.com/brillQ-today/brillq-digest/archive/85a934008f0fff64117cfc7b1933d6e5aade8afa.zip
 brillq-flow @ https://github.com/brillQ-today/brillq-flow/archive/40f25e1a415fd26ae3c2cfeefa6f967b19474502.zip
-brillq-fuse @ https://github.com/brillQ-today/brillq-fuse/archive/cd17ea69d459ece745b9f9c3f555b39db144eb0b.zip
+brillq-fuse @ https://github.com/brillQ-today/brillq-fuse/archive/d2c1570c12833c1d494032caa7f97d3f9a9e9d35.zip
 brillq-ledger @ https://github.com/brillQ-today/brillq-ledger/archive/522d493183b612d999b072b12aafd6c74d4b39ba.zip
-brillq-patch @ https://github.com/brillQ-today/brillq-patch/archive/b1c2a1f68fef9d2b663a084848395ddb986abf1b.zip
-brillq-probe @ https://github.com/brillQ-today/brillq-probe/archive/66bde3e52c16836426fd532b8455d0e132f6b765.zip
+brillq-patch @ https://github.com/brillQ-today/brillq-patch/archive/213cbbf6a17493969094d060b716ee6feb878165.zip
+brillq-probe @ https://github.com/brillQ-today/brillq-probe/archive/ac32d401136a8fbf0ef4b037ac5397b6f97aa32c.zip
 brillq-schema @ https://github.com/brillQ-today/brillq-schema/archive/264b87bf5a7f58ca4c8125fc626442458bf1dabc.zip
-brillq-signal @ https://github.com/brillQ-today/brillq-signal/archive/88113512229870cd684dbd76c101a50e31013a63.zip
+brillq-signal @ https://github.com/brillQ-today/brillq-signal/archive/b7eb1cb5237607f1d21f4b3f016b23a161103ad7.zip
 jsonschema==4.26.0
 opentelemetry-sdk==1.46.2
 pandas==3.1.2

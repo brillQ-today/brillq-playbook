@@ -48,10 +48,11 @@ brillq-playbook = "brillq_playbook.cli:main"
 
 [tool.setuptools]
 package-dir = {"" = "src", "brillq_playbook.skills" = "skills"}
-packages = ["brillq_playbook", "brillq_playbook.skills"]
+packages = ["brillq_playbook", "brillq_playbook.assets", "brillq_playbook.skills"]
 
 [tool.setuptools.package-data]
-brillq_playbook = ["py.typed", "assets/*"]
+brillq_playbook = ["py.typed"]
+"brillq_playbook.assets" = ["*"]
 "brillq_playbook.skills" = ["**/*"]
 
 [tool.pytest.ini_options]

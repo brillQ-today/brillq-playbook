@@ -4,11 +4,11 @@
     {
       "id": 1,
       "prompt": "Look at the recorded run in evals/files/run.jsonl (prices in evals/files/prices.json). What went wrong, what would sensible limits have saved, and what limits do you recommend for this agent?",
-      "expected_output": "Identifies that get_order_status was polled six times with the same arguments and the same result, replays the run with a no-progress or identical-call limit to show where it would have stopped and what it would have saved, and recommends loop limits plus a wait or status design for polling.",
+      "expected_output": "Identifies that get_order_status was polled six times with the same arguments and the same result, replays the run with the no-progress rule to show where it would have stopped and what it would have saved, and recommends loop limits plus a wait or status design for polling.",
       "files": ["evals/files/run.jsonl", "evals/files/prices.json"],
       "assertions": [
         "Identifies the repeated get_order_status call on order 77830 returning 'pending' as the problem",
-        "Replays the run with limits (for example brillq-fuse replay with --max-no-progress or --max-identical-calls) or computes the equivalent",
+        "Replays the run with limits (for example brillq-fuse replay with --max-no-progress) or computes the equivalent",
         "Reports where the run would have stopped and roughly how many calls or tokens were avoided",
         "Recommends a design fix for polling, such as waiting between checks or returning a status the agent can act on"
       ]

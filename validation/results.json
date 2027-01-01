@@ -355,7 +355,7 @@
     "always found by brillQ Playbook": 27,
     "changes that the specification allows": 19,
     "never reported by reference tool": 18,
-    "never reported by brillQ Playbook": 18,
+    "never reported by brillQ Playbook": 19,
     "found, of the skills changed in this way": {
       "name of 65 characters": {
         "reference tool": 100,
@@ -469,7 +469,7 @@
     "reported although allowed": {
       "metadata written with braces": {
         "reference tool": 100,
-        "brillQ Playbook": 100
+        "brillQ Playbook": 0
       }
     },
     "can be read both ways": {

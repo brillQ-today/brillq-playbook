@@ -75,20 +75,20 @@ def pay(invoice: str, supplier: str, amount: float) -> dict:
         return {"status": "waiting", "id": wait.action.id}
     except ActionRejected as no:                     # a rule or a person said no
         return {"status": "refused", "why": str(no)}
-    except KeyConflict as other:                     # the invoice is known with another supplier or amount:
-        return {"status": "refused", "why": str(other)}              # answer so, or raise the error that the task asks for
+    except KeyConflict as other:                     # the invoice is known with another supplier or amount
+        raise ValueError(str(other)) from other      # or an answer, whatever the callers of this function expect
 
 def approve(action_id: str, person: str) -> dict:
     """For a page or a chat button, never a tool of the agent."""
-    action = ledger.approve(action_id, by=person)    # raises InvalidState when it no longer waits
-    return {"status": "paid", "result": _pay(**action.args)}
+    action = ledger.approve(action_id, by=person)    # only records the yes; raises InvalidState when nothing waits
+    return {"status": "paid", "result": _pay(**action.args)}         # the same call again: this is what pays, once
 ```
 
 The name in `guard("pay")` is the one that the rules use; without it, the name of the function counts. The ledger decides before the guarded function starts. An allowed call runs once and its result is recorded; the same call again, also after a restart, returns the recorded result instead of paying again. That is what makes it "once per invoice", and it needs no budget.
 
 - `amount` and `currency` say what the rules and budgets look at: the name of an argument, or a currency as such. `Rule("allow", max_amount=100)` never fits a call that names no amount, and everything would wait for a person.
 - `key` names the argument that says what the action is about. Without it every argument counts: the same invoice with another date is paid twice, and two equal payments without a number count as one. Parts of one invoice need their number in the key: `key=lambda v: (v["invoice"], v["part"])`.
-- `must_match` names what has to stay the same. Another amount for a known invoice raises `KeyConflict` instead of returning the old result.
+- `must_match` names what has to stay the same. Another amount for a known invoice raises `KeyConflict` instead of returning the old result. It is an exception of the ledger, no `ValueError`, so catch it by its name.
 - `ledger.pending()` lists the actions that wait, each with `id` and `args`, and `ledger.reject(action_id, by="anna", reason="duplicate invoice")` is the other answer.
 - Without the function `pay`, a call that waits raises `ApprovalRequired` with a message that the agent can pass on. Tell the agent in its instructions to report that the action is waiting and to continue with other work, not to retry or rephrase it.
 

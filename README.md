@@ -119,7 +119,7 @@ Use it to teach your coding agent to build agent systems that hold up in product
 - 🧪 **Test cases included.** Each skill ships with three evaluation cases with assertions, and input files where the task needs them.
 - 📥 **Safe install.** `brillq-playbook install --client claude` puts the skills where Claude Code reads them; folders you changed are never overwritten.
 - 🔍 **A validator for any skill.** `brillq-playbook validate` checks any Agent Skill against the specification and the usual mistakes, each with the line and what to change.
-- 📊 **A benchmark for skill evaluations.** Pass rate, time and tokens with and without the skill, from the official evaluation workspace layout.
+- 📊 **A benchmark for skill evaluations.** Pass rate, time and tokens with and without the skill, with the 95% interval of the difference, from the official evaluation workspace layout. Marks that are no marks are refused, and a missing one is not a failed one.
 
 ## 🧰 The skills
 
@@ -140,7 +140,7 @@ What sets them apart:
 
 - **Procedures, not essays.** Each skill is a checklist with defaults, a validation loop and a list of gotchas: the mistakes an agent makes when nobody tells it otherwise.
 - **Every step that can be checked is checked by a tool.** The commands and Python calls in the skills are verified against the tools' actual interfaces.
-- **Small.** About 1,000 to 1,500 tokens each, loaded only when the task needs them.
+- **Small.** About 1,300 to 2,200 tokens each, loaded only when the task needs them.
 - **Measurable.** Every skill ships with three test cases in `evals/evals.json`, in the format of the Agent Skills evaluation guide, with input files where the task needs them.
 
 ## 📦 Install
@@ -176,7 +176,7 @@ brillq-playbook validate .claude/skills --fail-on warning --json
 
 It checks the specification (front matter, name rules, the name matching the folder, field lengths, allowed fields) and what makes skills work badly in practice:
 
-- front matter that strict YAML parsers reject or read differently (an unquoted `: `, a ` #` that turns the rest into a comment, numbers and lists where text is expected), and commas between the allowed tools;
+- front matter that strict YAML parsers reject or read differently (an unquoted `: `, a ` #` that turns the rest into a comment, a tab outside of quotes, numbers and lists where text is expected), and commas between the allowed tools;
 - descriptions too short to choose by, or that never say when to use the skill;
 - bodies over 500 lines or about 5,000 tokens;
 - links to files that do not exist, absolute paths, paths and links that leave the skill folder, and as a note the paths in code that are not in the skill;
@@ -200,12 +200,13 @@ my-skill-workspace/iteration-1/eval-<name>/without_skill/run-1/    grading.json,
 brillq-playbook benchmark my-skill-workspace/iteration-1
 ```
 
-Output for an example workspace with made-up grading files (three tasks, three runs each):
+Output for an example workspace with made-up grading files (five tasks, three runs each):
 
 ```text
-with_skill       9 runs  pass rate 86% (sd 0.13)  time 42.8 s  tokens 9,700
-without_skill    9 runs  pass rate 50% (sd 0.12)  time 36.8 s  tokens 7,900
-difference               pass rate +36 points  time +6.0 s  tokens +1,800
+with_skill      15 runs  pass rate 83% (sd 0.16)  time 42.8 s  tokens 9,700
+without_skill   15 runs  pass rate 48% (sd 0.24)  time 36.8 s  tokens 7,900
+difference               pass rate +35 points  time +6.0 s  tokens +1,800
+95% interval             pass rate +3 to +67 points  time +1.0 to +11.0 s  tokens +507 to +3,093
 
 passed only with the skill:
   eval-breaking-change: gives the replacement
@@ -218,9 +219,20 @@ always pass in both (they do not measure the skill):
   ...
 always fail in both (check the assertion or the task):
   eval-empty-changelog: asks for missing information
+
+flaky (results differ between runs):
+  eval-breaking-change: links to the issue
+  ...
+not graded, so in no rate:
+  eval-security-fix/with_skill/run-3: thanks the finder
+  ...
 ```
 
 It writes `benchmark.json` with mean and standard deviation of pass rate, time and tokens per configuration, the difference over the tasks both configurations ran, and the assertion groups. `--baseline old_skill` compares against a previous version of the skill.
+
+**How sure the difference is.** Runs of one task are alike, so the interval comes from how much the tasks differ among themselves, and it takes at least four tasks. When it holds 0, the output says that the difference can be luck.
+
+**Only real marks count.** A mark is `true` or `false` (or one of the words yes, no, pass, passed, fail, failed), and a time and a number of tokens are not negative. Anything else, such as `"passed": {"result": false}` or `-5` seconds, stops the command with exit code 2 and a list of all such values with their files; no `benchmark.json` is written from them. An assertion without a mark is not a failed one: it counts in no rate and is listed as not graded. A `summary` that contradicts the marks is named.
 
 ## 🐍 In Python
 
@@ -237,7 +249,7 @@ install(bundled(), target_dir("claude"), version="0.1.0")
 ## ⚠️ Limitations
 
 - The skills are checked for format, commands and references. How much they help depends on your agent and model; measure it with the included test cases. Results of such runs are not part of this release.
-- The validator reads the subset of YAML that skill front matter uses and reports anything else as a problem instead of guessing.
+- The validator reads the subset of YAML that skill front matter uses, one-line maps such as `metadata: {author: example}` included, and reports anything else as a problem instead of guessing.
 - Token counts are estimates (about four characters per token).
 - Skills that name a brillQ tool assume it is installed; each skill says which one in its `compatibility` field.
 

@@ -24,6 +24,13 @@ def test_the_version_is_the_same_everywhere():
     assert f"\n## {stated}" in read("CHANGELOG.md")
 
 
+def test_every_folder_of_the_package_is_listed():
+    """Setuptools packs a folder that is not listed only with a warning, and one day leaves it out."""
+    listed = re.findall(r'"([^"]+)"', re.search(r"(?m)^packages = \[(.*)\]$", read("pyproject.toml"))[1])
+    folders = {path.parent for path in (ROOT / "src" / "brillq_playbook").rglob("*") if path.is_file() and path.parent.name != "__pycache__"}
+    assert sorted(listed) == sorted([*(".".join(folder.relative_to(ROOT / "src").parts) for folder in folders), "brillq_playbook.skills"])
+
+
 @pytest.mark.skipif(not (ROOT / ".github").is_dir(), reason="the source archive has no pictures")
 @pytest.mark.parametrize("name", ["README.md", "SECURITY.md", "CONTRIBUTING.md", "CHANGELOG.md"])
 def test_links_lead_somewhere(name):
