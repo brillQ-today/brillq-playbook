@@ -11,7 +11,7 @@
         "Reports that the llm_call span has no token usage, which is why cost per ticket cannot be computed",
         "Reports that the failed execute_tool span has no error.type",
         "Flags that gen_ai.input.messages records message content including what looks like card data, and recommends turning content off or redacting it",
-        "Recommends a check in CI such as brillq-signal check with a minimum coverage"
+        "Recommends a check in CI such as brillq-signal check with a minimum score"
       ]
     },
     {

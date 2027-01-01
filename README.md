@@ -252,7 +252,7 @@ Ten small tools for people who build with AI agents. Each works on its own, has 
 | [brillQ Schema](https://github.com/brillQ-today/brillq-schema) | one JSON Schema for every model provider |
 | [brillQ Digest](https://github.com/brillQ-today/brillq-digest) | tables and time series in a few hundred tokens |
 | [brillQ Patch](https://github.com/brillQ-today/brillq-patch) | applies the patches models actually write |
-| [brillQ Flow](https://github.com/brillQ-today/brillq-flow) | stops prompt injection at the tool call |
+| [brillQ Flow](https://github.com/brillQ-today/brillq-flow) | holds back tool calls that prompt injection may have caused |
 | [brillQ Ledger](https://github.com/brillQ-today/brillq-ledger) | approvals, exactly-once actions and budgets |
 | [brillQ Fuse](https://github.com/brillQ-today/brillq-fuse) | a circuit breaker for runs that loop or overspend |
 | [brillQ Signal](https://github.com/brillQ-today/brillq-signal) | checks agent traces against the OpenTelemetry conventions |

@@ -63,11 +63,11 @@ Export a trace of a test run as OTLP JSON and check it:
 
 ```bash
 brillq-signal check traces.json
-brillq-signal check traces/*.json --strict --min-coverage 80     # fails the build below 80
+brillq-signal check traces/*.json --strict --min-completeness 80 --min-correctness 100     # fails the build below them
 brillq-signal check traces.json --markdown >> "$GITHUB_STEP_SUMMARY"
 ```
 
-It checks required and recommended attributes per span type, types and known values, deprecated names, misspelled attribute names, span names and kinds, failed spans without `error.type`, recorded content (as a privacy note) and trace structure (missing parents, tool spans outside any agent, resources without `service.name`). Fix errors first; raise `--min-coverage` over time.
+It checks required and recommended attributes per span type, types and known values, deprecated names, misspelled attribute names, span names and kinds, failed spans without `error.type`, recorded content (as a privacy note) and trace structure (missing parents, tool spans outside any agent, resources without `service.name`). It gives two scores: completeness (is everything there that the conventions ask for?) and correctness (does what is there have the right name, type and value?). Fix errors first, keep correctness at 100 and raise `--min-completeness` over time.
 
 Unit test for hand-made spans:
 
