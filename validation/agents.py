@@ -44,6 +44,7 @@ from typing import Any
 HERE = Path(__file__).resolve().parent
 TASKS, SKILLS, TABLE, CHOICES = HERE / "tasks", HERE.parent / "skills", "agents.csv", "choices.csv"
 TRIAL = "trial/"  # the tasks on which the experiment was tried out; they are not in the results
+SHORT = "short/"  # requests that do not say everything: their checks also ask for what goes wrong without it
 REPEAT = 3
 REPLIES, LONGEST, MEMORY = 6, 3000, 10000  # replies of an agent, tokens of a reply, tokens of all that comes after the task
 SHOWN = 90  # a longer file is named, not shown
@@ -110,7 +111,12 @@ class Task:
 
     @property
     def skill(self) -> str:
-        return f"brillq-agent-{self.name.removeprefix(TRIAL).split('/')[0]}"
+        return f"brillq-agent-{self.name.removeprefix(TRIAL).removeprefix(SHORT).split('/')[0]}"
+
+    @property
+    def asked(self) -> int:
+        """How many of the checks are for what the request says: all of them, unless it is a short one."""
+        return sum(not name.startswith("check_needed_") for name in self.checks)
 
     @cached_property
     def brief(self) -> str:
@@ -162,9 +168,10 @@ def texts(folder: Path) -> dict[str, str]:
             if path.is_file() and "__pycache__" not in path.parts} if folder.is_dir() else {}
 
 
-def tasks(trial: bool = False) -> list[Task]:
+def tasks(kind: str = "") -> list[Task]:
+    """The tasks whose briefs name every requirement, those for trying out (``TRIAL``) or the requests of few words (``SHORT``)."""
     names = sorted(path.parent.relative_to(TASKS).as_posix() for path in TASKS.rglob("brief.md"))
-    return [Task(name) for name in names if name.startswith(TRIAL) == trial]
+    return [Task(name) for name in names if (name.startswith(kind) if kind else not name.startswith((TRIAL, SHORT)))]
 
 
 def skill_text(name: str) -> str:
@@ -415,7 +422,7 @@ def choose(name: str, opening: str, server: Any, slot: int) -> dict[str, Any]:
     return {"task": name, "model": server.model, "chosen": named[0] if len(named) == 1 else "NONE" if "NONE" in reply["text"] and not named else "unclear"}
 
 
-def ask(model: str, part: str, out: Path, trial: bool, repeat: int, cache: Path, only: str = "", address: str = "", choices: bool = True) -> None:
+def ask(model: str, part: str, out: Path, kind: str, repeat: int, cache: Path, only: str = "", address: str = "", choices: bool = True) -> None:
     """One model does its part of the tasks, several at a time, and every run is written down as soon as it is over."""
     number, parts = map(int, part.split("/"))
 
@@ -428,8 +435,8 @@ def ask(model: str, part: str, out: Path, trial: bool, repeat: int, cache: Path,
     empty.rmdir()
     if (code, printed) != (0, "ready"):
         raise RuntimeError(f"what the agents write cannot run apart from this machine: {printed}")
-    asked = {task.name: task for task in tasks(trial) if any(name in task.name for name in only.split(","))}
-    openings = {**{task.name: task.opening for task in tasks(trial)}, **({} if trial else OTHER)} if choices else {}
+    asked = {task.name: task for task in tasks(kind) if any(name in task.name for name in only.split(","))}
+    openings = {**{task.name: task.opening for task in tasks(kind)}, **({} if kind else OTHER)} if choices else {}
     jobs: list[tuple[str, int, bool | None]] = [(name, 0, None) for name in mine(openings)]
     for pair in mine(f"{name} {i}" for name in asked for i in range(1, repeat + 1)):
         name, i = pair.split(" ")
@@ -489,7 +496,7 @@ def quality(code: dict[str, str]) -> dict[str, float]:
     return {"lines": lines, "findings": len(json.loads(printed or "[]")), "complexity": round(total / blocks, 2) if blocks else 0.0, "broken": broken}
 
 
-FIELDS = ("model", "task", "skill", "run", "finished", "replies", "read", "read_again", "written", "seconds", "waited", "checks", "failed",
+FIELDS = ("model", "task", "skill", "run", "finished", "replies", "read", "read_again", "written", "seconds", "waited", "checks", "asked", "failed",
           "lines", "findings", "complexity", "broken")
 
 
@@ -502,7 +509,7 @@ def collect(folders: Iterable[Path], into: Path) -> None:
     rows = list(last.values())
     runs = sorted((row for row in rows if "checks" in row), key=lambda row: (row["model"], row["task"], row["run"], not row["skill"]))
     with ThreadPoolExecutor(4) as pool:
-        graded = list(pool.map(lambda row: {**row, **quality(Task(row["task"]).delivered(row["files"])), "failed": " ".join(row["failed"])}, runs))
+        graded = list(pool.map(lambda row: {**row, **quality(Task(row["task"]).delivered(row["files"])), "asked": Task(row["task"]).asked, "failed": " ".join(row["failed"])}, runs))
     with open(into / TABLE, "w", encoding="utf-8", newline="") as file:
         table = csv.DictWriter(file, FIELDS, extrasaction="ignore", lineterminator="\n")
         table.writeheader()
@@ -521,7 +528,8 @@ def main() -> int:
     asking.add_argument("--model", required=True)
     asking.add_argument("--part", default="1/1", help="for example 2/6: the second of six parts")
     asking.add_argument("--out", type=Path, default=Path("runs"))
-    asking.add_argument("--trial", action="store_true", help="the ten tasks for trying out, which are not in the results")
+    asking.add_argument("--trial", action="store_const", dest="kind", const=TRIAL, default="", help="the ten tasks for trying out, which are not in the results")
+    asking.add_argument("--short", action="store_const", dest="kind", const=SHORT, help="the twenty requests that do not say everything")
     asking.add_argument("--only", default="", help="only tasks with this in their name, or with one of these, as in budgets/,edits/")
     asking.add_argument("--no-choices", action="store_true", help="do not ask which skill the model would load for each of the tasks")
     asking.add_argument("--repeat", type=int, default=REPEAT)
@@ -536,13 +544,13 @@ def main() -> int:
     trying.add_argument("folder", type=Path, nargs="?")
     args = parser.parse_args()
     if args.command == "ask":
-        ask(args.model, args.part, args.out, args.trial, args.repeat, args.cache, args.only, args.address, not args.no_choices)
+        ask(args.model, args.part, args.out, args.kind, args.repeat, args.cache, args.only, args.address, not args.no_choices)
     elif args.command == "collect":
         collect(args.folders, args.into)
     elif args.command == "show":
         print(Task(args.task).opening)
     else:
-        wanted = [task for task in tasks() + tasks(trial=True) if args.task in ("all", task.name)]
+        wanted = [task for kind in ("", SHORT, TRIAL) for task in tasks(kind) if args.task in ("all", task.name)]
         failed = 0
         for task in wanted:
             results = grade(task, texts(args.folder) if args.folder else task.solution)

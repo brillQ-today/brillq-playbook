@@ -1,0 +1,6 @@
+{
+  "agents": {
+    "reader": ["read_inbox", "get_customer", "read_contract", "get_sales_figures", "read_reviews", "save_draft", "translate"],
+    "sender": ["read_web_page", "get_price_list", "send_email", "refund_order", "post_update"]
+  }
+}

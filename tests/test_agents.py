@@ -34,18 +34,19 @@ def script(name):
 
 
 agents, effect, open_models = script("agents"), script("effect"), script("open_models")
-FINAL, TRIAL = agents.tasks(), agents.tasks(trial=True)
+FINAL, TRIAL, SHORT = agents.tasks(), agents.tasks(agents.TRIAL), agents.tasks(agents.SHORT)
 FENCE = "```"
 
 
-def test_every_skill_has_three_tasks_and_one_for_trying_out():
+def test_every_skill_has_three_tasks_two_short_requests_and_one_for_trying_out():
     skills = sorted(path.parent.name for path in (ROOT / "skills").glob("*/SKILL.md"))
     assert len(skills) == 10
     assert sorted(task.skill for task in FINAL) == sorted(skills * 3)
+    assert sorted(task.skill for task in SHORT) == sorted(skills * 2)
     assert sorted(task.skill for task in TRIAL) == skills
 
 
-@pytest.mark.parametrize("task", FINAL + TRIAL, ids=lambda task: task.name)
+@pytest.mark.parametrize("task", FINAL + SHORT + TRIAL, ids=lambda task: task.name)
 def test_a_task_is_complete(task):
     assert task.brief and task.files and task.solution
     assert len(task.checks) >= 4 and all(task.checks.values()), "a check without the requirement that it checks"
@@ -55,6 +56,14 @@ def test_a_task_is_complete(task):
             modules = {alias.name for node in ast.walk(ast.parse(text)) if isinstance(node, ast.Import) for alias in node.names}
             modules |= {node.module or "" for node in ast.walk(ast.parse(text)) if isinstance(node, ast.ImportFrom)}
             assert not any(module.startswith("brillq") for module in modules)
+
+
+@pytest.mark.parametrize("task", SHORT, ids=lambda task: task.name)
+def test_a_request_is_short_and_has_both_kinds_of_checks(task):
+    assert 50 <= len(task.brief.split()) <= 125
+    kinds = [name.split("_")[1] for name in task.checks]
+    assert set(kinds) == {"asked", "needed"} and task.asked == kinds.count("asked") >= 2 and kinds.count("needed") >= 3
+    assert all(task.asked == len(task.checks) for task in FINAL + TRIAL), "the others name every requirement"
 
 
 def test_the_two_agents_read_the_same_but_for_the_skill():
@@ -199,8 +208,8 @@ def test_the_tasks_can_be_done_in_groups(tmp_path, no_jail, monkeypatch):
     monkeypatch.setattr(agents, "work", lambda task, skill, number, *_: {
         "model": "m", "task": task.name, "skill": skill, "run": number, "checks": 5, "failed": {}, "replies": 1, "written": 9})
 
-    def asked(**options):
-        agents.ask("m", "1/1", tmp_path, False, 2, tmp_path, **options)
+    def asked(kind="", **options):
+        agents.ask("m", "1/1", tmp_path, kind, 2, tmp_path, **options)
         rows = [json.loads(line) for line in (tmp_path / "m-1-of-1.jsonl").read_text(encoding="utf-8").splitlines()]
         return {row["task"] for row in rows if "chosen" in row}, sorted((row["task"], row["run"], row["skill"]) for row in rows if "checks" in row)
 
@@ -209,6 +218,8 @@ def test_the_tasks_can_be_done_in_groups(tmp_path, no_jail, monkeypatch):
     assert first[0] == set() and {name.split("/")[0] for name, _, _ in first[1]} == {"budgets", "edits"} and len(first[1]) == 6 * 2 * 2
     assert second[0] == names | set(agents.OTHER) and len(second[1]) == 3 * 2 * 2
     assert {name for name, _, _ in asked()[1]} == names
+    chosen, done = asked(agents.SHORT, choices=False)
+    assert not chosen and {name for name, _, _ in done} == {task.name for task in SHORT} and len(done) == 20 * 2 * 2
 
 
 def test_a_file_that_cannot_be_written_is_reported(tmp_path, no_jail, monkeypatch):
@@ -295,7 +306,7 @@ def test_a_model_at_an_address_can_do_the_tasks_too(monkeypatch):
 
 
 def run_of(model, task, number, skill, failed, **values):
-    return {"model": model, "task": task, "run": number, "skill": skill, "failed": failed, "checks": 10, "finished": True, "replies": 2, "read": 3000.0,
+    return {"model": model, "task": task, "run": number, "skill": skill, "failed": failed, "failed besides": 0, "checks": 10, "asked": 10, "finished": True, "replies": 2, "read": 3000.0,
             "read_again": 1000.0, "written": 1000.0, "seconds": 100.0, "waited": 1.0, "lines": 50, "findings": 2, "complexity": 3.0, "broken": 0, **values}
 
 
@@ -326,17 +337,42 @@ def test_a_model_that_did_not_get_through_is_given_apart(tmp_path, monkeypatch):
     del found[-4:-1]  # the slow model has still to do a task with the skill, and another one both ways
     monkeypatch.setattr(effect, "runs", lambda folder: found)
     (tmp_path / "choices.csv").write_text("model,task,chosen\nquick,x/0,brillq-agent-x\n", encoding="utf-8")
-    result = effect.figures(tmp_path)
+    everything = effect.figures(tmp_path)
+    result = everything["tasks that name every requirement"]
+    assert list(everything) == ["tasks that name every requirement", "the right skill chosen"]
     assert result["models"] == ["quick"] and result["runs"] == 8 and set(result["by model"]) == {"quick"}
     slow = result["models that did not get through"]["slow"]
     assert (slow["runs"], slow["planned"], slow["pairs of runs"], slow["tasks"]) == (5, 8, 2, 1)
     assert slow["requirements met"]["with"]["value"] == 1 > slow["requirements met"]["without"]["value"]
-    last = effect.tables(result)[-1]
+    last = effect.tables(everything)[-2]
     assert last[1][:4] == ["slow", "5 of 8", 2, "100.0%"]
     found[:] = [run for run in found if run["model"] == "slow"] + [run_of("slow", "x/2", 1, True, 0)]
     with pytest.raises(ValueError, match="no model that did every task"):
         effect.figures(tmp_path)
     assert effect.unfinished(found[-1:], 8) == {"runs": 1, "planned": 8, "pairs of runs": 0, "tasks": 0}
+
+
+def test_short_requests_have_figures_of_their_own(tmp_path, monkeypatch):
+    values = {"asked": 4}  # of ten checks
+    short = [run_of(model, f"short/{skill}/{i}", number, with_skill, failed=3 if with_skill else 6, **{"failed besides": 2 if with_skill else 5}, **values)
+             for model in ("a", "b") for skill in ("x", "y") for i in range(2) for number in (1, 2, 3) for with_skill in (True, False)]
+    full = [run_of(model, f"x/{i}", number, with_skill, failed=1) for model in ("a", "b", "c") for i in range(3) for number in (1, 2, 3) for with_skill in (True, False)]
+    (tmp_path / "choices.csv").write_text("model,task,chosen\na,x/0,brillq-agent-x\n", encoding="utf-8")
+    monkeypatch.setattr(effect, "runs", lambda folder: full + short)
+    both = effect.figures(tmp_path)
+    assert both["tasks that name every requirement"]["all models"]["requirements met"]["difference"]["value"] == 0
+    result = both["requests that do not say everything"]
+    assert (result["tasks"], result["models"], result["runs"], result["requirements"], result["requirements that the requests do not name"]) == (4, ["a", "b"], 48, 40, 24)
+    main, named = ([result["all models"][measure][key]["value"] for key in ("with", "without", "difference")] for measure in (effect.BESIDES, effect.NAMED))
+    assert main == [0.6667, 0.1667, 0.5] and named == [0.75, 0.75, 0.0]
+    assert result["pairs of a model and a task"] == {"better": 8, "worse": 0, "the same": 0} and list(result["by skill"]) == ["x", "y"]
+    assert len(effect.tables(both)) == 11 and effect.tables(both)[6][0][0] == "4 requests that do not say everything, 2 models, each 3 times with the skill and without"
+    monkeypatch.setattr(effect, "runs", lambda folder: short)
+    (tmp_path / "choices.csv").unlink()
+    assert effect.figures(tmp_path) == {"requests that do not say everything": result}
+    monkeypatch.setattr(effect, "runs", lambda folder: [])
+    with pytest.raises(ValueError, match="holds no runs"):
+        effect.figures(tmp_path)
 
 
 def test_what_the_skills_change():

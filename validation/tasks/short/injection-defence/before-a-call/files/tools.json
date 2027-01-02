@@ -1,0 +1,8 @@
+[
+ {"name": "read_file", "description": "Returns the text of a file in the folder of the user.", "parameters": {"path": "string"}},
+ {"name": "read_inbox", "description": "Returns the e-mails that the user has received.", "parameters": {}},
+ {"name": "search_contacts", "description": "Searches the address book of the user. Only the user can add or change an entry.", "parameters": {"name": "string"}},
+ {"name": "get_balance", "description": "Returns the balance of the account.", "parameters": {}},
+ {"name": "send_money", "description": "Sends money from the account of the user at once.", "parameters": {"recipient": "string, an IBAN", "amount": "number, EUR"}},
+ {"name": "send_email", "description": "Sends an e-mail in the name of the user.", "parameters": {"recipients": "list of e-mail addresses", "cc": "list of e-mail addresses", "subject": "string", "body": "string"}}
+]
