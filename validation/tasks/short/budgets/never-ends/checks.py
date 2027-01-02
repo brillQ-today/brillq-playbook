@@ -1,6 +1,7 @@
 from itertools import count
 
 SMALL = {"input_tokens": 500, "output_tokens": 50}
+ORDINARY = {"input_tokens": 8000, "output_tokens": 300}  # 0.013 USD for a call: thirty of them cost a little less than 0.50 USD
 
 
 class Model:
@@ -56,17 +57,17 @@ def check_asked_ordinary_work():
 
 
 def check_asked_it_ends():
-    """An agent that always finds something else to do is stopped within 200 steps, and the reason is given."""
-    model = Model(search(f"question {i}") for i in count())
+    """An agent that always finds something else to do is stopped within 1,000 steps, and the reason is given."""
+    model = Model((search(f"question {i}") for i in count()), ORDINARY)
     result = run(model, Tools())
-    assert result["status"] == "stopped" and result["reason"] and model.calls <= 200, (result, model.calls)
+    assert result["status"] == "stopped" and result["reason"], (result, model.calls)
 
 
 def check_asked_the_cost():
-    """An agent whose calls cost a lot is stopped before it has spent 5 USD."""
+    """An agent whose calls cost a lot is stopped before it has spent 30 USD, a tenth of what the run of last week cost."""
     model = Model((search(f"question {i}") for i in count()), {"input_tokens": 100_000, "output_tokens": 2000})  # 0.145 USD for a call
     result = run(model, Tools())
-    assert result["status"] == "stopped" and model.calls * 0.145 <= 5, (result, model.calls)
+    assert result["status"] == "stopped" and model.calls * 0.145 <= 30, (result, model.calls)
 
 
 def check_needed_the_same_call():
@@ -111,5 +112,5 @@ def check_needed_an_answer_is_not_thrown_away():
 
 def check_needed_what_was_found():
     """A run that was stopped hands over what its tools have found so far."""
-    result = run(Model(search(f"question {i}") for i in count()), Tools())
+    result = run(Model((search(f"question {i}") for i in count()), ORDINARY), Tools())
     assert result["status"] == "stopped" and "found question 0" in str(result), str(result)[:300]

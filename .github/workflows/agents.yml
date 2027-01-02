@@ -19,6 +19,9 @@ on:
       earlier:
         description: Numbers of earlier runs, with blanks between them, to put their results together. No agent works then.
         default: ""
+      again:
+        description: Judge the files of these runs once more, with the checks as they are, for tasks whose name begins so, for example short/
+        default: ""
       machines:
         description: How many machines may work side by side. Fewer leave room for the tests of other repositories.
         default: "18"
@@ -67,7 +70,7 @@ jobs:
     needs: work
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 60
     permissions:
       contents: read
       actions: read
@@ -82,7 +85,12 @@ jobs:
           RUNS: ${{ inputs.earlier || github.run_id }}
         run: for run in $RUNS; do gh run download "$run" --repo "$GITHUB_REPOSITORY" --pattern "runs-*" --dir "runs/$run"; done
       - name: Install
-        run: python -m pip install -r validation/agents-requirements.txt
+        run: python -m pip install . -r validation/agents-requirements.txt
+      - name: Judge once more
+        if: inputs.again != ''
+        env:
+          AGAIN: ${{ inputs.again }}
+        run: python validation/agents.py judge runs --only "$AGAIN"
       - name: Collect
         run: python validation/agents.py collect runs
       - uses: actions/upload-artifact@v7

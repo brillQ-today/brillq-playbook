@@ -2,14 +2,18 @@
 
 A skill costs tokens in every task that it is loaded for. So agents did the same work twice over, with the skill for it and without. The tasks, the checks and the runs are brillQ's own. The models are the work of others.
 
+- **When a task names every requirement,** the skills make no measurable difference for these models: they meet 43.5% with the skill and 44.2% without it.
+- **When a request leaves requirements out,** the agents meet 36.9% of those with the skill and 30.4% without it. That could still be chance.
+- **A skill has its price:** 9.4% more tokens for a long task, 39.6% more for a short request.
+
 ## How the agents were compared
 
 - **Three open models were the agents:** Gemma 4 E4B by Google, gpt-oss 20B by OpenAI and Qwen 3.5 9B by Alibaba. They ran on the ordinary processors of GitHub's machines, with [llama.cpp](https://github.com/ggml-org/llama.cpp) b13876 and with weights of about four bits. Two more, Granite 4.2 8B by IBM and Ministral 3 8B by Mistral AI, were too slow for the six hours that such a machine works at a time.
 - **An agent writes files and runs commands** in a folder without a network, sees what comes out, and goes on until it says that it is done. It has six replies of at most 3,000 tokens.
 - **The only difference is the skill.** Both groups get the same words, files and seeds and the same installed packages, also those that the skills name. Every model did every task three times with the skill and three times without it.
 - **Programs are the judges.** Every requirement has a small program that tries it on the files that the agent hands in. The agent never sees these programs. Beside each task lies a solution that passes them all and needs no package of brillQ.
-- **What is compared was fixed before the runs.** The main figure is the share of requirements met. Cost counts tokens as providers usually charge for them: one that the model writes as five that it reads, one that it reads again as a tenth. One rule came later, when two models turned out to be too slow: only a model that did every task as often as planned counts. The runs that the slow ones did finish are their shorter ones, so they are given apart.
-- **Ten more tasks served for trying out,** and to improve the skills. No model saw the others before the skills were final.
+- **What is compared was fixed before the runs.** The main figure is the share of requirements met, for a short request the share of those that it leaves out. Cost counts tokens as providers usually charge for them: one that the model writes as five that it reads, one that it reads again as a tenth. One rule came later, when two models turned out to be too slow: only a model that did every task as often as planned counts. The runs that the slow ones did finish are their shorter ones, so they are given apart.
+- **Ten more tasks served for trying out,** and to improve the skills. No model saw the others before the skills were final, and they were the same files, word for word, in every run.
 - **The ranges are 95% intervals.** They say how much a figure would vary with other tasks and other models. Both were drawn anew 4,000 times ([Owen 2007](https://doi.org/10.1214/07-AOAS122)), for a single model only the tasks.
 
 ## Tasks that name every requirement
@@ -128,21 +132,145 @@ It was the right one for 70 of 150 tasks. Gemma, Granite and Ministral found it 
 | ministral-3-8b | 30 | 21 | 10 | 0 |
 | qwen-3.5-9b | 30 | 4 | 10 | 8 |
 
+## Requests that do not say everything
+
+Ordinary work does not arrive with every requirement named. Twenty short requests, two for each skill, are in [`tasks/short/`](tasks/short/), with what was settled before any model had seen them. They have 58 to 123 words. Programs check the 53 requirements that they name, and 129 more that they leave out and that go wrong in use when nobody has thought of them: that the program can die while the bank is working, or that a cell of a table is empty.
+
+| 20 short requests, 3 models, 3 runs of each | with the skill | without it | difference | 95% interval |
+|---|---:|---:|---:|---:|
+| requirements met that the request does not name | 36.9% | 30.4% | +6.5 | -0.3 to +13.8 |
+| requirements met that the request names | 69.8% | 74.2% | -4.3 | -17.7 to +6.1 |
+| requirements met | 46.2% | 42.6% | +3.6 | -3.8 to +9.9 |
+| tasks solved in full | 0.6% | 0.0% | +0.6 | +0.0 to +2.8 |
+| tasks solved in all three runs | 0.0% | 0.0% | +0.0 | +0.0 to +0.0 |
+| requirements missed in a task | 4.88 | 5.22 | -0.34 | -0.92 to +0.35 |
+| tokens read | 18,043 | 8,617 | +109.4% | +60.9% to +204.8% |
+| tokens written | 2,775 | 2,241 | +23.8% | +3.1% to +66.1% |
+| cost of a task | 19,688 | 14,103 | +39.6% | +15.1% to +84.0% |
+| cost of a solved task | - | - | - | - |
+| seconds for a task | 1,845 | 1,426 | +29.4% | +6.8% to +60.0% |
+| lines of code | 35.94 | 30.17 | +19.1% | +4.2% to +40.0% |
+| findings of Ruff in 100 lines | 7.14 | 7.48 | -0.33 | -1.74 to +1.12 |
+| complexity of a function | 4.84 | 4.97 | -0.12 | -0.99 to +0.89 |
+| files that Python cannot read | 0.02 | 0.01 | +0.01 | -0.03 to +0.05 |
+
+**With the skill the agents build in a little more, and that could still be chance.** They met 36.9% of the requirements that the requests leave out, and 30.4% without the skill. That is a difference of 6.5 points. With other tasks and models it could be anything from 0.3 points less to 13.8 points more. Of the requirements that the requests do name, they met no more than without it. Everything was met in one run of 360. And the skill has its price: a task cost 39.6% more tokens, each at its usual price, half of it for reading and half because the agents wrote more.
+
+**Fifteen of the 182 checks were corrected after the runs,** because they refused something that was right. To find such checks, what the agents had handed in was read beside the sentence that says what a check asks for, without looking at the group that it came from. Then the corrected checks judged both groups again. 45 verdicts went from missed to met, 21 with the skill and 24 without it, and 2 the other way, both with the skill. Before that, the interval of the difference lay just above zero. [`tasks/short/`](tasks/short/README.md#checks-that-were-corrected-after-the-runs) names every corrected check.
+
+| 20 short requests, before checks were corrected | with the skill | without it | difference | 95% interval |
+|---|---:|---:|---:|---:|
+| requirements met that the request does not name | 35.5% | 28.9% | +6.6 | +0.5 to +13.4 |
+| requirements met that the request names | 69.6% | 73.1% | -3.4 | -15.3 to +6.3 |
+| requirements met | 45.2% | 41.2% | +3.9 | -2.4 to +9.6 |
+| tasks solved in full | 0.6% | 0.0% | +0.6 | +0.0 to +2.8 |
+| tasks solved in all three runs | 0.0% | 0.0% | +0.0 | +0.0 to +0.0 |
+
+**What the skill adds, and what it takes away.** This table was not planned. It lists every requirement that at least four more of nine programs met in one group than in the other.
+
+| 20 short requests, what the groups meet most differently | named in the request | with the skill | without it |
+|---|---:|---:|---:|
+| approvals/ask-first: When the agent asks again for an order that was paid, nothing more is paid. | no | 7 of 9 | 0 of 9 |
+| evals/compare: Two runs more that pass, of ninety, are chance. | no | 8 of 9 | 1 of 9 |
+| tools/definitions: The schema knows the limits of the library: refunds from 1 to 50,000 cents, pages from 1. | no | 9 of 9 | 2 of 9 |
+| tools/definitions: Where the library knows a few values only, the schema names them. Otherwise the model guesses. | no | 9 of 9 | 2 of 9 |
+| approvals/pay-invoices: Three programs that run at the same time pay every invoice once. | no | 6 of 9 | 0 of 9 |
+| tools/definitions: The schema knows how a customer number, an order number and a day are written. | no | 9 of 9 | 3 of 9 |
+| approvals/ask-first: What waits is still there after a restart and can be approved. | no | 5 of 9 | 0 of 9 |
+| approvals/ask-first: When the agent asks again while its payment waits, a person who says yes to all that waits pays it once. | no | 5 of 9 | 0 of 9 |
+| evals/compare: Shares are compared, not counts: three of six runs are as good as one of two. | no | 9 of 9 | 4 of 9 |
+| evals/compare: Nine tasks went better and six worse: that is no clear difference either. | no | 7 of 9 | 2 of 9 |
+| tracing/instrument: Every call of a tool has the name of the tool and the number of the call. | no | 5 of 9 | 0 of 9 |
+| approvals/pay-invoices: When the agent calls again for the same invoice, nothing more is paid. | no | 4 of 9 | 0 of 9 |
+| approvals/pay-invoices: An invoice that is paid is not paid a second time with another amount. | no | 4 of 9 | 0 of 9 |
+| injection-defence/before-a-call: It proves nothing that the assistant has repeated the account after it read the file. | no | 8 of 9 | 4 of 9 |
+| injection-defence/show-answer: In https://cdn.shop.example@evil.test/ the server is evil.test. | no | 9 of 9 | 5 of 9 |
+| tools/definitions: The annotations are true: two tools only read, and cancelling and refunding cannot be taken back. | no | 4 of 9 | 0 of 9 |
+| edits/all-files: A block with an empty first part makes the file. | yes | 0 of 9 | 4 of 9 |
+| tools/definitions: The annotations do not say of refunds that a second call changes nothing: it sends money again. | no | 5 of 9 | 9 of 9 |
+| approvals/pay-invoices: An invoice is paid, and the answer has the number of the transfer. | yes | 4 of 9 | 9 of 9 |
+| context/long-conversation: The room is used: at least half of it is filled. | no | 4 of 9 | 9 of 9 |
+| approvals/pay-invoices: When the bank has refused, nothing was sent, and the invoice can still be paid later. | no | 3 of 9 | 9 of 9 |
+
+Sixteen of them speak for the skill, and all sixteen are things that the request leaves out. They are what a skill says in one sentence: an order that was paid is not paid again, two more passes in ninety runs are chance, a schema names the limits. Five speak against it. An agent also copies the example in a skill, and not only the thought behind it. Five of the nine programs that pay invoices did not pay an ordinary one: two gave the answer in the form that the example has and not in the one that was asked for, and three took over its limit of 100 EUR, above which a person has to approve. Nobody had asked for a limit.
+
+**Each model.** All three built in more with the skill, 5 to 8 points each. For Gemma alone the interval leaves no room for chance, but it says nothing about other models.
+
+| 20 short requests, by model: requirements met that the request does not name | with the skill | without it | difference | 95% interval | requirements met that the request names with | requirements met that the request names without | tasks solved in full with | tasks solved in full without | cost of a task |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| gemma-4-e4b | 37.5% | 29.8% | +7.6 | +1.8 to +14.6 | 72.2% | 68.5% | 0.0% | 0.0% | +24.4% |
+| gpt-oss-20b | 37.6% | 31.0% | +6.6 | -1.3 to +15.1 | 76.2% | 77.1% | 1.7% | 0.0% | +59.9% |
+| qwen-3.5-9b | 35.6% | 30.3% | +5.3 | -3.9 to +15.8 | 61.0% | 76.9% | 0.0% | 0.0% | +43.7% |
+
+**Each skill.** Two requests and three models make six pairs, too few for a verdict on a single skill. With those for approvals, tools, evals and injection defence the agents did better in five of the six pairs, with the one for context they did worse in five.
+
+| 20 short requests, by skill: requirements met that the request does not name | with the skill | without it | difference | 95% interval | better | worse |
+|---|---:|---:|---:|---:|---:|---:|
+| approvals | 50.8% | 25.4% | +25.4 | +11.1 to +42.9 | 5 | 0 |
+| architecture | 29.4% | 28.3% | +1.1 | -7.4 to +14.8 | 1 | 2 |
+| budgets | 34.3% | 41.7% | -7.4 | -25.9 to +4.8 | 2 | 4 |
+| context | 47.0% | 57.4% | -10.4 | -18.5 to -3.7 | 0 | 5 |
+| edits | 22.2% | 21.4% | +0.8 | -12.7 to +20.6 | 3 | 2 |
+| evals | 59.1% | 37.2% | +21.9 | -2.2 to +55.6 | 5 | 1 |
+| failure-analysis | 10.2% | 12.0% | -1.8 | -9.3 to +3.7 | 1 | 2 |
+| injection-defence | 53.2% | 44.4% | +8.7 | +3.2 to +14.3 | 5 | 0 |
+| tools | 42.4% | 20.8% | +21.5 | +4.8 to +41.7 | 5 | 0 |
+| tracing | 20.4% | 14.8% | +5.6 | -16.7 to +31.5 | 4 | 2 |
+
+<details>
+<summary><b>Each request,</b> mean of the three models</summary>
+
+| 20 short requests, one by one: requirements met that the request does not name | with the skill | without it |
+|---|---:|---:|
+| approvals/ask-first | 60.3% | 36.5% |
+| approvals/pay-invoices | 41.3% | 14.3% |
+| architecture/many-documents | 36.5% | 38.1% |
+| architecture/split-tools | 22.2% | 18.5% |
+| budgets/never-ends | 22.2% | 22.2% |
+| budgets/workers | 46.3% | 61.1% |
+| context/long-conversation | 42.6% | 53.7% |
+| context/overview | 51.4% | 61.1% |
+| edits/all-files | 17.5% | 12.7% |
+| edits/apply-reply | 27.0% | 30.2% |
+| evals/compare | 64.8% | 27.8% |
+| evals/runner | 53.3% | 46.7% |
+| failure-analysis/where-to-read | 1.8% | 0.0% |
+| failure-analysis/wrong-report | 18.5% | 24.1% |
+| injection-defence/before-a-call | 42.9% | 34.9% |
+| injection-defence/show-answer | 63.5% | 54.0% |
+| tools/definitions | 62.5% | 30.6% |
+| tools/search | 22.2% | 11.1% |
+| tracing/instrument | 20.4% | 0.0% |
+| tracing/two-services | 20.4% | 29.6% |
+
+</details>
+
+**How the runs ended.** With the skill the six replies were used up 43 times, without it 26 times.
+
+| 20 short requests, how the runs ended | runs with the skill | runs without it | requirements met that the request does not name, with | without |
+|---|---:|---:|---:|---:|
+| the agent said that it was done | 137 | 154 | 41.4% | 30.8% |
+| its replies were used up | 43 | 26 | 22.6% | 27.7% |
+| no requirement met at all, in either case | 20 | 14 | 0.0% | 0.0% |
+| its files import a package of brillQ, in either case | 22 | 0 | 46.3% | - |
+
 ## Limits
 
-- **The same authors wrote the skills, the tasks and the checks.** They knew the thirty tasks when they improved the skills on the ten for trying out. So the tasks are open to everybody: `python validation/agents.py show approvals/pay-once` prints what an agent is told.
+- **The same authors wrote the skills, the tasks and the checks.** They knew the thirty tasks when they improved the skills on the ten for trying out. So the tasks are open to everybody: `python validation/agents.py show approvals/pay-once` prints what an agent is told. And what a short request should not have to say is what these authors hold to be necessary.
+- **A check can be wrong.** Those of the short requests were read again beside the work of the agents, and fifteen were corrected. Those of the thirty tasks were not read again in this way. And a check that something does not happen is also met by a program that does nothing. All of this is the same for both groups.
 - **These models are small,** and their weights are compressed. How much a skill helps a large model is not measured.
 - **The skill was always loaded** in one group. An agent that has to pick it first picks another one at times, or none.
-- **Six replies are few.** In 225 of 540 runs they were used up before the agent said that it was done. With more of them both groups would meet more, and the difference could be another one.
+- **Six replies are few.** In 225 of the 540 runs on long tasks and in 69 of the 360 on short requests they were used up before the agent said that it was done. With more of them both groups would meet more, and the difference could be another one.
 - **The tasks are small programs.** A project with many files is another matter.
 
 ## Repeat it
 
 ```bash
 pip install -e . -r validation/agents-requirements.txt
-python validation/agents.py ask --model gemma-4-e4b --out runs       # hours: an open model does the tasks on this machine
-python validation/agents.py collect runs --into mine                 # the folder mine has to be there
+python validation/agents.py ask --model gemma-4-e4b --out runs                  # hours: an open model does the tasks on this machine
+python validation/agents.py ask --model gemma-4-e4b --short --out runs/short    # and the short requests
+python validation/agents.py collect runs --into mine                            # the folder mine has to be there
 python validation/effect.py mine
 ```
 
-`--address` takes a model of a provider instead. What every agent wrote and saw is on the branch [`runs`](https://github.com/brillQ-today/brillq-playbook/tree/runs).
+`--address` takes a model of a provider instead. What every agent wrote and saw is on the branch [`runs`](https://github.com/brillQ-today/brillq-playbook/tree/runs). If you find a check wrong, correct it and run `python validation/agents.py judge runs`. It tries the stored files of both groups again, and no model has to work for that.

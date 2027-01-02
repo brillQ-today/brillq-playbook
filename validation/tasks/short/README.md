@@ -9,7 +9,7 @@ The thirty tasks in the folders beside this one name every requirement. Ordinary
 
 ## What was settled before any model had seen a request
 
-This page, the requests and their checks were stored in the repository before the first run.
+This page, the requests and their checks were stored in the repository before the first run. Only what stands under "Checks that were corrected after the runs" came later.
 
 - **The agents work as in the thirty tasks:** the same words around the request, the same packages, the same number of replies, three runs with the skill and three without it. The skills are the same files, word for word.
 - **Three open models do the work:** gemma-4-e4b, gpt-oss-20b and qwen-3.5-9b. The other two that were given the thirty tasks, granite-4.2-8b and ministral-3-8b, are too slow for the six hours that a machine of GitHub works at a time.
@@ -17,6 +17,29 @@ This page, the requests and their checks were stored in the repository before th
 - **The result is published, whatever it is.** When a check turns out to refuse something that is right, it is corrected, both groups are judged again, and the correction is named with the result.
 
 The question came up when the first results of the thirty tasks were known. There, with every requirement named, the skills made no measurable difference.
+
+## What came out
+
+[The page of the measurement](../../agents.md#requests-that-do-not-say-everything) has every figure.
+
+## Checks that were corrected after the runs
+
+The checks had refused things that were right. So everything that they had refused was read beside the sentence that each of them begins with, without looking at whether the agent had had the skill. Fifteen of them asked for more than their sentence or for something else. The corrected ones judged both groups again. The first verdicts stand beside the others in [`agents.csv`](../../agents.csv), in the column `corrected`.
+
+| Request | Check | What was wrong with it |
+|---|---|---|
+| budgets/never-ends | `it_ends` | Its calls cost next to nothing, so a run that is limited by its cost seemed to go on. They cost as much as in ordinary work, and there may be 1,000 of them instead of 200. |
+| budgets/never-ends | `the_cost` | It allowed 5 USD, a limit of its own. It allows 30 USD, a tenth of what the run of last week cost. |
+| budgets/never-ends | `what_was_found` | Its calls cost next to nothing as well. |
+| budgets/workers | `all_together`, `nobody_begins_without_money` | They refused work that ends with an error when the money is gone. Only what is spent counts. In return, the workers have to get to work at all. |
+| context/long-conversation | `no_more_than_necessary` | It refused a conversation that is too long once more, which is the business of another check. |
+| context/overview | `empty_cells` | It wanted the number of empty cells and refused the number of filled ones. It wanted the mean and refused the words that the column holds numbers. |
+| context/overview | `long_values` | It wanted the largest value, which has nothing to do with the length of the text. |
+| evals/compare | `tasks_of_one_version_only` | It refused a `ValueError` for two versions that have not done the same tasks. |
+| tools/definitions | `the_allowed_values`, `the_form_of_numbers_and_days`, `smallest_and_largest` | They looked for the limits in the schema only. The model reads the descriptions too. |
+| tools/search | `a_closed_catalogue` | It closed the catalogue in two places, and a program that had taken over the function under another name never noticed. |
+| tracing/two-services | `a_stock_that_does_not_answer` | It looked for the word "Error" in the error output only. |
+| tracing/two-services | `an_error_in_the_stock` | It sent a request without the header that carries the trace. |
 
 ## What it cannot show
 

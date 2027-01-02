@@ -108,11 +108,22 @@ brillQ ran the measurement; the skills and the other validators are the work of 
 
 ## 🧪 Do agents work better with the skills?
 
-Three open models, Gemma 4 E4B, gpt-oss 20B and Qwen 3.5 9B, did 30 tasks as agents: with the skill for the task and without it, three times each. Programs that the agents never see checked all 267 requirements. Skills, tasks and checks are our own work.
+<p align="center">
+  <picture>
+    <source media="(max-width: 700px) and (prefers-color-scheme: dark)" srcset="docs/agents-phone-dark.svg">
+    <source media="(max-width: 700px)" srcset="docs/agents-phone-light.svg">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/agents-dark.svg">
+    <img src="docs/agents-light.svg" alt="Of 100 things that a request leaves out, agents build in 37 with the skill, 30 without. What the request leaves out (129 requirements in 20 short requests): with the skill 36.9%, without it 30.4%. What the request asks for (53 requirements in the same requests): with the skill 69.8%, without it 74.2%. When the task names everything (267 requirements in 30 long tasks): with the skill 43.5%, without it 44.2%. Could still be chance: the 6.5 points at the top, somewhere between -0.3 and +13.8. And a short request costs 40% more tokens with the skill, a long task 9% more." width="100%">
+  </picture>
+</p>
 
-- **When a task names everything, the skill does not help these models.** They meet 43.5% of the requirements with it and 44.2% without it. That difference is well within the margin of error. A task costs 9.4% more tokens.
-- **The models reach their own limits first.** In 225 of 540 runs the agent used up its six replies before the work was done, and in 96 runs no requirement was met at all, with the skill about as often as without it.
-- **What a request forgets is another question.** Nobody writes that the program can die between a payment and the note about it, and a skill is there for what nobody writes. Twenty [short requests](validation/tasks/short/README.md) leave out 129 such requirements. Their plan was stored before the first run, and the result is published whatever it is.
+Three open models, Gemma 4 E4B, gpt-oss 20B and Qwen 3.5 9B, worked as agents: with the skill for the task and without it, three times each. Programs that the agents never see checked what they handed in. Skills, tasks and checks are our own work.
+
+- **When a request leaves things out, the skill helps a little, if at all.** Nobody writes that the program can die while the bank is working, and a skill is there for what nobody writes. Twenty [short requests](validation/tasks/short/README.md) leave out 129 such requirements. Agents meet 36.9% of them with the skill and 30.4% without it. That could still be chance: the 95% interval of the difference runs from -0.3 to +13.8 points.
+- **Single things change a lot, both ways.** When an agent asks again for an order that was paid, 7 of 9 programs made with the skill do not pay twice, and none of 9 made without it. Sixteen requirements gain at least four of nine programs, five lose as many. For agents also copy the example in a skill, such as a limit that nobody had asked for, and then an ordinary invoice has to wait.
+- **When a task names everything, the skill does not help these models.** In 30 long tasks they meet 43.5% of 267 requirements with it and 44.2% without it, well within the margin of error.
+- **The skill has its price, and the models have their limits.** A short request costs 39.6% more tokens with the skill, a long task 9.4% more. In 294 of 900 runs the agent used up its six replies before the work was done.
+- **Some checks were wrong at first.** Fifteen of the 182 for the short requests refused something that was right. They [were corrected](validation/tasks/short/README.md#checks-that-were-corrected-after-the-runs), and both groups were judged again. Before that, the interval ran from +0.5 to +13.4 points.
 
 [Every figure, task by task](validation/agents.md), stands beside the tasks. A larger model, such as the one you use, can do the same work: `python validation/agents.py ask --model NAME --address https://…`.
 
@@ -275,7 +286,7 @@ install(bundled(), target_dir("claude"), version="0.1.0")
 
 ## ⚠️ Limitations
 
-- How much the skills help depends on your agent and model. Three small open models did [no better with them](#-do-agents-work-better-with-the-skills) when a task named every requirement. Each skill comes with test cases, and `brillq-playbook benchmark` compares your own runs.
+- How much the skills help depends on your agent and model. Three small open models did [no better with them](#-do-agents-work-better-with-the-skills) when a task named every requirement, and a little better at most when a request left some out. Each skill comes with test cases, and `brillq-playbook benchmark` compares your own runs.
 - The validator reads the subset of YAML that skill front matter uses, one-line maps such as `metadata: {author: example}` included, and reports anything else as a problem instead of guessing.
 - Token counts are estimates, made without a tokenizer. [brillQ Probe](https://github.com/brillQ-today/brillq-probe/tree/main/validation) uses the same estimate and measures how far it is off.
 - Skills that name a brillQ tool assume it is installed; each skill says which one in its `compatibility` field.

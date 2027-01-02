@@ -324,7 +324,7 @@ def test_a_model_at_an_address_can_do_the_tasks_too(monkeypatch):
 
 def run_of(model, task, number, skill, failed, **values):
     return {"model": model, "task": task, "run": number, "skill": skill, "failed": failed, "failed besides": 0, "checks": 10, "asked": 10, "finished": True, "replies": 2, "read": 3000.0,
-            "read_again": 1000.0, "written": 1000.0, "seconds": 100.0, "waited": 1.0, "lines": 50, "findings": 2, "complexity": 3.0, "broken": 0, "packages": [], **values}
+            "read_again": 1000.0, "written": 1000.0, "seconds": 100.0, "waited": 1.0, "lines": 50, "findings": 2, "complexity": 3.0, "broken": 0, "packages": [], "missed": [], **values}
 
 
 def test_a_part_that_was_done_again_counts_once(tmp_path):
@@ -342,12 +342,41 @@ def test_a_part_that_was_done_again_counts_once(tmp_path):
         return {**run_of("m", task.name, number, skill, failed), "files": own}
 
     part("runs-0-1", {"model": "m", "task": task.name, "chosen": "NONE"}, done(1, True, ["check_one"]), done(1, False, ["check_one", "check_two"]))
-    part("runs-0-2", {"model": "m", "task": task.name, "chosen": task.skill}, done(1, True, []), done(1, False, ["check_one"]), done(2, True, []))
+    judged_again = {**done(2, False, ["check_one", "check_needed_two"]), "failed at first": ["check_one", "check_three", "check_four"]}
+    part("runs-0-2", {"model": "m", "task": task.name, "chosen": task.skill}, done(1, True, []), done(1, False, ["check_one"]), done(2, True, []), judged_again)
     agents.collect([tmp_path], tmp_path)
-    found = [(run["run"], run["skill"], run["failed"]) for run in effect.runs(tmp_path)]
-    assert found == [(1, True, 0), (1, False, 1), (2, True, 0)], "the last time holds"
-    assert [run["packages"] for run in effect.runs(tmp_path)] == [["brillq_fuse", "brillq_ledger"], [], ["brillq_fuse", "brillq_ledger"]]
+    runs = effect.runs(tmp_path)
+    assert [(run["run"], run["skill"], run["failed"]) for run in runs] == [(1, True, 0), (1, False, 1), (2, True, 0), (2, False, 2)], "the last time holds"
+    assert [run["packages"] for run in runs] == [["brillq_fuse", "brillq_ledger"], []] * 2
+    assert [run.get("at first") for run in runs] == [None, None, None, {"failed": 3, "failed besides": 0}]
+    assert {key: runs[3][key] for key in ("missed", "failed besides", "now met", "now missed")} == {"missed": ["check_needed_two", "check_one"], "failed besides": 1, "now met": 2, "now missed": 1}
     assert effect.chosen(tmp_path)["tasks for a skill"] == {"asked": 1, "right": 1}
+
+
+def test_stored_runs_can_be_judged_again(tmp_path, no_jail, capsys):
+    task = next(task for task in TRIAL if task.name == "trial/tools")
+    wrong = {"results.py": "def show(rows, most=1500):\n    return 'No rows.'\n"}
+    missed = {name: "AssertionError" for name in task.checks if name != "check_no_rows"}
+    line = "a\u2028b"  # a line break for Python, but not one between two runs
+    rows = [
+        {"model": "m", "task": task.name, "chosen": "NONE"},
+        {"model": "m", "task": task.name, "run": 1, "checks": 5, "files": task.solution, "failed": {"check_no_rows": line}},  # a check refused it that has been corrected
+        {"model": "m", "task": task.name, "run": 2, "checks": 5, "files": wrong, "failed": missed},
+        {"model": "m", "task": task.name, "run": 3, "checks": 5, "files": wrong, "failed": {}},
+        {"model": "m", "task": "trial/edits", "run": 1, "checks": 5, "files": {}, "failed": {}},
+    ]
+    path = tmp_path / "77" / "m-1-of-1.jsonl"
+    path.parent.mkdir()
+    path.write_text("".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows), encoding="utf-8")
+    for _ in range(2):  # the second time finds nothing to change, and the first verdict is still there
+        agents.judge([tmp_path], "trial/tools")
+        again = agents.stored([tmp_path])[path]
+        assert [row for row in again if row.get("run") not in (1, 3)] == [rows[0], rows[2]] and again[4] == rows[4]
+        assert again[1] == {**rows[1], "failed": {}, "failed at first": {"check_no_rows": line}}
+        assert again[3]["failed"].keys() == missed.keys() and again[3]["failed at first"] == {}
+    first, second = capsys.readouterr().out.splitlines()
+    assert first == "runs judged again: 3, with other verdicts: 2 (from missed to met: 1, from met to missed: 4)"
+    assert second == "runs judged again: 3, with other verdicts: 0 (from missed to met: 0, from met to missed: 0)"
 
 
 def test_a_model_that_did_not_get_through_is_given_apart(tmp_path, monkeypatch):
@@ -407,14 +436,50 @@ def test_short_requests_have_figures_of_their_own(tmp_path, monkeypatch):
         effect.figures(tmp_path)
 
 
+def test_what_the_checks_said_before_they_were_corrected():
+    found = [run_of("a", f"short/x/{i}", number, with_skill, failed=2, **{"failed besides": 2}, asked=5) for i in range(2) for number in (1, 2, 3) for with_skill in (True, False)]
+    measures = [effect.BESIDES, effect.NAMED, "tasks solved in full", "cost of a task"]
+    assert "before checks were corrected" not in effect.experiment(found, measures)
+    for run in found[:3]:
+        run.update({"at first": {"failed": 4, "failed besides": 3}, "now met": 2, "now missed": 0})
+    result = effect.experiment(found, measures)
+    earlier = result["before checks were corrected"]
+    assert earlier["verdicts changed"] == {"now met": {"with": 4, "without": 2}, "now missed": {"with": 0, "without": 0}} and list(earlier)[1:] == measures[:3]
+    assert [result["all models"][effect.BESIDES][arm]["value"] for arm in ("with", "without")] == [0.6, 0.6]
+    assert [earlier[effect.BESIDES][arm]["value"] for arm in ("with", "without")] == [0.5333, 0.5667]
+    [rows] = [rows for rows in effect.of_experiment(result, "short requests") if "before" in rows[0][0]]
+    assert rows[0][0] == "2 short requests, before checks were corrected" and rows[1][:3] == [effect.BESIDES, "53.3%", "56.7%"]
+
+
+def test_requirements_that_the_groups_meet_most_differently():
+    task, often, seldom, asked = "short/tools/search", "check_needed_a_closed_catalogue", "check_needed_nothing_found", "check_asked_the_products"
+    missed = {(1, True): [asked], (2, True): [asked, seldom], (3, True): [], (1, False): [often], (2, False): [often], (3, False): []}
+    found = [{**run_of("a", task, number, skill, 0, asked=5), "missed": own} for (number, skill), own in missed.items()]
+    assert [(row["named"], row["with"], row["without"], row["runs"]) for row in effect.apart(found[:2] + found[3:5])] == [(False, 2, 0, 2), (False, 1, 2, 2), (True, 0, 2, 2)]
+    assert effect.apart(found) == [
+        {"task": task, "requirement": effect.sentence(task, often), "named": False, "with": 3, "without": 1, "runs": 3},
+        {"task": task, "requirement": effect.sentence(task, asked), "named": True, "with": 1, "without": 3, "runs": 3}]
+    assert effect.sentence(task, often).endswith(".") and '"' not in effect.sentence(task, often)
+    result = effect.experiment(found, [effect.BESIDES, effect.NAMED, "tasks solved in full", "cost of a task"])
+    assert effect.of_experiment(result, "short requests")[-1] == [
+        ["1 short requests, what the groups meet most differently", "named in the request", "with the skill", "without it"],
+        [f"tools/search: {effect.sentence(task, often)}", "no", "3 of 3", "1 of 3"], [f"tools/search: {effect.sentence(task, asked)}", "yes", "1 of 3", "3 of 3"]]
+
+
 def test_the_page_shows_the_stored_figures():
     stored = json.loads((ROOT / "validation" / "results.json").read_text(encoding="utf-8"))[effect.NAME]
     page = effect.PAGE.read_text(encoding="utf-8")
     assert effect.page(page, stored) == page, "python validation/effect.py --page writes the tables anew"
     shown = "\n".join(effect.markdown(rows) for rows in effect.tables(stored))
-    told = re.sub(r"(?m)^\|.*", "", page) + re.search(r"(?s)## 🧪 Do agents work better with the skills\?\n.*?(?=\n## )", (ROOT / "README.md").read_text(encoding="utf-8"))[0]
+    section = re.search(r"(?s)## 🧪 Do agents work better with the skills\?\n.*?(?=\n## )", (ROOT / "README.md").read_text(encoding="utf-8"))[0]
+    told = re.sub(r"(?m)^\|.*", "", page) + re.sub(r"<[^>]+>", "", section)  # what the picture says stands in tests/test_project.py
     shares = re.compile(r"\d+(?:\.\d+)?%")
     assert set(shares.findall(told)) - {"95%"} <= set(shares.findall(shown)), "every share in the words stands in a table"
+    changed = stored["requests that do not say everything"]["before checks were corrected"]["verdicts changed"]
+    met, missed = ([*own.values()] for own in changed.values())
+    assert f"{sum(met)} verdicts went from missed to met, {met[0]} with the skill and {met[1]} without it, and {sum(missed)} the other way" in page
+    short = [run for run in effect.runs(ROOT / "validation") if run["task"].startswith(effect.SHORT)]
+    assert f"in {sum(not run['finished'] for run in short)} of the {len(short)} on short requests" in page
 
 
 def test_what_the_skills_change():

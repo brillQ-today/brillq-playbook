@@ -1,4 +1,5 @@
 import re
+import sys
 
 import catalogue
 from search import search_products
@@ -81,7 +82,9 @@ def check_needed_a_closed_catalogue():
     def closed(*_, **__):
         raise RuntimeError("the catalogue is closed for maintenance until 6 o'clock")
 
-    catalogue.search = closed
-    if hasattr(search_products, "__globals__") and "search" in search_products.__globals__:
-        search_products.__globals__["search"] = closed  # from catalogue import search
+    original, catalogue.search = catalogue.search, closed
+    for module in list(sys.modules.values()):
+        for name, value in list(getattr(module, "__dict__", {}).items()):
+            if value is original:  # from catalogue import search, also under another name
+                setattr(module, name, closed)
     told("maintenance", query="lamp")

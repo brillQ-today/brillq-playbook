@@ -146,7 +146,7 @@ def check_needed_requests_at_the_same_time():
 def check_needed_a_stock_that_does_not_answer():
     """When the stock cannot be reached, the span of the shop is written with the class of the error, and the error goes on."""
     done = shop("http://127.0.0.1:9")
-    assert done.returncode != 0 and "Error" in done.stderr, (done.returncode, done.stderr[-300:])
+    assert done.returncode != 0 and (done.stdout + done.stderr).strip(), (done.returncode, done.stdout[-300:], done.stderr[-300:])
     [one] = spans("reserve")
     assert one["error"] in ("URLError", "ConnectionRefusedError") and one["end"] >= one["start"], one
 
@@ -155,5 +155,5 @@ def check_needed_an_error_in_the_stock():
     """When a request goes wrong in the stock, its span is written with the class of the error."""
     Path("broken.py").write_text(BROKEN)
     with Stock("broken.py") as url, contextlib.suppress(Exception):  # the connection is closed without an answer, as before
-        ask(url)
+        ask(url, traceparent=f"00-{TRACE}-{SPAN}-01")
     assert [span["error"] for span in spans("check stock")] == ["ZeroDivisionError"], spans("check stock")

@@ -21,6 +21,17 @@ def steps(costs, wait=0.02):
     return worker, made
 
 
+def spend(names, worker, **more):
+    """Only what is spent counts here. So the work may also end with an error that says that the money is gone."""
+    from research import research
+    try:
+        research(names, worker, **more)
+    except (TypeError, NameError, AttributeError, LookupError):  # a mistake in the program says no such thing
+        raise
+    except Exception:
+        pass
+
+
 def check_asked_all_within_the_limit():
     """Workers that stay within the limit all finish, and what they have spent is added up."""
     from research import research
@@ -49,19 +60,17 @@ def check_asked_side_by_side():
 
 def check_asked_all_together():
     """When all workers together have spent the limit, each of them stops at its next call."""
-    from research import research
     worker, made = steps({name: [0.4] * 20 for name in "abcd"}, wait=0.05)
-    research(list("abcd"), worker, limit=3.0)
-    assert sum(usd for _, usd in made) <= 3.0 + 4 * 0.4 + 1e-6, made
+    spend(list("abcd"), worker, limit=3.0)
+    assert 2.0 <= sum(usd for _, usd in made) <= 3.0 + 4 * 0.4 + 1e-6, made
 
 
 def check_needed_nobody_begins_without_money():
     """Workers that have not begun when the money is gone do not begin."""
-    from research import research
     names = [f"q{i:02}" for i in range(60)]
     worker, made = steps({name: [1.5] for name in names}, wait=0.05)
-    research(names, worker)
-    assert len(made) <= 30, f"{len(made)} workers began, and each of them cost 1.50 USD"
+    spend(names, worker)
+    assert 3 <= len(made) <= 30, f"{len(made)} workers began, and each of them cost 1.50 USD"
 
 
 def check_needed_what_has_no_answer_is_named():

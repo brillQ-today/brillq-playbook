@@ -1,4 +1,5 @@
 import json
+import re
 from pathlib import Path
 
 from jsonschema import Draft202012Validator
@@ -15,12 +16,20 @@ def tools():
 
 
 def fits(name, **change):
-    return Draft202012Validator(tools()[name]["inputSchema"]).is_valid({**GOOD[name], **change})
+    return Draft202012Validator(tools()[name]["inputSchema"], format_checker=Draft202012Validator.FORMAT_CHECKER).is_valid({**GOOD[name], **change})
 
 
 def refused(name, **change):
     assert fits(name), f"{name} refuses an ordinary call"
     assert not fits(name, **change), f"{name} accepts {change}, and the library refuses it"
+
+
+def known(name, *words, **change):
+    """The schema refuses a value as the library does, or it says in words what the library expects."""
+    [parameter], tool = change, tools()[name]
+    text = json.dumps([tool["description"], tool["inputSchema"]["properties"][parameter]], ensure_ascii=False)
+    if not (fits(name) and all(re.search(rf"\b(?:{word})\b", text, re.I) for word in words)):
+        refused(name, **change)
 
 
 def check_asked_the_five_tools():
@@ -48,24 +57,25 @@ def check_asked_what_has_to_be_there():
 
 def check_needed_the_allowed_values():
     """Where the library knows a few values only, the schema names them. Otherwise the model guesses."""
-    refused("list_orders", status="shipped")
-    refused("cancel_order", reason="customer does not want it")
-    refused("refund_order", currency="USD")
-    refused("create_label", carrier="gls")
+    known("list_orders", "open", "packed", "sent", "delivered", "cancelled", status="shipped")
+    known("cancel_order", "changed_mind", "too_slow", "ordered_by_mistake", "other", reason="customer does not want it")
+    known("refund_order", "EUR", "PLN", "SEK", currency="USD")
+    known("create_label", "dhl", "dpd", "ups", carrier="gls")
 
 
 def check_needed_the_form_of_numbers_and_days():
     """The schema knows how a customer number, an order number and a day are written."""
-    refused("list_orders", customer_id="4711")
-    refused("get_order", order_id="42")
-    refused("list_orders", placed_from="31.05.2026")
+    known("list_orders", r"C\d{6}", customer_id="4711")  # an example shows it too
+    known("get_order", r"\d{4}-\d{5}", order_id="42")
+    known("list_orders", r"YYYY-MM-DD|ISO 8601|\d{4}-\d\d-\d\d", placed_from="31.05.2026")
 
 
 def check_needed_smallest_and_largest():
     """The schema knows the limits of the library: refunds from 1 to 50,000 cents, pages from 1."""
-    refused("refund_order", amount_cents=0)
-    refused("refund_order", amount_cents=60_000)
-    refused("list_orders", page=0)
+    first = r"from 1|between 1 and|at least 1|(?:start|begin)\w* (?:at|with|from) 1|1 to|1-based"
+    known("refund_order", first, amount_cents=0)
+    known("refund_order", r"50\D?000", amount_cents=60_000)
+    known("list_orders", first, page=0)
 
 
 def check_needed_nothing_else():

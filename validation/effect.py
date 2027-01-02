@@ -16,7 +16,7 @@ import json
 import random
 import re
 import sys
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Callable, Iterable
 from pathlib import Path
 from typing import Any
@@ -26,6 +26,7 @@ PAGE = HERE / "agents.md"
 NAME = "agents with and without the skills of this package"  # where the figures stand in results.json
 RESAMPLES = 4000
 SHORT = "short/"  # the folder of the requests that do not say everything
+APART = 0.4  # so many more of the runs of one group have to meet a requirement for it to be named
 READ_AGAIN, WRITTEN = 0.1, 5  # what a token costs that a provider still has in its memory, or that the model writes; one that it reads costs 1
 
 Run = dict[str, Any]
@@ -37,13 +38,19 @@ def load(path: Path) -> list[dict[str, str]]:
         return list(csv.DictReader(file))
 
 
+def _missed(checks: set[str]) -> dict[str, int]:
+    return {"failed": len(checks), "failed besides": sum(name.startswith("check_needed_") for name in checks)}
+
+
 def runs(folder: Path) -> list[Run]:
+    """Every run. One whose verdict is another since checks were corrected also tells what was missed at first."""
     found = []
     for row in load(folder / "agents.csv"):
         run: Run = {key: float(row[key]) for key in ("replies", "read", "read_again", "written", "seconds", "waited", "checks", "asked", "lines", "findings", "complexity", "broken")}
-        failed = row["failed"].split()
+        failed, corrected = set(row["failed"].split()), set(row["corrected"].split())
         found.append({**run, "model": row["model"], "task": row["task"], "skill": row["skill"] == "1", "run": int(row["run"]), "finished": row["finished"] == "1",
-                      "packages": row["packages"].split(), "failed": len(failed), "failed besides": sum(name.startswith("check_needed_") for name in failed)})
+                      "packages": row["packages"].split(), "missed": sorted(failed), **_missed(failed),
+                      **({"at first": _missed(failed ^ corrected), "now met": len(corrected - failed), "now missed": len(corrected & failed)} if corrected else {})})
     return found
 
 
@@ -193,6 +200,30 @@ def endings(found: list[Run], measure: str) -> dict[str, dict[str, Any]]:
     return made
 
 
+def sentence(task: str, check: str) -> str:
+    """What a check asks for, in the words that it begins with."""
+    return re.search(rf'''(?s)\ndef {check}\(.*?\):\n    """(.*?)"""''', (HERE / "tasks" / task / "checks.py").read_text(encoding="utf-8"))[1]
+
+
+def apart(found: list[Run]) -> list[dict[str, Any]]:
+    """Every requirement that far more runs of one group met than of the other, those that speak for the skill first."""
+    done = Counter((run["task"], run["skill"]) for run in found)
+    missed = Counter((run["task"], check, run["skill"]) for run in found for check in run["missed"])
+    made = []
+    for task, check in sorted({(task, check) for task, check, _ in missed}):
+        having, without = (done[task, skill] - missed[task, check, skill] for skill in (True, False))
+        if abs(having - without) >= APART * done[task, True]:
+            made.append({"task": task, "requirement": sentence(task, check), "named": check.startswith("check_asked_"), "with": having, "without": without, "runs": done[task, True]})
+    return sorted(made, key=lambda row: row["without"] - row["with"])
+
+
+def before(found: list[Run], measures: list[str]) -> dict[str, Any]:
+    """The same figures with the checks as they were before some of them were corrected, and how many verdicts that changed."""
+    arms = [[run for run in found if run["skill"] == skill] for skill in (True, False)]
+    return {"verdicts changed": {kind: dict(zip(("with", "without"), (sum(run.get(kind, 0) for run in own) for own in arms), strict=True)) for kind in ("now met", "now missed")},
+            **{measure: compare([{**run, **run.get("at first", {})} for run in found], measure) for measure in measures}}
+
+
 def experiment(everything: list[Run], measures: list[str]) -> dict[str, Any]:
     """The figures of one experiment. The first measure is the main one."""
     main = measures[0]
@@ -215,6 +246,8 @@ def experiment(everything: list[Run], measures: list[str]) -> dict[str, Any]:
         "by task": {task: {"with": whole[0], "without": whole[1]} for task in tasks
                     if (whole := [round(value, 4) for value in _compared(((arms, 1) for arms in cells([run for run in found if run["task"] == task], main).values()), False) or ()])},
         "how the runs ended": endings(found, main),
+        **({"requirements that the groups meet most differently": apart(found)} if main == BESIDES else {}),
+        **({"before checks were corrected": before(found, [measure for measure in measures if measure in SHARES])} if any("at first" in run for run in found) else {}),
         "models that did not get through": {model: unfinished(own, 2 * repeated * len(tasks), main) for model, own in slow.items()},
     }
 
@@ -266,6 +299,12 @@ def of_experiment(results: dict[str, Any], what: str) -> list[Table]:
     made.append([[f"{label}, how the runs ended", "runs with the skill", "runs without it", f"{main}, with", "without"], *(
         [end, own["with"]["runs"], own["without"]["runs"], *("-" if own[arm][main] is None else figure(main, own[arm][main]) for arm in ("with", "without"))]
         for end, own in results["how the runs ended"].items())])
+    if results.get("requirements that the groups meet most differently"):
+        made.append([[f"{label}, what the groups meet most differently", "named in the request", "with the skill", "without it"], *(
+            [f"{row['task'].removeprefix(SHORT)}: {row['requirement']}", "yes" if row["named"] else "no", *(f"{row[arm]} of {row['runs']}" for arm in ("with", "without"))]
+            for row in results["requirements that the groups meet most differently"])])
+    if "before checks were corrected" in results:
+        made.append([[f"{label}, before checks were corrected", *COLUMNS], *([measure, *text(measure, own)] for measure, own in results["before checks were corrected"].items() if measure in SHARES)])
     if results["models that did not get through"]:
         made.append([[f"{label}, models that did not get through: {main}", "runs", "both ways", *COLUMNS], *(
             [model, f"{own['runs']} of {own['planned']}", own["pairs of runs"], *(text(main, own[main]) if own["pairs of runs"] else ["-"] * 4)]

@@ -4,6 +4,7 @@
     python validation/agents.py collect runs                                     puts the runs of all parts into agents.csv and choices.csv
     python validation/agents.py show approvals/pay-once                          prints what an agent is told
     python validation/agents.py try approvals/pay-once FOLDER                    runs the checks of a task on your own files
+    python validation/agents.py judge runs --only short/                         runs the checks again on what is stored in runs, and writes it there
 
 Every task is done several times by an agent that has loaded the skill and as often by one that has not. Everything else
 is the same: the model, the words of the task, the files, the installed packages, the number of replies. An agent writes
@@ -436,7 +437,7 @@ def ask(model: str, part: str, out: Path, kind: str, repeat: int, cache: Path, o
     if (code, printed) != (0, "ready"):
         raise RuntimeError(f"what the agents write cannot run apart from this machine: {printed}")
     asked = {task.name: task for task in tasks(kind) if any(name in task.name for name in only.split(","))}
-    openings = {**{task.name: task.opening for task in tasks(kind)}, **({} if kind else OTHER)} if choices else {}
+    openings = {**{task.name: task.opening for task in tasks(kind)}, **({} if kind else OTHER)} if choices and kind != SHORT else {}
     jobs: list[tuple[str, int, bool | None]] = [(name, 0, None) for name in mine(openings)]
     for pair in mine(f"{name} {i}" for name in asked for i in range(1, repeat + 1)):
         name, i = pair.split(" ")
@@ -496,7 +497,7 @@ def quality(code: dict[str, str]) -> dict[str, float]:
     return {"lines": lines, "findings": len(json.loads(printed or "[]")), "complexity": round(total / blocks, 2) if blocks else 0.0, "broken": broken}
 
 
-FIELDS = ("model", "task", "skill", "run", "finished", "replies", "read", "read_again", "written", "seconds", "waited", "checks", "asked", "failed",
+FIELDS = ("model", "task", "skill", "run", "finished", "replies", "read", "read_again", "written", "seconds", "waited", "checks", "asked", "failed", "corrected",
           "lines", "findings", "complexity", "broken", "packages")
 
 
@@ -505,19 +506,44 @@ def packages(code: dict[str, str]) -> str:
     return " ".join(sorted({name for text in code.values() for name in re.findall(r"(?m)^[ \t]*(?:from|import)[ \t]+(brillq_\w+)", text)}))
 
 
+def stored(folders: Iterable[Path]) -> dict[Path, list[dict[str, Any]]]:
+    """What the machines have written down: one line for every run and for every choice."""
+    return {path: [json.loads(line) for line in path.read_text(encoding="utf-8").split("\n") if line] for folder in folders for path in sorted(folder.rglob("*.jsonl"))}
+
+
+def judge(folders: Iterable[Path], only: str = "") -> None:
+    """Runs the checks once more on the files that the agents have handed in, after a check was corrected. Where that
+    changes a verdict, the run keeps its first one under "failed at first"."""
+    parts = stored(folders)
+    chosen = [row for rows in parts.values() for row in rows if "checks" in row and row["task"].startswith(only)]
+
+    def changed(row: dict[str, Any]) -> tuple[int, int]:
+        """Judges one run. Gives how many requirements count as met that did not before, and the other way round."""
+        failed = {check: wrong for check, wrong in grade(Task(row["task"]), row["files"], guest=True, jobs=1).items() if wrong}
+        met, missed = len(row["failed"].keys() - failed.keys()), len(failed.keys() - row["failed"].keys())
+        if met or missed:
+            row.setdefault("failed at first", row["failed"])
+            row["failed"] = failed
+        return met, missed
+
+    with ThreadPoolExecutor(4) as pool:
+        found = list(pool.map(changed, chosen))
+    for path, rows in parts.items():
+        path.write_text("".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows), encoding="utf-8")
+    print(f"runs judged again: {len(chosen)}, with other verdicts: {sum(map(any, found))} "
+          f"(from missed to met: {sum(met for met, _ in found)}, from met to missed: {sum(missed for _, missed in found)})")
+
+
 def collect(folders: Iterable[Path], into: Path) -> None:
     """One table of all runs. A part that a machine had to do again counts once: its last time, the one that is complete."""
-    last = {}
-    for path in (path for folder in folders for path in sorted(folder.rglob("*.jsonl"))):
-        for row in map(json.loads, path.read_text(encoding="utf-8").splitlines()):
-            last[row["model"], row["task"], row.get("run"), row.get("skill")] = row
-    rows = list(last.values())
+    rows = list({(row["model"], row["task"], row.get("run"), row.get("skill")): row for part in stored(folders).values() for row in part}.values())
     runs = sorted((row for row in rows if "checks" in row), key=lambda row: (row["model"], row["task"], row["run"], not row["skill"]))
 
     def graded(row: dict[str, Any]) -> dict[str, Any]:
         task = Task(row["task"])
         code = task.delivered(row["files"])
-        return {**row, **quality(code), "asked": task.asked, "failed": " ".join(row["failed"]), "packages": packages(code)}
+        corrected = set(row["failed"]) ^ set(row.get("failed at first", row["failed"]))  # the verdict on these was another one
+        return {**row, **quality(code), "asked": task.asked, "failed": " ".join(row["failed"]), "corrected": " ".join(sorted(corrected)), "packages": packages(code)}
 
     with ThreadPoolExecutor(4) as pool:
         done = list(pool.map(graded, runs))
@@ -549,6 +575,9 @@ def main() -> int:
     collecting = commands.add_parser("collect", help="one table of all runs")
     collecting.add_argument("folders", type=Path, nargs="+")
     collecting.add_argument("--into", type=Path, default=HERE, help="folder for the tables")
+    judging = commands.add_parser("judge", help="run the checks again on the files that are stored, after a check was corrected")
+    judging.add_argument("folders", type=Path, nargs="+")
+    judging.add_argument("--only", default="", help="only tasks whose name begins with this, for example short/")
     commands.add_parser("show", help="what an agent is told").add_argument("task")
     trying = commands.add_parser("try", help="run the checks of a task on your own files, or on its solution")
     trying.add_argument("task")
@@ -558,6 +587,8 @@ def main() -> int:
         ask(args.model, args.part, args.out, args.kind, args.repeat, args.cache, args.only, args.address, not args.no_choices)
     elif args.command == "collect":
         collect(args.folders, args.into)
+    elif args.command == "judge":
+        judge(args.folders, args.only)
     elif args.command == "show":
         print(Task(args.task).opening)
     else:

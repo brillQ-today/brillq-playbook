@@ -99,9 +99,12 @@ def test_the_readme_shows_what_benchmark_prints(tmp_path, capsys):
 def test_the_measured_figures_are_shown_as_they_are():
     picture = runpy.run_path(str(ROOT / "validation" / "picture.py"))
     for theme in ("light", "dark"):
-        for name, phone in (("measured", False), ("measured-phone", True)):
-            assert read(f"docs/{name}-{theme}.svg") == picture["draw"](phone).svg(theme), "python validation/picture.py draws it again"
-    section = unescape(re.search(r"(?s)## 📏 Measured on data made by others\n.*?(?=\n## )", read("README.md"))[0]).replace('width="100%"', "")
-    assert f"{picture['VERDICT']} {picture['describe']()}" in section
+        for name, (phone, sheet) in picture["PICTURES"].items():
+            assert read(f"docs/{name}-{theme}.svg") == picture["draw"](phone, sheet).svg(theme), "python validation/picture.py draws it again"
+    shown = {}
+    for name, title in (("measured", "📏 Measured on data made by others"), ("agents", "🧪 Do agents work better with the skills?")):
+        shown[name] = unescape(re.search(rf"(?s)## {re.escape(title)}\n.*?(?=\n## )", read("README.md"))[0]).replace('width="100%"', "")
+        sheet = picture["PICTURES"][name][1]
+        assert f'src="docs/{name}-light.svg" alt="{sheet.verdict} {picture["describe"](sheet)}"' in shown[name]
     percentages = re.compile(r"\d+(?:\.\d+)?%")
-    assert set(percentages.findall(section)) <= set(percentages.findall(picture["describe"]() + read("validation/README.md")))
+    assert set(percentages.findall(shown["measured"])) <= set(percentages.findall(picture["describe"]() + read("validation/README.md")))

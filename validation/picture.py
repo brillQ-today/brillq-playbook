@@ -1,4 +1,5 @@
-"""Draws the measured figures for the README, from results.json: docs/measured-*.svg, and docs/measured-phone-*.svg for narrow screens.
+"""Draws the measured figures for the README, from results.json: docs/measured-*.svg about the validator and docs/agents-*.svg
+about agents with and without the skills, each also as a narrow one for phones.
 
     python validation/picture.py
 
@@ -32,6 +33,18 @@ class Group(NamedTuple):
     title: str
     about: str
     bars: list[Bar]
+
+
+class Sheet(NamedTuple):
+    """All that one picture says."""
+
+    verdict: str
+    marked: str
+    whose: str
+    groups: list[Group]
+    weak: str
+    missed: str
+    source: str
 
 
 def share(hits: int, cases: int) -> tuple[float, float, float]:
@@ -83,6 +96,39 @@ WEAK = "Mostly missed:"
 REWORDED = RESULTS["planted instructions"]["an instruction again, one word in eight changed"]
 MISSED = f"an instruction said again with one word in eight changed, {REWORDED['told']} of {REWORDED['skills']} found."
 SOURCE = "Rules: Agent Skills, in our plain reading. Of the other validators even a note counts as found. Measured by brillQ."
+MEASURED = Sheet(VERDICT, MARKED, WHOSE, GROUPS, WEAK, MISSED, SOURCE)
+
+AGENTS = RESULTS["agents with and without the skills of this package"]
+SHORT, FULL = AGENTS["requests that do not say everything"], AGENTS["tasks that name every requirement"]
+LEFT_OUT, ASKED_FOR = list(SHORT["all models"])[:2]
+MAKERS = {"gemma-4-e4b": "Google", "gpt-oss-20b": "OpenAI", "granite-4.2-8b": "IBM", "ministral-3-8b": "Mistral AI", "qwen-3.5-9b": "Alibaba"}
+
+
+def with_and_without(experiment: dict, measure: str) -> list[Bar]:
+    """The share with the skill and without it, in percent, each with its interval."""
+    found = experiment["all models"][measure]
+    return [Bar(label, *(100 * value for value in (found[arm]["value"], *found[arm]["interval"])), own=arm == "with")
+            for label, arm in (("with the skill", "with"), ("without it", "without"))]
+
+
+def more(experiment: dict) -> str:
+    """How much more a task costs with the skill, or less."""
+    change = round(100 * experiment["all models"]["cost of a task"]["difference"]["value"])
+    return f"{abs(change)}% {'more' if change > 0 else 'less'}"
+
+
+DIFFERENCE = SHORT["all models"][LEFT_OUT]["difference"]
+GAINED, LOW, HIGH = (100 * points for points in (DIFFERENCE["value"], *DIFFERENCE["interval"]))
+BUILT_IN = [round(100 * SHORT["all models"][LEFT_OUT][arm]["value"]) for arm in ("with", "without")]
+SKILLS = Sheet(
+    f"Of 100 things that a request leaves out, agents build in {BUILT_IN[0]} with the skill, {BUILT_IN[1]} without.", f"{BUILT_IN[0]} with the skill",
+    f"Agents of {len(SHORT['models'])} open models did {SHORT['tasks']} short requests and {FULL['tasks']} long tasks, each {SHORT['runs of each']} times with the skill for it and without.", [
+        Group("What the request leaves out", f"{SHORT['requirements that the requests do not name']} requirements in {SHORT['tasks']} short requests", with_and_without(SHORT, LEFT_OUT)),
+        Group("What the request asks for", f"{SHORT['requirements'] - SHORT['requirements that the requests do not name']} requirements in the same requests", with_and_without(SHORT, ASKED_FOR)),
+        Group("When the task names everything", f"{FULL['requirements']} requirements in {FULL['tasks']} long tasks", with_and_without(FULL, "requirements met")),
+    ], "Could still be chance:" if LOW <= 0 <= HIGH else "Larger than chance:",
+    f"the {GAINED:.1f} points at the top, somewhere between {LOW:+.1f} and {HIGH:+.1f}. And a short request costs {more(SHORT)} tokens with the skill, a long task {more(FULL)}.",
+    "Requests, tasks and checks by brillQ. Models by " + ", ".join(MAKERS[model] for model in SHORT["models"][:-1]) + f" and {MAKERS[SHORT['models'][-1]]}. Measured by brillQ.")
 
 
 def _bar(stage: Stage, bar: Bar, left: float, full: float, y: float, at: float) -> None:
@@ -100,19 +146,19 @@ def _bar(stage: Stage, bar: Bar, left: float, full: float, y: float, at: float) 
     stage.text(left + full + 24, y + 8, f"{bar.percent:.1f}%", 24 if bar.own else 21, colour=colour, at=at + 0.7)
 
 
-def draw(phone: bool = False) -> Stage:
+def draw(phone: bool = False, sheet: Sheet = MEASURED) -> Stage:
     """The verdict in large type, then a bar for every figure with its confidence interval. The picture for phones is
     half as wide: every label stands above its bar, so that the type stays large enough to read."""
     room, left, full = (520, 60.0, 400.0) if phone else (1080, 470.0, 530.0)
-    stage = Stage(room + 120, 0, f"{NAME}: {VERDICT}", describe())
-    y = stage.heading(NAME, VERDICT, MARKED, "" if phone else WHOSE, limit=room) + 46
+    stage = Stage(room + 120, 0, f"{NAME}: {sheet.verdict}", describe(sheet))
+    y = stage.heading(NAME, sheet.verdict, sheet.marked, "" if phone else sheet.whose, limit=room) + 46
     if phone:
-        for line in wrap(WHOSE, room, 19, lines=9):
+        for line in wrap(sheet.whose, room, 19, lines=9):
             stage.text(60, y - 34, line, 19, colour="soft", at=0.3)
             y += 26
         y += 6
     at = 0.5
-    for group in GROUPS:
+    for group in sheet.groups:
         stage.text(60, y, group.title, 24, at=at)
         if phone:
             for line in wrap(group.about, room, 19, lines=9):
@@ -132,28 +178,32 @@ def draw(phone: bool = False) -> Stage:
             y, at = y + 42, at + 0.22
         y += 32 if not phone else 22
     stage.line((60, y - 24), (60 + room, y - 24), "faint", 1.4, at)
-    margin = 60 + text_width(WEAK, 29, "hand") + 12
-    stage.text(60, y + 14, WEAK, 29, "hand", "red", at=at + 0.2)
-    for line in wrap(MISSED, 60 + room - margin, 29, "hand", lines=9):
+    margin = 60 + text_width(sheet.weak, 29, "hand") + 12
+    stage.text(60, y + 14, sheet.weak, 29, "hand", "red", at=at + 0.2)
+    for line in wrap(sheet.missed, 60 + room - margin, 29, "hand", lines=9):
         stage.text(margin, y + 14, line, 29, "hand", at=at + 0.3)
         y += 32
     size = 19 if phone else 16
     y += 8 if phone else 0
-    for line in wrap(f"{SOURCE} The thin lines are 95% confidence intervals.", room, size, lines=9):
+    for line in wrap(f"{sheet.source} The thin lines are 95% confidence intervals.", room, size, lines=9):
         stage.text(60, y + 18, line, size, colour="soft", at=at + 0.4)
         y += 26
     stage.height = round(y + 24)
     return stage
 
 
-def describe() -> str:
+def describe(sheet: Sheet = MEASURED) -> str:
     """The figures in words, for people who do not see the picture."""
     return " ".join(f"{group.title} ({group.about}): " + ", ".join(f"{bar.label} {bar.percent:.1f}%" for bar in group.bars) + "."
-                    for group in GROUPS) + f" {WEAK} {MISSED}"
+                    for group in sheet.groups) + f" {sheet.weak} {sheet.missed}"
+
+
+PICTURES = {"measured": (False, MEASURED), "measured-phone": (True, MEASURED), "agents": (False, SKILLS), "agents-phone": (True, SKILLS)}
 
 
 if __name__ == "__main__":
     for theme in ("light", "dark"):
-        for name, phone in (("measured", False), ("measured-phone", True)):
-            (ROOT / "docs" / f"{name}-{theme}.svg").write_text(draw(phone).svg(theme), encoding="utf-8", newline="\n")
-    print(describe())
+        for name, (phone, sheet) in PICTURES.items():
+            (ROOT / "docs" / f"{name}-{theme}.svg").write_text(draw(phone, sheet).svg(theme), encoding="utf-8", newline="\n")
+    for sheet in (MEASURED, SKILLS):
+        print(f"{sheet.verdict} {describe(sheet)}")
