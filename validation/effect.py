@@ -144,13 +144,31 @@ def chosen(folder: Path) -> dict[str, Any]:
                                  "other tasks": share([row for row in other if row["model"] == model])} for model in models}}
 
 
+def finished(found: list[Run]) -> tuple[list[Run], dict[str, list[Run]]]:
+    """The runs of the models that did every task as often as planned, and those of each other model. A machine is given six hours,
+    and a model may be too slow for that. What it did finish are its shorter runs, so they do not count with the rest."""
+    planned = 2 * len({run["task"] for run in found}) * len({run["run"] for run in found})
+    own: dict[str, list[Run]] = defaultdict(list)
+    for run in found:
+        own[run["model"]].append(run)
+    return [run for run in found if len(own[run["model"]]) == planned], {model: own[model] for model in sorted(own) if len(own[model]) < planned}
+
+
+def unfinished(own: list[Run], planned: int) -> dict[str, Any]:
+    """How far a model got, and what it did in the tasks that it finished both with the skill and without it."""
+    both = {(run["task"], run["run"]) for run in own if run["skill"]} & {(run["task"], run["run"]) for run in own if not run["skill"]}
+    pairs = [run for run in own if (run["task"], run["run"]) in both]
+    return {"runs": len(own), "planned": planned, "pairs of runs": len(both), "tasks": len({run["task"] for run in pairs}),
+            **({"requirements met": compare(pairs, "requirements met", others=False)} if pairs else {})}
+
+
 def figures(folder: Path = HERE) -> dict[str, Any]:
-    found = runs(folder)
+    found, slow = finished(runs(folder))
+    if not found:
+        raise ValueError("agents.csv holds no model that did every task")
     models, tasks = sorted({run["model"] for run in found}), sorted({run["task"] for run in found})
     skills = sorted({task.split("/")[0] for task in tasks})
     repeated = len({run["run"] for run in found})
-    if len(found) != 2 * repeated * len(models) * len(tasks):
-        raise ValueError("agents.csv is not complete")
     return {
         "tasks": len(tasks), "models": models, "runs of each": repeated, "runs": len(found), "requirements": int(sum(run["checks"] for run in found if run["model"] == models[0] and run["run"] == 1 and run["skill"])),
         "all models": {measure: compare(found, measure) for measure in MEASURES},
@@ -161,6 +179,7 @@ def figures(folder: Path = HERE) -> dict[str, Any]:
         "by task": {task: {"with": whole[0], "without": whole[1]} for task in tasks
                     if (whole := [round(value, 4) for value in _compared(((arms, 1) for arms in cells([run for run in found if run["task"] == task], "requirements met").values()), False) or ()])},
         "the right skill chosen": chosen(folder),
+        "models that did not get through": {model: unfinished(own, 2 * repeated * len(tasks)) for model, own in slow.items()},
     }
 
 
@@ -193,6 +212,10 @@ def tables(results: dict[str, Any]) -> list[list[list[object]]]:
     made.append([["the right skill chosen from ten descriptions", "asked", "right"], *(
         [f"{who}, {kind}", own["asked"], own["right"]] for who, kinds in {"all models": results["the right skill chosen"], **results["the right skill chosen"]["by model"]}.items()
         for kind, own in kinds.items() if kind != "by model")])
+    if results["models that did not get through"]:
+        made.append([["requirements met by models that did not get through", "runs", "both ways", *columns], *(
+            [model, f"{own['runs']} of {own['planned']}", own["pairs of runs"], *(text("requirements met", own["requirements met"]) if own["pairs of runs"] else ["-"] * 4)]
+            for model, own in results["models that did not get through"].items())])
     return made
 
 

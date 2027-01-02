@@ -320,6 +320,25 @@ def test_a_part_that_was_done_again_counts_once(tmp_path):
     assert effect.chosen(tmp_path)["tasks for a skill"] == {"asked": 1, "right": 1}
 
 
+def test_a_model_that_did_not_get_through_is_given_apart(tmp_path, monkeypatch):
+    found = [run_of(model, f"x/{i}", number, with_skill, failed=0 if with_skill else 1)
+             for model in ("quick", "slow") for i in range(2) for number in (1, 2) for with_skill in (True, False)]
+    del found[-4:-1]  # the slow model has still to do a task with the skill, and another one both ways
+    monkeypatch.setattr(effect, "runs", lambda folder: found)
+    (tmp_path / "choices.csv").write_text("model,task,chosen\nquick,x/0,brillq-agent-x\n", encoding="utf-8")
+    result = effect.figures(tmp_path)
+    assert result["models"] == ["quick"] and result["runs"] == 8 and set(result["by model"]) == {"quick"}
+    slow = result["models that did not get through"]["slow"]
+    assert (slow["runs"], slow["planned"], slow["pairs of runs"], slow["tasks"]) == (5, 8, 2, 1)
+    assert slow["requirements met"]["with"]["value"] == 1 > slow["requirements met"]["without"]["value"]
+    last = effect.tables(result)[-1]
+    assert last[1][:4] == ["slow", "5 of 8", 2, "100.0%"]
+    found[:] = [run for run in found if run["model"] == "slow"] + [run_of("slow", "x/2", 1, True, 0)]
+    with pytest.raises(ValueError, match="no model that did every task"):
+        effect.figures(tmp_path)
+    assert effect.unfinished(found[-1:], 8) == {"runs": 1, "planned": 8, "pairs of runs": 0, "tasks": 0}
+
+
 def test_what_the_skills_change():
     found = [run_of(model, f"{skill}/{i}", number, with_skill, failed=(1 if with_skill else 3) if i else 0, written=2000.0 if with_skill else 1000.0)
              for model in ("a", "b") for skill in ("x", "y") for i in range(3) for number in (1, 2, 3) for with_skill in (True, False)]
