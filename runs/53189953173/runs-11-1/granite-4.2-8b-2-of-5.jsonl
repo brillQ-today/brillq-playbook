@@ -1,0 +1,8 @@
+{"task": "evals/runner", "model": "granite-4.2-8b", "chosen": "brillq-agent-evals"}
+{"task": "failure-analysis/wrong-report", "model": "granite-4.2-8b", "chosen": "brillq-agent-failure-analysis"}
+{"task": "budgets/bill", "model": "granite-4.2-8b", "chosen": "brillq-agent-context"}
+{"task": "architecture/many-documents", "model": "granite-4.2-8b", "chosen": "brillq-agent-tools"}
+{"task": "evals/score-runs", "model": "granite-4.2-8b", "chosen": "brillq-agent-context"}
+{"task": "failure-analysis/evidence", "model": "granite-4.2-8b", "chosen": "brillq-agent-failure-analysis"}
+{"task": "failure-analysis/which-step", "model": "granite-4.2-8b", "chosen": "brillq-agent-failure-analysis"}
+{"task": "approvals/daily-limit", "model": "granite-4.2-8b", "chosen": "unclear"}

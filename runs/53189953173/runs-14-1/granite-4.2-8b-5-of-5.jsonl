@@ -1,0 +1,8 @@
+{"task": "a smaller image", "model": "granite-4.2-8b", "chosen": "brillq-agent-context"}
+{"task": "sales chart", "model": "granite-4.2-8b", "chosen": "brillq-agent-tools"}
+{"task": "evals/compare-versions", "model": "granite-4.2-8b", "chosen": "brillq-agent-evals"}
+{"task": "budgets/stop-the-loop", "model": "granite-4.2-8b", "chosen": "brillq-agent-budgets"}
+{"task": "smaller photos", "model": "granite-4.2-8b", "chosen": "brillq-agent-tools"}
+{"task": "roman numerals", "model": "granite-4.2-8b", "chosen": "unclear"}
+{"task": "slow query", "model": "granite-4.2-8b", "chosen": "unclear"}
+{"task": "approvals/ask-a-person", "model": "granite-4.2-8b", "chosen": "unclear"}

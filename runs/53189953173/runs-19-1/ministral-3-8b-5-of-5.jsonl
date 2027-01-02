@@ -1,0 +1,8 @@
+{"task": "sales chart", "model": "ministral-3-8b", "chosen": "brillq-agent-edits"}
+{"task": "evals/compare-versions", "model": "ministral-3-8b", "chosen": "brillq-agent-evals"}
+{"task": "a smaller image", "model": "ministral-3-8b", "chosen": "brillq-agent-edits"}
+{"task": "budgets/stop-the-loop", "model": "ministral-3-8b", "chosen": "brillq-agent-budgets"}
+{"task": "roman numerals", "model": "ministral-3-8b", "chosen": "brillq-agent-edits"}
+{"task": "smaller photos", "model": "ministral-3-8b", "chosen": "brillq-agent-edits"}
+{"task": "approvals/ask-a-person", "model": "ministral-3-8b", "chosen": "brillq-agent-approvals"}
+{"task": "slow query", "model": "ministral-3-8b", "chosen": "brillq-agent-edits"}
