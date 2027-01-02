@@ -448,6 +448,18 @@ def test_many_paths_take_no_longer_than_one(tmp_path, monkeypatch):
     assert time.monotonic() - began < 60  # minutes when each path looks through the whole text again
 
 
+def test_a_name_with_gaps_stands_for_several_files(tmp_path):
+    module = importlib.import_module("brillq_playbook.validate")
+    for group, name, fits in (("spec_<action>.yaml", "spec_run.yaml", True), ("spec_<action>.yaml", "spec_.yaml", True), ("spec_<action>.yaml", "spec.yaml", False), ("ab*ba", "aba", False),
+                              ("{kind}-$n-*.py", "x-1-.py", True), ("{kind}-$n-*.py", "x-1.py", False), ("a*b*c", "a-c-b-c", True), ("a*b*c", "a-c-c", False), ("a*" * 2_000 + "b", "a" * 250, False)):
+        assert module._fits(name, module.GAP.split(group)) is fits
+    folder = make_skill(tmp_path, body=f"Each of them has its table: references/table_<name>.md. {'x*' * 1_500}.py\n")
+    for name in ("references/table_one.md", "references/tables.md", f"scripts/{'x' * 200}.txt"):
+        (folder / name).parent.mkdir(exist_ok=True)
+        (folder / name).write_text("x\n", encoding="utf-8")
+    assert [issue.file for issue in validate_skill(folder).issues if issue.code == "unreferenced-file"] == ["references/tables.md", f"scripts/{'x' * 200}.txt"]
+
+
 def test_evals_are_no_part_of_the_specification(tmp_path):
     folder = make_skill(tmp_path)
     (folder / "evals" / "files").mkdir(parents=True)

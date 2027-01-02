@@ -50,10 +50,11 @@ ABSENT = re.compile(r"""[\s)\]`'"*,\uff0c\uff09]*(?:file\s+)?[(\uff08]?(?:(?:\u5
 MAKES = re.compile(r"\b(?:creat|writ|generat|sav|produc)(?:e|es|ing)\b", re.I)
 ITEM = re.compile(r"\s*(?:[-*+]|\d{1,3}[.)]|\||#{1,6})\s")
 WORD = re.compile(r"\w[\w.-]*")
-IMPORTS = re.compile(r"^\s*(?:from|import)\b.*$|\brequire\([^)\n]{1,200}\)|\b(?:from|import)\s*\(?\s*[\"'][^\"'\n]{1,200}[\"']", re.M)
+IMPORTS = re.compile(r"^[^\S\n]*(?:from|import)\b.*$|\brequire\([^)\n]{1,200}\)|\b(?:from|import)\s*\(?\s*[\"'][^\"'\n]{1,200}[\"']", re.M)
 GROUP = re.compile(r"(?<![\w.-])[\w.-]*(?:<[^<>\n]{1,60}>|\$?\{[^{}\n]{1,60}\}|\$\w+|\*)[\w.<>{}*$-]*")  # spec_<action>.yaml stands for several files
+GAP = re.compile(r"<[^<>]*>|\$?\{[^{}]*\}|\$\w+|\*")
 ABSOLUTE = re.compile(r"[/\\]|[A-Za-z]:[/\\]")  # never looked up: it may name a folder on another computer
-PAGE = re.compile(r"/(?!(?:home|users|tmp|var|etc|usr|opt|root|mnt|volumes|srv|private)/)(?:[\w-]+/?)*", re.I)  # /docs/pricing, an address on a website
+PAGE = re.compile(r"/(?!(?:home|users|tmp|var|etc|usr|opt|root|mnt|volumes|srv|private)/)(?:[\w-]+(?:/[\w-]+)*/?)?", re.I)  # /docs/pricing, an address on a website
 MODULE = re.compile(r"(?<![\w.])(scripts(?:\.[A-Za-z_]\w*)+)")
 DOCUMENT = re.compile(r"(?<![\w-])-*(\w[\w-]*\.md)\b")
 BARE = re.compile(r"`([\w.-]+\.(?:py|sh|js|mjs|ts|md|json|txt|csv|ya?ml|html|xsd))`")
@@ -429,6 +430,19 @@ def _references(body: str, folder: Path, report: Report, body_line: int) -> set[
     return referenced
 
 
+def _fits(name: str, fixed: list[str]) -> bool:
+    """Whether a name consists of these parts in this order, with anything between them."""
+    first, last = fixed[0], fixed[-1]
+    at, end = len(first), len(name) - len(last)
+    if at > end or not (name.startswith(first) and name.endswith(last)):
+        return False
+    for part in filter(None, fixed[1:-1]):
+        at = name.find(part, at, end) + len(part)
+        if at < len(part):
+            return False
+    return True
+
+
 def _known(folder: Path, referenced: set[Path]) -> set[Path]:
     """The files that an agent comes across: those that SKILL.md or the description for a client names, and those that
     these files name, import or read in their turn."""
@@ -453,10 +467,9 @@ def _known(folder: Path, referenced: set[Path]) -> set[Path]:
         said |= {f"import {module.rsplit('.', 1)[-1]}" for module in MODULE.findall(text)}
         found = {file for name in (*(said & named.keys()), *(name for name in spaced if name in text)) for file in named[name]}
         for group in sorted(set(GROUP.findall(text)))[:100]:
-            fixed = [re.escape(part) for part in re.split(r"<[^<>]*>|\$?\{[^{}]*\}|\$\w+|\*", group)]
-            if len("".join(fixed)) > 5:
-                pattern = re.compile("[^/]*".join(fixed))
-                found |= {file for file in files if pattern.fullmatch(file.name)}
+            fixed = GAP.split(group.rstrip("."))  # the full stop of a sentence is no part of a name
+            if len(re.escape("".join(fixed))) > 5:
+                found |= {file for file in files if _fits(file.name, fixed)}
         queue += found - known
         known |= found
     return known

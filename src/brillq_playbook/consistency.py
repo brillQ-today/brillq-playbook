@@ -21,12 +21,12 @@ from itertools import islice, pairwise
 from typing import NamedTuple
 
 FENCE = re.compile(r"^\s*(`{3,}|~{3,})(.*)$")
-HEADING = re.compile(r"^\s{0,3}(#{1,6})\s+(.*?)\s*#*$")
+HEADING = re.compile(r"^\s{0,3}(#{1,6})\s+(.*)$")  # the signs at its end are no part of it
 ITEM = re.compile(r"^\s*(?:[-*+\u2022]|\d{1,3}[.)])\s+(?:\[[ xX]\]\s+)?")
 RULER = re.compile(r"^[\s|:-]+$")
 CODE = re.compile(r"(`[^`\n]+`)")
 LINK = re.compile(r"!?\[([^\]\n]{0,300})\]\([^)\s]{0,500}(?:\s[^)\n]{0,200})?\)")
-MARKS = re.compile(r"\*{1,3}|(?<!\w)_{1,3}(?=\S)|(?<=\S)_{1,3}(?!\w)|<!--.*?-->|</?\w[^>\n]{0,100}>")
+MARKS = re.compile(r"\*{1,3}|(?<!\w)_{1,3}(?=\S)|(?<=\S)_{1,3}(?!\w)|<!--.{0,2000}?-->|</?\w[^>\n]{0,100}>")
 SENTENCE = re.compile(r"(?<=[.!?\u3002\uff01\uff1f])[\"')\]`]*\s*(?<=[\s\u3002\uff01\uff1f])(?=\S)")
 WIDE = "\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff"  # kana and Chinese characters, each counted as half a word
 WORD = re.compile(rf"[{WIDE}]|[^\W_](?:[^\W{WIDE}]|[./:@'\u2019+#-](?=[\w+#]))*|[$<{{][\w-]+")
@@ -125,7 +125,7 @@ def passages(text: str, file: str = "SKILL.md", first: int = 1) -> list[Passage]
         elif heading := HEADING.match(line):
             close()
             level = len(heading[1])
-            headings[level - 1:] = [*[""] * (level - 1 - len(headings)), plain(heading[2])]
+            headings[level - 1:] = [*[""] * (level - 1 - len(headings)), plain(heading[2].rstrip("#"))]
             above.clear()
         elif line.lstrip().startswith("|"):
             close()
@@ -217,8 +217,9 @@ BANS = {"not", "never", "don't", "mustn't", "shouldn't"}
 TURNS = BANS | {"always", "do", "please"}  # without them a demand and its ban are the same
 QUOTED = re.compile(r"\"[^\"\n]{1,300}\"|\u201c[^\u201d\n]{1,300}\u201d|(?<!\w)'[^'\n]{2,300}'(?!\w)")
 CALL = re.compile(r"(?<=[\w$])\([^()\n]{0,80}\)")  # the brackets of "run(x)" and "file(s)"
-ASIDE = re.compile(r"\s*\(([^()\n]{0,300})\)")
-ARROW = re.compile(r"\s*(?:\u2192|\u21d2|\u279c|[-=]+>)\s*")  # "Polish input -> Polish output" says for which case
+SPACE = r"(?:(?<!\s)\s+)?"  # before a sign: tried once for a row of blanks
+ASIDE = re.compile(SPACE + r"\(([^()\n]{0,300})\)")
+ARROW = re.compile(SPACE + r"(?:\u2192|\u21d2|\u279c|(?<![-=])[-=]+>)\s*")  # "Polish input -> Polish output" says for which case
 BREAK = re.compile(r"[;()]\s*|\s[\u2014\u2013-]\s|[.!?](?:\s|$)|,?\s(?:but|however)\s|\u2014|,\s(?=not\s)|(?<=:)\s", re.I)
 CONDITION = re.compile(r"\b(?:if|when|whenever|unless|except|until|till|while|before|after|without|once|only|instead|rather|other than|because|since|as|where|"
                        r"otherwise|by default|first|during|in case|for these|for this|for that|for those|for such)\b", re.I)
@@ -316,7 +317,7 @@ DEEDS = 6  # from here on they are verbs
 POINTING = frozenset(("it", "this", "that", "them", "these", "those", "one", "any", "so", "such", "either", "both", "all"))
 _LISTED = "|".join(re.split(r"[\s/]+", " ".join(KINDS[:5])))
 ONLY = re.compile(rf"\bonly\s+(?=(?:[\w'-]+\s+){{0,4}}(?:{_LISTED})\b)|\bas\s+(?=(?:an?\s+)?(?:{_LISTED})\b)", re.I)  # "only in English" and "as JSON" are no conditions
-PREFERENCE = re.compile(r"^(?:prefer|choose|favou?r|use|pick)\s+(?P<one>.+?)\s+(?:over|to)\s+(?P<other>.+)$", re.I)
+PREFERENCE = re.compile(r"^(?:prefer|choose|favou?r|use|pick)\s+(?P<one>\S(?:.*?\S)??)\s+(?:over|to)\s+(?P<other>.+)$", re.I)
 UNITS = content("""second minute hour day week word character line sentence paragraph page time retry attempt try item bullet point token percent example question column
 row space file""")
 NAMING = content("""branch file folder directory function method command tool skill api library package class module option flag field itself own explicitly simply actually
@@ -332,8 +333,9 @@ def _clauses(passage: Passage) -> Iterator[tuple[str, frozenset[str]]]:
     for cell in cells:
         text = TWO_WORDS.sub(r"\1\2", QUOTED.sub(" ", CALL.sub("", cell)))
         asides = ASIDE.findall(text)
+        cases = case | content(" ".join(aside for aside in asides if CASE.match(aside)))
         for sentence in (ASIDE.sub("", text), *asides):
-            condition = case | content(" ".join(aside for aside in asides if CASE.match(aside)))
+            condition = cases
             found: list[tuple[str, frozenset[str]]] = []
             for part in BREAK.split(ONLY.sub("", sentence)):
                 part = (part or "").strip(" \t,.!?;`-")
