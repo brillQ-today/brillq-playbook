@@ -73,6 +73,6 @@ def test_what_is_preferred_to_what():
     "<!--" * 15_000, "<!-- never say " * 5_000 + "-->", "(" * 60_000, "Use tabs (" * 6_000, "Use tabs (when asked) " * 3_000, "\u201c" * 60_000, "\"" * 59_999, "-" * 60_000 + "x", "=" * 60_000 + "x",
     "Use" + " " * 60_000 + "tabs", "Use tabs" + " ." * 30_000, "| a (if b) " * 6_000 + "|", "*" * 60_000 + "a", "_" * 60_000 + "a", "`" * 59_999, "[" * 60_000, "[a](" * 15_000, "{a}" * 20_000 + ".py",
     "a." * 30_000 + "md", "scripts." * 7_500, "./" * 30_000, "$a" * 30_000, "<a" * 30_000, "never " * 10_000, "use a over " * 5_000, "#" * 60_000, "# " * 30_000, ">" * 60_000, "- " * 30_000 + "x",
-    "a\n" * 30_000, "- a\n" * 15_000, "|\n" * 30_000, "```\n" * 15_001, "1. " * 20_000], ids=lambda body: ascii(re.sub(r"(.{1,16}?)\1{3,}", r"\1..", body, flags=re.S))[1:-1])
+    "a\n" * 30_000, "- a\n" * 15_000, "|\n" * 30_000, "```\n" * 15_001, "1. " * 20_000], ids=lambda body: ascii(re.sub(r"(.{1,30}?)\1{3,}", r"\1..", body, flags=re.S))[1:-1])
 def test_a_body_of_one_sign_after_the_other_is_soon_checked(tmp_path, body):
     told(tmp_path, body)

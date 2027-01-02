@@ -73,7 +73,7 @@ def test_a_configuration_that_nobody_graded(tmp_path):
     result = summarize(collect(tmp_path))
     assert result["run_summary"]["without_skill"]["pass_rate"]["mean"] is None and result["evals"] == {"eval-a": {"with_skill": 1.0, "without_skill": None}}
     assert result["compared"]["evals"] == [] and result["compared"]["left_out"] == ["eval-a"]
-    assert "without_skill    1 runs  pass rate not graded" in to_text(result) and "no task has graded runs of both" in to_text(result)
+    assert "without_skill    1 run   pass rate not graded" in to_text(result) and "no task has graded runs of both" in to_text(result)
     (tmp_path / "eval-a" / "with_skill" / "grading.json").write_text("{}", encoding="utf-8")
     with pytest.raises(ValueError, match=r"no mark in any grading\.json"):
         collect(tmp_path)

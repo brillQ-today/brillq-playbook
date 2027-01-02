@@ -570,7 +570,7 @@ def _check_texts(body: str, body_line: int, line: int | None, folder: Path, refe
                         Issue("info", "contradiction", f"another rule than {there}: {_quoted(pair.later.text)}; say when each of them holds", file, pair.later.line))
         report.issues += told[:MAX_TOLD]
         if len(told) > MAX_TOLD:
-            report.issues.append(Issue("info", "repeated-text", f"{len(told) - MAX_TOLD:,} more repetitions and contradictions", file))
+            report.issues.append(Issue("info", "repeated-text", "one more repetition or contradiction" if len(told) == MAX_TOLD + 1 else f"{len(told) - MAX_TOLD:,} more repetitions and contradictions", file))
     if twice > MAX_TWICE:
         report.issues.append(Issue("warning", "repeated-text", f"about {twice:,} tokens stand in this skill twice; say each thing in one place, so that it is paid for and corrected once"))
 

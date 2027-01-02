@@ -317,7 +317,7 @@ def to_text(result: dict[str, Any]) -> str:
         if config == "delta":
             continue
         rate, secs, toks = data["pass_rate"], data["time_seconds"], data["tokens"]
-        part = f"{config:<14} {data['runs']:>3} runs  pass rate " + ("not graded" if rate["mean"] is None else f"{rate['mean']:.0%}")
+        part = f"{config:<14} {data['runs']:>3} {'run ' if data['runs'] == 1 else 'runs'}  pass rate " + ("not graded" if rate["mean"] is None else f"{rate['mean']:.0%}")
         if rate["stddev"] is not None:
             part += f" (sd {rate['stddev']:.2f})"
         if secs["mean"] is not None:
