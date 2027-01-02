@@ -102,9 +102,19 @@ A [public list](https://github.com/libukai/awesome-agent-skills) names 42 offici
 - **It leaves sound skills alone.** None of the 1,522 skills that keep every rule is reported. skillcheck reports 20.6% of them, because it does not know the field `compatibility`.
 - **Its other reports mostly hold.** They name links that lead nowhere, descriptions that do not say when to use the skill, or texts so long that they crowd the context. The collections of the community served as a test on unseen skills: all 159 reports were read by hand, and 148 are true (93.1%).
 - **It finds instructions that contradict or repeat each other, in nearly the same words.** An instruction was planted in 100 skills a second time. Word for word, 97 are found; turned into its opposite, 93; with one word in eight changed, only 11.
-- **What is not measured.** Whether an agent works better with the ten skills of this package takes runs of a model with and without them; `brillq-playbook benchmark` compares such runs. And what breaks a rule is our own plain reading of the specification, written without any of the validators. More in [validation/README.md](validation/README.md).
+- **The plain reading is ours.** What breaks a rule is our own reading of the specification, written without any of the validators. More in [validation/README.md](validation/README.md).
 
 brillQ ran the measurement; the skills and the other validators are the work of others. [GitHub repeats it](https://github.com/brillQ-today/brillq-playbook/actions/workflows/validation.yml) after every change of the code, and so can you: `python validation/run.py --check`. If you try the validator on skills of your own, [tell us what came out](https://github.com/brillQ-today/brillq-playbook/issues/new?template=2-measurement.yml), good or bad.
+
+## 🧪 Do agents work better with the skills?
+
+Three open models, Gemma 4 E4B, gpt-oss 20B and Qwen 3.5 9B, did 30 tasks as agents: with the skill for the task and without it, three times each. Programs that the agents never see checked all 267 requirements. Skills, tasks and checks are our own work.
+
+- **When a task names everything, the skill does not help these models.** They meet 43.5% of the requirements with it and 44.2% without it. That difference is well within the margin of error. A task costs 9.4% more tokens.
+- **The models reach their own limits first.** In 225 of 540 runs the agent used up its six replies before the work was done, and in 96 runs no requirement was met at all, with the skill about as often as without it.
+- **What a request forgets is another question.** Nobody writes that the program can die between a payment and the note about it, and a skill is there for what nobody writes. Twenty [short requests](validation/tasks/short/README.md) leave out 129 such requirements. Their plan was stored before the first run, and the result is published whatever it is.
+
+[Every figure, task by task](validation/agents.md), stands beside the tasks. A larger model, such as the one you use, can do the same work: `python validation/agents.py ask --model NAME --address https://…`.
 
 ## 💡 In plain words
 
@@ -265,7 +275,7 @@ install(bundled(), target_dir("claude"), version="0.1.0")
 
 ## ⚠️ Limitations
 
-- The skills are checked for format, commands and references. How much they help depends on your agent and model; measure it with the included test cases. Results of such runs are not part of this release.
+- How much the skills help depends on your agent and model. Three small open models did [no better with them](#-do-agents-work-better-with-the-skills) when a task named every requirement. Each skill comes with test cases, and `brillq-playbook benchmark` compares your own runs.
 - The validator reads the subset of YAML that skill front matter uses, one-line maps such as `metadata: {author: example}` included, and reports anything else as a problem instead of guessing.
 - Token counts are estimates, made without a tokenizer. [brillQ Probe](https://github.com/brillQ-today/brillq-probe/tree/main/validation) uses the same estimate and measures how far it is off.
 - Skills that name a brillQ tool assume it is installed; each skill says which one in its `compatibility` field.
@@ -294,7 +304,7 @@ Ten small tools for people who build with AI agents. Each works on its own, has 
 | **Tests** | [run on GitHub](https://github.com/brillQ-today/brillq-playbook/actions/workflows/ci.yml) after every change and every week: Linux with Python 3.10 to 3.15, Windows and macOS with Python 3.13, together with checks of types and style |
 | **The family** | [one agent that uses all ten](https://github.com/brillQ-today/brillQ-today/tree/main/integration): after every push this library [runs together with the nine others](https://github.com/brillQ-today/brillq-playbook/actions/workflows/family.yml) |
 | **Coverage** | [a public page](https://github.com/brillQ-today/brillq-playbook/tree/coverage) shows for every file which lines and branches the tests run |
-| **Validation** | [validation/](validation/README.md): the validator measured on the skills and with the tools of others, with what it misses; [repeated on GitHub](https://github.com/brillQ-today/brillq-playbook/actions/workflows/validation.yml) after every change of the code |
+| **Validation** | [validation/](validation/README.md): the validator measured on the skills and with the tools of others, with what it misses, and [agents with and without the skills](validation/agents.md); [repeated on GitHub](https://github.com/brillQ-today/brillq-playbook/actions/workflows/validation.yml) after every change of the code |
 | **Security** | [SECURITY.md](SECURITY.md): what the library touches, its known limits, and how to report a vulnerability |
 | **Contributions** | [CONTRIBUTING.md](CONTRIBUTING.md): where to start, how to set up, and what we look for |
 | **Citation** | [CITATION.cff](CITATION.cff), also behind "Cite this repository" on GitHub |

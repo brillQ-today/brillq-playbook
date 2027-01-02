@@ -6,7 +6,7 @@ The skills, the rules and the other validators come from the projects named belo
 
 An Agent Skill is a folder with a `SKILL.md`. A public specification says what has to be in it. Does `brillq-playbook validate` find the skills that break the specification, and leave the others alone? How do four other validators do on the same skills? `validate` also reports what no rule forbids, such as links that lead nowhere or two instructions that contradict each other. Are these reports true, and what do they miss?
 
-Whether an agent works better with the ten skills of this package is another question. It is not measured here.
+Whether an agent works better with the ten skills of this package is another question. [agents.md](agents.md) has the answer for three open models.
 
 ## Whose data and tools
 
@@ -113,7 +113,7 @@ Whether an agent works better with the ten skills of this package is another que
 
 ## Limits of the measurement
 
-- **It does not show that the ten skills help an agent.** That needs runs of a model with and without them. Each skill has test cases in `evals/evals.json`, and `brillq-playbook benchmark` compares the runs.
+- **It says nothing about the ten skills of this package.** Agents that worked with them and without them are in [agents.md](agents.md).
 - **brillQ wrote the plain reading and the changes, and read the findings by hand.** `python validation/run.py --show "anthropics/skills/skills/pdf"` prints any skill with what all five validators report, so every verdict can be checked.
 - **The validators have different aims.** skilllint also knows the rules of several clients and plugins, SkillEvaluator judges the quality of a skill with a model, and skillcheck scores descriptions. Only what they say about the specification is compared.
 - **One collection weighs much.** `NVIDIA/skills` has 680 of the 2,512 skills, 499 of the 920 that break a rule and 41 of the 47 with links that lead nowhere.
@@ -130,4 +130,4 @@ python validation/run.py            # measures and writes results.json
 python validation/run.py --check    # exit code 1 when a figure differs from results.json
 ```
 
-It needs git, and Python 3.12 or newer for the other validators. The first run downloads 26 MB. A run takes about three minutes.
+It needs git, and Python 3.12 or newer for the other validators. The first run downloads 26 MB. A run takes about three minutes. It also works out the figures about the agents anew, from the table of their runs.

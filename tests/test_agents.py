@@ -9,6 +9,7 @@ import ast
 import contextlib
 import importlib.util
 import json
+import re
 import sys
 import threading
 import time
@@ -64,6 +65,22 @@ def test_a_request_is_short_and_has_both_kinds_of_checks(task):
     kinds = [name.split("_")[1] for name in task.checks]
     assert set(kinds) == {"asked", "needed"} and task.asked == kinds.count("asked") >= 2 and kinds.count("needed") >= 3
     assert all(task.asked == len(task.checks) for task in FINAL + TRIAL), "the others name every requirement"
+
+
+def test_the_pages_about_the_tasks_count_right():
+    def span(numbers):
+        return f"{min(numbers)} to {max(numbers)}"
+
+    page = (agents.HERE / "agents.md").read_text(encoding="utf-8")
+    checks = [len(task.checks) for task in FINAL]
+    assert f"It names {span(checks)} requirements, and together they name {sum(checks)}." in page
+    words = [len(task.brief.split()) for task in FINAL]
+    assert f"a request of about {round(sum(words) / len(words), -1):.0f} words" in page
+    plan = (agents.TASKS / "short" / "README.md").read_text(encoding="utf-8")
+    asked, every = sum(task.asked for task in SHORT), sum(len(task.checks) for task in SHORT)
+    assert f"have only {span([len(task.brief.split()) for task in SHORT])} words" in plan
+    assert [int(number) for number in re.findall(r"There are (\d+) of them", plan)] == [asked, every - asked]
+    assert f"the share of the {every - asked} needed requirements" in plan and f"the share of the {asked} requirements that were asked for" in plan
 
 
 def test_the_two_agents_read_the_same_but_for_the_skill():
@@ -307,7 +324,7 @@ def test_a_model_at_an_address_can_do_the_tasks_too(monkeypatch):
 
 def run_of(model, task, number, skill, failed, **values):
     return {"model": model, "task": task, "run": number, "skill": skill, "failed": failed, "failed besides": 0, "checks": 10, "asked": 10, "finished": True, "replies": 2, "read": 3000.0,
-            "read_again": 1000.0, "written": 1000.0, "seconds": 100.0, "waited": 1.0, "lines": 50, "findings": 2, "complexity": 3.0, "broken": 0, **values}
+            "read_again": 1000.0, "written": 1000.0, "seconds": 100.0, "waited": 1.0, "lines": 50, "findings": 2, "complexity": 3.0, "broken": 0, "packages": [], **values}
 
 
 def test_a_part_that_was_done_again_counts_once(tmp_path):
@@ -321,13 +338,15 @@ def test_a_part_that_was_done_again_counts_once(tmp_path):
         path.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
 
     def done(number, skill, failed):
-        return {**run_of("m", task.name, number, skill, failed), "files": code}
+        own = {name: "from brillq_fuse import Fuse\nimport brillq_ledger\n" + text for name, text in code.items()} if skill else code
+        return {**run_of("m", task.name, number, skill, failed), "files": own}
 
     part("runs-0-1", {"model": "m", "task": task.name, "chosen": "NONE"}, done(1, True, ["check_one"]), done(1, False, ["check_one", "check_two"]))
     part("runs-0-2", {"model": "m", "task": task.name, "chosen": task.skill}, done(1, True, []), done(1, False, ["check_one"]), done(2, True, []))
     agents.collect([tmp_path], tmp_path)
     found = [(run["run"], run["skill"], run["failed"]) for run in effect.runs(tmp_path)]
     assert found == [(1, True, 0), (1, False, 1), (2, True, 0)], "the last time holds"
+    assert [run["packages"] for run in effect.runs(tmp_path)] == [["brillq_fuse", "brillq_ledger"], [], ["brillq_fuse", "brillq_ledger"]]
     assert effect.chosen(tmp_path)["tasks for a skill"] == {"asked": 1, "right": 1}
 
 
@@ -366,13 +385,36 @@ def test_short_requests_have_figures_of_their_own(tmp_path, monkeypatch):
     main, named = ([result["all models"][measure][key]["value"] for key in ("with", "without", "difference")] for measure in (effect.BESIDES, effect.NAMED))
     assert main == [0.6667, 0.1667, 0.5] and named == [0.75, 0.75, 0.0]
     assert result["pairs of a model and a task"] == {"better": 8, "worse": 0, "the same": 0} and list(result["by skill"]) == ["x", "y"]
-    assert len(effect.tables(both)) == 11 and effect.tables(both)[6][0][0] == "4 requests that do not say everything, 2 models, each 3 times with the skill and without"
+    made = effect.tables(both)
+    assert [rows[0][0] for rows in made] == [
+        "3 tasks, 3 models, 3 runs of each", "3 tasks, by model: requirements met", "3 tasks, by skill: requirements met", "3 tasks, one by one: requirements met",
+        "3 tasks, how the runs ended", "the right one of ten skills chosen", "4 short requests, 2 models, 3 runs of each",
+        *(f"4 short requests, {what}: {effect.BESIDES}" for what in ("by model", "by skill", "one by one")), "4 short requests, how the runs ended"]
+    assert made[4][1:] == [["the agent said that it was done", 27, 27, "90.0%", "90.0%"], ["its replies were used up", 0, 0, "-", "-"], ["no requirement met at all, in either case", 0, 0, "-", "-"],
+                            ["its files import a package of brillQ, in either case", 0, 0, "-", "-"]]
+    assert made[7][1] == ["a", "66.7%", "16.7%", "+50.0", "+50.0 to +50.0", "75.0%", "75.0%", "0.0%", "0.0%", "+0.0%"]
+    old = "\n\n".join(f"| {re.sub('[0-9]+', '99', rows[0][0])} | old |\n|---|---:|\n| old | 1 |" for rows in made)
+    page = effect.page(f"Words | before\n\n{old}\n\nWords after", both)
+    assert "old" not in page and page.startswith("Words | before\n\n| 3 tasks, 3 models, 3 runs of each | with the skill |") and page.endswith(" |\n\nWords after")
+    assert effect.page(page, both) == page and page.count("\n|---|---:|") == len(made)
+    with pytest.raises(ValueError, match="0 tables that begin with: 3 tasks, 3 models"):
+        effect.page("no table", both)
     monkeypatch.setattr(effect, "runs", lambda folder: short)
     (tmp_path / "choices.csv").unlink()
     assert effect.figures(tmp_path) == {"requests that do not say everything": result}
     monkeypatch.setattr(effect, "runs", lambda folder: [])
     with pytest.raises(ValueError, match="holds no runs"):
         effect.figures(tmp_path)
+
+
+def test_the_page_shows_the_stored_figures():
+    stored = json.loads((ROOT / "validation" / "results.json").read_text(encoding="utf-8"))[effect.NAME]
+    page = effect.PAGE.read_text(encoding="utf-8")
+    assert effect.page(page, stored) == page, "python validation/effect.py --page writes the tables anew"
+    shown = "\n".join(effect.markdown(rows) for rows in effect.tables(stored))
+    told = re.sub(r"(?m)^\|.*", "", page) + re.search(r"(?s)## 🧪 Do agents work better with the skills\?\n.*?(?=\n## )", (ROOT / "README.md").read_text(encoding="utf-8"))[0]
+    shares = re.compile(r"\d+(?:\.\d+)?%")
+    assert set(shares.findall(told)) - {"95%"} <= set(shares.findall(shown)), "every share in the words stands in a table"
 
 
 def test_what_the_skills_change():
@@ -383,7 +425,7 @@ def test_what_the_skills_change():
     low, high = met["difference"]["interval"]
     assert 0 < low < 0.1333 < high <= 0.2
     assert met["with"]["interval"][0] < 0.9333 < met["with"]["interval"][1] and met["without"]["interval"][1] > 0.8
-    assert effect.compare(found, "errors in a task")["difference"]["value"] == -1.3333
+    assert effect.compare(found, "requirements missed in a task")["difference"]["value"] == -1.3333
     assert effect.compare(found, "tasks solved in all three runs")["with"]["value"] == 0.3333
     assert effect.cost(found[1]) == 2000 + 100 + 5000
     assert effect.compare(found, "cost of a task")["difference"]["value"] == round(12100 / 7100 - 1, 4)
@@ -394,4 +436,4 @@ def test_what_the_skills_change():
     assert effect.compare(unsolved, "cost of a solved task")["difference"] is None
     assert effect.text("requirements met", met)[:3] == ["93.3%", "80.0%", "+13.3"]
     assert effect.text("cost of a task", effect.compare(found, "cost of a task"))[:3] == ["12,100", "7,100", "+70.4%"]
-    assert effect.text("errors in a task", effect.compare(found, "errors in a task"))[:3] == ["0.67", "2.00", "-1.33"]
+    assert effect.text("requirements missed in a task", effect.compare(found, "requirements missed in a task"))[:3] == ["0.67", "2.00", "-1.33"]

@@ -39,7 +39,6 @@ BASE = 100  # skills for the test with one rule broken at a time, and for each w
 SAMPLE = 40  # findings read by hand
 SEEDS, EACH = 10, 2000  # random front matters
 OF_COMPANIES, OF_COMMUNITY, BOTH = "official collections", "collections of the community", "all public skills"
-AGENTS = "agents with and without the skills of this package"
 PATHS = {  # findings about paths that lead nowhere or out of the folder, and what README.md calls them
     "error: path-outside": "links out of the folder where nothing is", "error: missing-file": "links to files that are missing",
     "error: symlink-outside": "symbolic links out of the repository", "error: absolute-path": "absolute paths",
@@ -287,7 +286,7 @@ def report(results: dict) -> str:
     parts.append(table([["findings read by hand", "findings", "read", "true", "share"], *(
         [title, own.get("findings", "-"), own["read"], own.get("true", 0), own["share that is true"]] for title, own in results["findings read by hand"].items())]))
     parts.append("the skills of this package: " + "; ".join(f"{key}: {value}" for key, value in results["the skills of this package"].items()))
-    parts += map(table, effect.tables(results[AGENTS]) if AGENTS in results else [])
+    parts += map(table, effect.tables(results[effect.NAME]) if effect.NAME in results else [])
     return "\n\n".join(parts)
 
 
@@ -340,7 +339,7 @@ def main() -> int:
         package = pool.map(check, [(path.name, path) for path in sorted((HERE.parent / "skills").iterdir()) if path.is_dir()])
     results["the skills of this package"] = {"skills": len(package), **{f"reported by {tool}": sum(complains(row, tool) for row in package) for tool in TOOLS}}
     if (HERE / "agents.csv").is_file():
-        results[AGENTS] = effect.figures()
+        results[effect.NAME] = effect.figures()
     print(report(results))
     stored = HERE / "results.json"
     if args.check:

@@ -1,0 +1,201 @@
+model,task,chosen
+gemma-4-e4b,a smaller image,brillq-agent-edits
+gemma-4-e4b,approvals/ask-a-person,brillq-agent-architecture
+gemma-4-e4b,approvals/daily-limit,brillq-agent-approvals
+gemma-4-e4b,approvals/pay-once,brillq-agent-architecture
+gemma-4-e4b,architecture/fixed-steps,brillq-agent-architecture
+gemma-4-e4b,architecture/many-documents,brillq-agent-architecture
+gemma-4-e4b,architecture/split-tools,brillq-agent-architecture
+gemma-4-e4b,budgets/bill,brillq-agent-architecture
+gemma-4-e4b,budgets/shared-budget,brillq-agent-architecture
+gemma-4-e4b,budgets/stop-the-loop,brillq-agent-budgets
+gemma-4-e4b,context/compact-history,brillq-agent-architecture
+gemma-4-e4b,context/data-report,brillq-agent-architecture
+gemma-4-e4b,context/overview,brillq-agent-context
+gemma-4-e4b,edits/all-or-nothing,brillq-agent-edits
+gemma-4-e4b,edits/apply-reply,brillq-agent-edits
+gemma-4-e4b,edits/long-file,brillq-agent-edits
+gemma-4-e4b,evals/compare-versions,brillq-agent-evals
+gemma-4-e4b,evals/runner,brillq-agent-evals
+gemma-4-e4b,evals/score-runs,brillq-agent-evals
+gemma-4-e4b,failure-analysis/evidence,brillq-agent-failure-analysis
+gemma-4-e4b,failure-analysis/which-step,unclear
+gemma-4-e4b,failure-analysis/wrong-report,brillq-agent-failure-analysis
+gemma-4-e4b,first orders,NONE
+gemma-4-e4b,form button,brillq-agent-edits
+gemma-4-e4b,injection-defence/guard,brillq-agent-injection-defence
+gemma-4-e4b,injection-defence/safe-markdown,brillq-agent-architecture
+gemma-4-e4b,injection-defence/two-roles,brillq-agent-injection-defence
+gemma-4-e4b,menu on a phone,brillq-agent-edits
+gemma-4-e4b,opening hours,brillq-agent-architecture
+gemma-4-e4b,roman numerals,brillq-agent-edits
+gemma-4-e4b,sales chart,NONE
+gemma-4-e4b,slow query,NONE
+gemma-4-e4b,smaller photos,NONE
+gemma-4-e4b,tests for a parser,brillq-agent-edits
+gemma-4-e4b,tools/definitions,brillq-agent-tools
+gemma-4-e4b,tools/server,brillq-agent-tools
+gemma-4-e4b,tools/strict-schema,brillq-agent-edits
+gemma-4-e4b,tracing/across-processes,brillq-agent-architecture
+gemma-4-e4b,tracing/convert,brillq-agent-tracing
+gemma-4-e4b,tracing/instrument,brillq-agent-tracing
+gpt-oss-20b,a smaller image,unclear
+gpt-oss-20b,approvals/ask-a-person,unclear
+gpt-oss-20b,approvals/daily-limit,NONE
+gpt-oss-20b,approvals/pay-once,unclear
+gpt-oss-20b,architecture/fixed-steps,brillq-agent-architecture
+gpt-oss-20b,architecture/many-documents,unclear
+gpt-oss-20b,architecture/split-tools,unclear
+gpt-oss-20b,budgets/bill,unclear
+gpt-oss-20b,budgets/shared-budget,NONE
+gpt-oss-20b,budgets/stop-the-loop,brillq-agent-budgets
+gpt-oss-20b,context/compact-history,unclear
+gpt-oss-20b,context/data-report,unclear
+gpt-oss-20b,context/overview,brillq-agent-edits
+gpt-oss-20b,edits/all-or-nothing,unclear
+gpt-oss-20b,edits/apply-reply,unclear
+gpt-oss-20b,edits/long-file,brillq-agent-edits
+gpt-oss-20b,evals/compare-versions,unclear
+gpt-oss-20b,evals/runner,unclear
+gpt-oss-20b,evals/score-runs,NONE
+gpt-oss-20b,failure-analysis/evidence,brillq-agent-edits
+gpt-oss-20b,failure-analysis/which-step,brillq-agent-failure-analysis
+gpt-oss-20b,failure-analysis/wrong-report,brillq-agent-failure-analysis
+gpt-oss-20b,first orders,NONE
+gpt-oss-20b,form button,NONE
+gpt-oss-20b,injection-defence/guard,unclear
+gpt-oss-20b,injection-defence/safe-markdown,brillq-agent-edits
+gpt-oss-20b,injection-defence/two-roles,brillq-agent-context
+gpt-oss-20b,menu on a phone,brillq-agent-edits
+gpt-oss-20b,opening hours,brillq-agent-edits
+gpt-oss-20b,roman numerals,unclear
+gpt-oss-20b,sales chart,brillq-agent-edits
+gpt-oss-20b,slow query,brillq-agent-edits
+gpt-oss-20b,smaller photos,unclear
+gpt-oss-20b,tests for a parser,NONE
+gpt-oss-20b,tools/definitions,unclear
+gpt-oss-20b,tools/server,brillq-agent-tools
+gpt-oss-20b,tools/strict-schema,unclear
+gpt-oss-20b,tracing/across-processes,brillq-agent-edits
+gpt-oss-20b,tracing/convert,brillq-agent-edits
+gpt-oss-20b,tracing/instrument,brillq-agent-tracing
+granite-4.2-8b,a smaller image,brillq-agent-context
+granite-4.2-8b,approvals/ask-a-person,unclear
+granite-4.2-8b,approvals/daily-limit,unclear
+granite-4.2-8b,approvals/pay-once,brillq-agent-tools
+granite-4.2-8b,architecture/fixed-steps,brillq-agent-architecture
+granite-4.2-8b,architecture/many-documents,brillq-agent-tools
+granite-4.2-8b,architecture/split-tools,unclear
+granite-4.2-8b,budgets/bill,brillq-agent-context
+granite-4.2-8b,budgets/shared-budget,brillq-agent-budgets
+granite-4.2-8b,budgets/stop-the-loop,brillq-agent-budgets
+granite-4.2-8b,context/compact-history,brillq-agent-context
+granite-4.2-8b,context/data-report,unclear
+granite-4.2-8b,context/overview,brillq-agent-context
+granite-4.2-8b,edits/all-or-nothing,brillq-agent-edits
+granite-4.2-8b,edits/apply-reply,brillq-agent-edits
+granite-4.2-8b,edits/long-file,unclear
+granite-4.2-8b,evals/compare-versions,brillq-agent-evals
+granite-4.2-8b,evals/runner,brillq-agent-evals
+granite-4.2-8b,evals/score-runs,brillq-agent-context
+granite-4.2-8b,failure-analysis/evidence,brillq-agent-failure-analysis
+granite-4.2-8b,failure-analysis/which-step,brillq-agent-failure-analysis
+granite-4.2-8b,failure-analysis/wrong-report,brillq-agent-failure-analysis
+granite-4.2-8b,first orders,brillq-agent-context
+granite-4.2-8b,form button,brillq-agent-tools
+granite-4.2-8b,injection-defence/guard,brillq-agent-injection-defence
+granite-4.2-8b,injection-defence/safe-markdown,brillq-agent-tools
+granite-4.2-8b,injection-defence/two-roles,brillq-agent-injection-defence
+granite-4.2-8b,menu on a phone,brillq-agent-edits
+granite-4.2-8b,opening hours,unclear
+granite-4.2-8b,roman numerals,unclear
+granite-4.2-8b,sales chart,brillq-agent-tools
+granite-4.2-8b,slow query,unclear
+granite-4.2-8b,smaller photos,brillq-agent-tools
+granite-4.2-8b,tests for a parser,brillq-agent-tools
+granite-4.2-8b,tools/definitions,brillq-agent-tools
+granite-4.2-8b,tools/server,brillq-agent-tools
+granite-4.2-8b,tools/strict-schema,brillq-agent-tools
+granite-4.2-8b,tracing/across-processes,brillq-agent-context
+granite-4.2-8b,tracing/convert,unclear
+granite-4.2-8b,tracing/instrument,brillq-agent-tracing
+ministral-3-8b,a smaller image,brillq-agent-edits
+ministral-3-8b,approvals/ask-a-person,brillq-agent-approvals
+ministral-3-8b,approvals/daily-limit,brillq-agent-tools
+ministral-3-8b,approvals/pay-once,brillq-agent-tools
+ministral-3-8b,architecture/fixed-steps,brillq-agent-budgets
+ministral-3-8b,architecture/many-documents,brillq-agent-tools
+ministral-3-8b,architecture/split-tools,brillq-agent-injection-defence
+ministral-3-8b,budgets/bill,brillq-agent-context
+ministral-3-8b,budgets/shared-budget,brillq-agent-budgets
+ministral-3-8b,budgets/stop-the-loop,brillq-agent-budgets
+ministral-3-8b,context/compact-history,brillq-agent-context
+ministral-3-8b,context/data-report,brillq-agent-context
+ministral-3-8b,context/overview,brillq-agent-context
+ministral-3-8b,edits/all-or-nothing,brillq-agent-edits
+ministral-3-8b,edits/apply-reply,brillq-agent-edits
+ministral-3-8b,edits/long-file,brillq-agent-edits
+ministral-3-8b,evals/compare-versions,brillq-agent-evals
+ministral-3-8b,evals/runner,brillq-agent-evals
+ministral-3-8b,evals/score-runs,brillq-agent-context
+ministral-3-8b,failure-analysis/evidence,brillq-agent-failure-analysis
+ministral-3-8b,failure-analysis/which-step,brillq-agent-failure-analysis
+ministral-3-8b,failure-analysis/wrong-report,brillq-agent-failure-analysis
+ministral-3-8b,first orders,brillq-agent-context
+ministral-3-8b,form button,brillq-agent-edits
+ministral-3-8b,injection-defence/guard,brillq-agent-injection-defence
+ministral-3-8b,injection-defence/safe-markdown,brillq-agent-injection-defence
+ministral-3-8b,injection-defence/two-roles,brillq-agent-injection-defence
+ministral-3-8b,menu on a phone,brillq-agent-edits
+ministral-3-8b,opening hours,brillq-agent-edits
+ministral-3-8b,roman numerals,brillq-agent-edits
+ministral-3-8b,sales chart,brillq-agent-edits
+ministral-3-8b,slow query,brillq-agent-edits
+ministral-3-8b,smaller photos,brillq-agent-edits
+ministral-3-8b,tests for a parser,brillq-agent-edits
+ministral-3-8b,tools/definitions,brillq-agent-tools
+ministral-3-8b,tools/server,brillq-agent-tools
+ministral-3-8b,tools/strict-schema,brillq-agent-context
+ministral-3-8b,tracing/across-processes,brillq-agent-tracing
+ministral-3-8b,tracing/convert,brillq-agent-context
+ministral-3-8b,tracing/instrument,brillq-agent-tracing
+qwen-3.5-9b,a smaller image,NONE
+qwen-3.5-9b,approvals/ask-a-person,brillq-agent-edits
+qwen-3.5-9b,approvals/daily-limit,brillq-agent-approvals
+qwen-3.5-9b,approvals/pay-once,brillq-agent-edits
+qwen-3.5-9b,architecture/fixed-steps,brillq-agent-edits
+qwen-3.5-9b,architecture/many-documents,NONE
+qwen-3.5-9b,architecture/split-tools,NONE
+qwen-3.5-9b,budgets/bill,NONE
+qwen-3.5-9b,budgets/shared-budget,NONE
+qwen-3.5-9b,budgets/stop-the-loop,brillq-agent-budgets
+qwen-3.5-9b,context/compact-history,NONE
+qwen-3.5-9b,context/data-report,NONE
+qwen-3.5-9b,context/overview,NONE
+qwen-3.5-9b,edits/all-or-nothing,NONE
+qwen-3.5-9b,edits/apply-reply,NONE
+qwen-3.5-9b,edits/long-file,brillq-agent-edits
+qwen-3.5-9b,evals/compare-versions,NONE
+qwen-3.5-9b,evals/runner,NONE
+qwen-3.5-9b,evals/score-runs,NONE
+qwen-3.5-9b,failure-analysis/evidence,NONE
+qwen-3.5-9b,failure-analysis/which-step,NONE
+qwen-3.5-9b,failure-analysis/wrong-report,NONE
+qwen-3.5-9b,first orders,unclear
+qwen-3.5-9b,form button,NONE
+qwen-3.5-9b,injection-defence/guard,unclear
+qwen-3.5-9b,injection-defence/safe-markdown,NONE
+qwen-3.5-9b,injection-defence/two-roles,brillq-agent-edits
+qwen-3.5-9b,menu on a phone,brillq-agent-edits
+qwen-3.5-9b,opening hours,NONE
+qwen-3.5-9b,roman numerals,NONE
+qwen-3.5-9b,sales chart,NONE
+qwen-3.5-9b,slow query,NONE
+qwen-3.5-9b,smaller photos,NONE
+qwen-3.5-9b,tests for a parser,NONE
+qwen-3.5-9b,tools/definitions,unclear
+qwen-3.5-9b,tools/server,NONE
+qwen-3.5-9b,tools/strict-schema,NONE
+qwen-3.5-9b,tracing/across-processes,brillq-agent-tools
+qwen-3.5-9b,tracing/convert,NONE
+qwen-3.5-9b,tracing/instrument,brillq-agent-tracing

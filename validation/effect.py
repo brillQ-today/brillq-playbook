@@ -2,15 +2,19 @@
 
 ``agents.py`` makes both tables. Each row of agents.csv is one run of one agent. ``run.py`` prints the figures of this
 file and compares them with results.json. The tasks whose briefs name every requirement and the short requests, which do
-not say everything, are two experiments, and each has its own figures. For the tables in another folder:
+not say everything, are two experiments, and each has its own figures.
 
-    python validation/effect.py FOLDER
+    python validation/effect.py             # prints them
+    python validation/effect.py FOLDER      # those of the tables in another folder
+    python validation/effect.py --page      # writes the tables in agents.md anew, from results.json
 """
 
 from __future__ import annotations
 
 import csv
+import json
 import random
+import re
 import sys
 from collections import defaultdict
 from collections.abc import Callable, Iterable
@@ -18,6 +22,8 @@ from pathlib import Path
 from typing import Any
 
 HERE = Path(__file__).resolve().parent
+PAGE = HERE / "agents.md"
+NAME = "agents with and without the skills of this package"  # where the figures stand in results.json
 RESAMPLES = 4000
 SHORT = "short/"  # the folder of the requests that do not say everything
 READ_AGAIN, WRITTEN = 0.1, 5  # what a token costs that a provider still has in its memory, or that the model writes; one that it reads costs 1
@@ -37,7 +43,7 @@ def runs(folder: Path) -> list[Run]:
         run: Run = {key: float(row[key]) for key in ("replies", "read", "read_again", "written", "seconds", "waited", "checks", "asked", "lines", "findings", "complexity", "broken")}
         failed = row["failed"].split()
         found.append({**run, "model": row["model"], "task": row["task"], "skill": row["skill"] == "1", "run": int(row["run"]), "finished": row["finished"] == "1",
-                      "failed": len(failed), "failed besides": sum(name.startswith("check_needed_") for name in failed)})
+                      "packages": row["packages"].split(), "failed": len(failed), "failed besides": sum(name.startswith("check_needed_") for name in failed)})
     return found
 
 
@@ -61,7 +67,7 @@ MEASURES: dict[str, Callable[[list[Run]], Pair]] = {
     "requirements met that the request names": _mean(lambda run: 1 - (run["failed"] - run["failed besides"]) / run["asked"]),
     "tasks solved in full": _mean(lambda run: not run["failed"]),
     "tasks solved in all three runs": lambda cell: (float(not any(run["failed"] for run in cell)), 1.0),
-    "errors in a task": _mean(lambda run: run["failed"]),
+    "requirements missed in a task": _mean(lambda run: run["failed"]),
     "tokens read": _mean(lambda run: run["read"]),
     "tokens written": _mean(lambda run: run["written"]),
     "cost of a task": _mean(cost),
@@ -69,10 +75,11 @@ MEASURES: dict[str, Callable[[list[Run]], Pair]] = {
     "seconds for a task": _mean(lambda run: run["seconds"] + run["waited"]),
     "lines of code": _mean(lambda run: run["lines"]),
     "findings of Ruff in 100 lines": _ratio(lambda run: 100 * run["findings"], lambda run: run["lines"]),
-    "branches of a function": _mean(lambda run: run["complexity"]),
+    "complexity of a function": _mean(lambda run: run["complexity"]),
     "files that Python cannot read": _mean(lambda run: run["broken"]),
 }
 BESIDES, NAMED = list(MEASURES)[1:3]  # only a short request has requirements that it does not name
+SHARES = {"requirements met", BESIDES, NAMED, "tasks solved in full", "tasks solved in all three runs"}  # compared in percentage points
 RELATIVE = {"tokens read", "tokens written", "cost of a task", "cost of a solved task", "seconds for a task", "lines of code"}  # compared in percent
 
 Cells = dict[tuple[str, str], tuple[Pair, Pair]]  # for a model and a task: with the skill, and without it
@@ -168,6 +175,24 @@ def unfinished(own: list[Run], planned: int, measure: str = "requirements met") 
             **({measure: compare(pairs, measure, others=False)} if pairs else {})}
 
 
+ENDS: dict[str, Callable[[Run], bool]] = {
+    "the agent said that it was done": lambda run: run["finished"],
+    "its replies were used up": lambda run: not run["finished"],
+    "no requirement met at all, in either case": lambda run: run["failed"] == run["checks"],
+    "its files import a package of brillQ, in either case": lambda run: bool(run["packages"]),
+}
+
+
+def endings(found: list[Run], measure: str) -> dict[str, dict[str, Any]]:
+    """How the runs ended, with the skill and without it, and how much was met in those that ended in this way."""
+    made: dict[str, dict[str, Any]] = {}
+    for end, such in ENDS.items():
+        arms = [[run for run in found if run["skill"] == skill and such(run)] for skill in (True, False)]
+        made[end] = {name: {"runs": len(own), measure: round(sum(MEASURES[measure]([run])[0] for run in own) / len(own), 4) if own else None}
+                     for name, own in zip(("with", "without"), arms, strict=True)}
+    return made
+
+
 def experiment(everything: list[Run], measures: list[str]) -> dict[str, Any]:
     """The figures of one experiment. The first measure is the main one."""
     main = measures[0]
@@ -189,6 +214,7 @@ def experiment(everything: list[Run], measures: list[str]) -> dict[str, Any]:
         "by skill": {skill: {**{measure: compare(own, measure) for measure in (main, "tasks solved in full")}, **better_and_worse(own, main)} for skill, own in sorted(of_skill.items())},
         "by task": {task: {"with": whole[0], "without": whole[1]} for task in tasks
                     if (whole := [round(value, 4) for value in _compared(((arms, 1) for arms in cells([run for run in found if run["task"] == task], main).values()), False) or ()])},
+        "how the runs ended": endings(found, main),
         "models that did not get through": {model: unfinished(own, 2 * repeated * len(tasks), main) for model, own in slow.items()},
     }
 
@@ -203,58 +229,88 @@ def figures(folder: Path = HERE) -> dict[str, Any]:
             **({"requests that do not say everything": experiment(short, [BESIDES, NAMED, *usual])} if short else {})}
 
 
+def figure(measure: str, value: float) -> str:
+    return f"{100 * value:.1f}%" if measure in SHARES else f"{value:,.0f}" if abs(value) >= 100 else f"{value:.2f}"
+
+
+def signed(measure: str, value: float) -> str:
+    """A difference: in percentage points, in percent or as it is."""
+    return f"{100 * value:+.1f}" if measure in SHARES else f"{100 * value:+.1f}%" if measure in RELATIVE else f"{value:+.2f}"
+
+
 def text(measure: str, result: dict[str, Any]) -> list[str]:
-    """One row of a table: with the skill, without it, the difference and its interval."""
+    """Cells of a row: with the skill, without it, the difference and its interval."""
     if result["difference"] is None:
         return ["-"] * 4
-    share = measure.startswith(("requirements", "tasks"))
-    percent = measure in RELATIVE or share
-
-    def figure(value: float) -> str:
-        return f"{100 * value:.1f}%" if share else f"{value:,.0f}" if abs(value) >= 100 else f"{value:.2f}"
-
-    def signed(value: float) -> str:
-        return f"{100 * value:+.1f}{'' if share else '%'}" if percent else f"{value:+.2f}"
-
     low, high = result["difference"]["interval"]
-    return [figure(result["with"]["value"]), figure(result["without"]["value"]), signed(result["difference"]["value"]), f"{signed(low)} to {signed(high)}"]
+    return [figure(measure, result["with"]["value"]), figure(measure, result["without"]["value"]),
+            signed(measure, result["difference"]["value"]), f"{signed(measure, low)} to {signed(measure, high)}"]
 
 
-COLUMNS = ["with", "without", "difference", "95% interval"]
+COLUMNS = ["with the skill", "without it", "difference", "95% interval"]
+Table = list[list[object]]
 
 
-def of_experiment(results: dict[str, Any], what: str) -> list[list[list[object]]]:
-    main = next(iter(results["all models"]))
-    made: list[list[list[object]]] = [[[f"{results['tasks']} {what}, {len(results['models'])} models, each {results['runs of each']} times with the skill and without", *COLUMNS],
-                                       *([measure, *text(measure, own)] for measure, own in results["all models"].items())]]
-    for measure in (main, "tasks solved in full", "cost of a task"):
-        made.append([[f"{measure}, by model", *COLUMNS], *([model, *text(measure, own[measure])] for model, own in results["by model"].items())])
-    made.append([[f"{main}, by skill", *COLUMNS, "better", "worse"], *([skill, *text(main, own[main]), own["better"], own["worse"]] for skill, own in results["by skill"].items())])
+def of_experiment(results: dict[str, Any], what: str) -> list[Table]:
+    main, *others = [measure for measure in results["all models"] if measure in SHARES and not measure.startswith("tasks")]
+    label = f"{results['tasks']} {what}"
+    beside = [*others[:1], "tasks solved in full"] if main == BESIDES else ["tasks solved in full"]
+    made: list[Table] = [
+        [[f"{label}, {len(results['models'])} models, {results['runs of each']} runs of each", *COLUMNS], *([measure, *text(measure, own)] for measure, own in results["all models"].items())],
+        [[f"{label}, by model: {main}", *COLUMNS, *(f"{measure} {arm}" for measure in beside for arm in ("with", "without")), "cost of a task"],
+         *([model, *text(main, own[main]), *(cell for measure in beside for cell in text(measure, own[measure])[:2]), text("cost of a task", own["cost of a task"])[2]]
+           for model, own in results["by model"].items())],
+        [[f"{label}, by skill: {main}", *COLUMNS, "better", "worse"], *([skill, *text(main, own[main]), own["better"], own["worse"]] for skill, own in results["by skill"].items())],
+        [[f"{label}, one by one: {main}", *COLUMNS[:2]], *([task.removeprefix(SHORT), figure(main, own["with"]), figure(main, own["without"])] for task, own in results["by task"].items())],
+    ]
+    made.append([[f"{label}, how the runs ended", "runs with the skill", "runs without it", f"{main}, with", "without"], *(
+        [end, own["with"]["runs"], own["without"]["runs"], *("-" if own[arm][main] is None else figure(main, own[arm][main]) for arm in ("with", "without"))]
+        for end, own in results["how the runs ended"].items())])
     if results["models that did not get through"]:
-        made.append([[f"{main} by models that did not get through", "runs", "both ways", *COLUMNS], *(
+        made.append([[f"{label}, models that did not get through: {main}", "runs", "both ways", *COLUMNS], *(
             [model, f"{own['runs']} of {own['planned']}", own["pairs of runs"], *(text(main, own[main]) if own["pairs of runs"] else ["-"] * 4)]
             for model, own in results["models that did not get through"].items())])
     return made
 
 
-def tables(results: dict[str, Any]) -> list[list[list[object]]]:
-    """The figures as rows of cells, each table with a heading."""
-    made: list[list[list[object]]] = []
+def tables(results: dict[str, Any]) -> list[Table]:
+    """The figures as rows of cells. The first cell of each table says what it shows, and no two say the same."""
+    made: list[Table] = []
     if "tasks that name every requirement" in results:
-        made += of_experiment(results["tasks that name every requirement"], "tasks that name every requirement")
-        made.append([["the right skill chosen from ten descriptions", "asked", "right"], *(
-            [f"{who}, {kind}", own["asked"], own["right"]] for who, kinds in {"all models": results["the right skill chosen"], **results["the right skill chosen"]["by model"]}.items()
-            for kind, own in kinds.items() if kind != "by model")])
+        made += of_experiment(results["tasks that name every requirement"], "tasks")
+        picked = results["the right skill chosen"]
+        made.append([["the right one of ten skills chosen", "tasks for a skill", "right", "everyday tasks", "none chosen"], *(
+            [who, *(own[kind][key] for kind in ("tasks for a skill", "other tasks") for key in ("asked", "right"))] for who, own in {"all models": picked, **picked["by model"]}.items())])
     if "requests that do not say everything" in results:
-        made += of_experiment(results["requests that do not say everything"], "requests that do not say everything")
+        made += of_experiment(results["requests that do not say everything"], "short requests")
     return made
 
 
-def table(rows: list[list[object]]) -> str:
+def table(rows: Table) -> str:
     width = [max(len(str(row[at])) for row in rows) for at in range(len(rows[0]))]
     return "\n".join("  ".join(str(cell).ljust(width[at]) if not at else str(cell).rjust(width[at])
                                for at, cell in enumerate(row)) for row in rows)
 
 
+def markdown(rows: Table) -> str:
+    first, *others = ["| " + " | ".join(map(str, row)) + " |" for row in rows]
+    return "\n".join([first, "|---|" + "---:|" * (len(rows[0]) - 1), *others])
+
+
+def page(words: str, results: dict[str, Any]) -> str:
+    """The page with its tables made anew. A table is known by its first cell, in which only the numbers may be others."""
+    for rows in tables(results):
+        made = markdown(rows)
+        known = re.sub(r"\d+", r"\\d+", re.escape(made.split("|")[1].strip()))
+        words, count = re.subn(rf"(?m)^\| {known} \|.*(?:\n\|.*)*", made.replace("\\", r"\\"), words)
+        if count != 1:
+            raise ValueError(f"the page has {count} tables that begin with: {rows[0][0]}")
+    return words
+
+
 if __name__ == "__main__":
-    print("\n\n".join(map(table, tables(figures(Path(sys.argv[1]) if len(sys.argv) > 1 else HERE)))))
+    if sys.argv[1:] == ["--page"]:
+        stored = json.loads((HERE / "results.json").read_text(encoding="utf-8"))[NAME]
+        PAGE.write_text(page(PAGE.read_text(encoding="utf-8"), stored), encoding="utf-8", newline="\n")
+    else:
+        print("\n\n".join(map(table, tables(figures(Path(sys.argv[1]) if len(sys.argv) > 1 else HERE)))))

@@ -1446,5 +1446,2027 @@
     "reported by skilllint": 0,
     "reported by SkillEvaluator": 0,
     "reported by skillcheck": 9
+  },
+  "agents with and without the skills of this package": {
+    "tasks that name every requirement": {
+      "tasks": 30,
+      "models": [
+        "gemma-4-e4b",
+        "gpt-oss-20b",
+        "qwen-3.5-9b"
+      ],
+      "runs of each": 3,
+      "runs": 540,
+      "requirements": 267,
+      "all models": {
+        "requirements met": {
+          "with": {
+            "value": 0.4349,
+            "interval": [
+              0.3289,
+              0.5384
+            ]
+          },
+          "without": {
+            "value": 0.4425,
+            "interval": [
+              0.3461,
+              0.5369
+            ]
+          },
+          "difference": {
+            "value": -0.0076,
+            "interval": [
+              -0.0686,
+              0.0464
+            ]
+          }
+        },
+        "tasks solved in full": {
+          "with": {
+            "value": 0.0519,
+            "interval": [
+              0.0037,
+              0.1148
+            ]
+          },
+          "without": {
+            "value": 0.0778,
+            "interval": [
+              0.0148,
+              0.1556
+            ]
+          },
+          "difference": {
+            "value": -0.0259,
+            "interval": [
+              -0.0667,
+              0.0074
+            ]
+          }
+        },
+        "tasks solved in all three runs": {
+          "with": {
+            "value": 0.0111,
+            "interval": [
+              0.0,
+              0.0667
+            ]
+          },
+          "without": {
+            "value": 0.0333,
+            "interval": [
+              0.0,
+              0.1
+            ]
+          },
+          "difference": {
+            "value": -0.0222,
+            "interval": [
+              -0.1,
+              0.0444
+            ]
+          }
+        },
+        "requirements missed in a task": {
+          "with": {
+            "value": 5.0963,
+            "interval": [
+              4.0889,
+              6.1407
+            ]
+          },
+          "without": {
+            "value": 5.0259,
+            "interval": [
+              4.0815,
+              5.9481
+            ]
+          },
+          "difference": {
+            "value": 0.0704,
+            "interval": [
+              -0.4296,
+              0.6852
+            ]
+          }
+        },
+        "tokens read": {
+          "with": {
+            "value": 26107.3444,
+            "interval": [
+              17358.2,
+              33273.9778
+            ]
+          },
+          "without": {
+            "value": 17919.7333,
+            "interval": [
+              11293.6333,
+              23280.4556
+            ]
+          },
+          "difference": {
+            "value": 0.4569,
+            "interval": [
+              0.3249,
+              0.6491
+            ]
+          }
+        },
+        "tokens written": {
+          "with": {
+            "value": 5091.1111,
+            "interval": [
+              3001.5,
+              6855.363
+            ]
+          },
+          "without": {
+            "value": 5007.2481,
+            "interval": [
+              2805.0111,
+              6824.1407
+            ]
+          },
+          "difference": {
+            "value": 0.0167,
+            "interval": [
+              -0.073,
+              0.1262
+            ]
+          }
+        },
+        "cost of a task": {
+          "with": {
+            "value": 33638.6067,
+            "interval": [
+              22158.64,
+              43281.5063
+            ]
+          },
+          "without": {
+            "value": 30743.1507,
+            "interval": [
+              18905.58,
+              40411.7396
+            ]
+          },
+          "difference": {
+            "value": 0.0942,
+            "interval": [
+              0.0033,
+              0.2204
+            ]
+          }
+        },
+        "cost of a solved task": {
+          "with": {
+            "value": 648744.5571,
+            "interval": [
+              275674.2538,
+              3647004.1667
+            ]
+          },
+          "without": {
+            "value": 395269.081,
+            "interval": [
+              160986.3213,
+              1659621.45
+            ]
+          },
+          "difference": {
+            "value": 0.6413,
+            "interval": [
+              -0.1214,
+              2.9952
+            ]
+          }
+        },
+        "seconds for a task": {
+          "with": {
+            "value": 3607.613,
+            "interval": [
+              2612.0722,
+              4837.5167
+            ]
+          },
+          "without": {
+            "value": 3415.5341,
+            "interval": [
+              2514.9826,
+              4569.9881
+            ]
+          },
+          "difference": {
+            "value": 0.0562,
+            "interval": [
+              -0.0364,
+              0.1808
+            ]
+          }
+        },
+        "lines of code": {
+          "with": {
+            "value": 62.4074,
+            "interval": [
+              49.1667,
+              76.6926
+            ]
+          },
+          "without": {
+            "value": 62.3963,
+            "interval": [
+              46.6185,
+              80.237
+            ]
+          },
+          "difference": {
+            "value": 0.0002,
+            "interval": [
+              -0.098,
+              0.153
+            ]
+          }
+        },
+        "findings of Ruff in 100 lines": {
+          "with": {
+            "value": 8.4154,
+            "interval": [
+              6.8497,
+              10.2667
+            ]
+          },
+          "without": {
+            "value": 8.0192,
+            "interval": [
+              6.4423,
+              9.6276
+            ]
+          },
+          "difference": {
+            "value": 0.3962,
+            "interval": [
+              -0.983,
+              2.6941
+            ]
+          }
+        },
+        "complexity of a function": {
+          "with": {
+            "value": 6.8755,
+            "interval": [
+              4.4054,
+              10.5197
+            ]
+          },
+          "without": {
+            "value": 7.4981,
+            "interval": [
+              4.8906,
+              10.7989
+            ]
+          },
+          "difference": {
+            "value": -0.6227,
+            "interval": [
+              -2.477,
+              1.2871
+            ]
+          }
+        },
+        "files that Python cannot read": {
+          "with": {
+            "value": 0.0444,
+            "interval": [
+              0.0148,
+              0.0815
+            ]
+          },
+          "without": {
+            "value": 0.0296,
+            "interval": [
+              0.0037,
+              0.063
+            ]
+          },
+          "difference": {
+            "value": 0.0148,
+            "interval": [
+              -0.0259,
+              0.0556
+            ]
+          }
+        }
+      },
+      "pairs of a model and a task": {
+        "better": 35,
+        "worse": 42,
+        "the same": 13
+      },
+      "by model": {
+        "gemma-4-e4b": {
+          "requirements met": {
+            "with": {
+              "value": 0.3815,
+              "interval": [
+                0.2941,
+                0.4731
+              ]
+            },
+            "without": {
+              "value": 0.4238,
+              "interval": [
+                0.3267,
+                0.5247
+              ]
+            },
+            "difference": {
+              "value": -0.0423,
+              "interval": [
+                -0.1154,
+                0.0217
+              ]
+            }
+          },
+          "tasks solved in full": {
+            "with": {
+              "value": 0.0333,
+              "interval": [
+                0.0,
+                0.1
+              ]
+            },
+            "without": {
+              "value": 0.0556,
+              "interval": [
+                0.0,
+                0.1222
+              ]
+            },
+            "difference": {
+              "value": -0.0222,
+              "interval": [
+                -0.0778,
+                0.0222
+              ]
+            }
+          },
+          "tasks solved in all three runs": {
+            "with": {
+              "value": 0.0333,
+              "interval": [
+                0.0,
+                0.1
+              ]
+            },
+            "without": {
+              "value": 0.0,
+              "interval": [
+                0.0,
+                0.0
+              ]
+            },
+            "difference": {
+              "value": 0.0333,
+              "interval": [
+                0.0,
+                0.1
+              ]
+            }
+          },
+          "requirements missed in a task": {
+            "with": {
+              "value": 5.5667,
+              "interval": [
+                4.6444,
+                6.4667
+              ]
+            },
+            "without": {
+              "value": 5.1556,
+              "interval": [
+                4.2,
+                6.1222
+              ]
+            },
+            "difference": {
+              "value": 0.4111,
+              "interval": [
+                -0.1667,
+                1.0889
+              ]
+            }
+          },
+          "tokens read": {
+            "with": {
+              "value": 30518.1667,
+              "interval": [
+                26506.9667,
+                34258.9333
+              ]
+            },
+            "without": {
+              "value": 21137.7556,
+              "interval": [
+                18297.3778,
+                23861.2
+              ]
+            },
+            "difference": {
+              "value": 0.4438,
+              "interval": [
+                0.2853,
+                0.6227
+              ]
+            }
+          },
+          "tokens written": {
+            "with": {
+              "value": 6438.8333,
+              "interval": [
+                5528.1556,
+                7375.6667
+              ]
+            },
+            "without": {
+              "value": 6480.2556,
+              "interval": [
+                5464.9667,
+                7480.4111
+              ]
+            },
+            "difference": {
+              "value": -0.0064,
+              "interval": [
+                -0.1051,
+                0.1039
+              ]
+            }
+          },
+          "cost of a task": {
+            "with": {
+              "value": 38855.0633,
+              "interval": [
+                33855.5033,
+                44000.4778
+              ]
+            },
+            "without": {
+              "value": 36681.1733,
+              "interval": [
+                31486.6444,
+                41845.58
+              ]
+            },
+            "difference": {
+              "value": 0.0593,
+              "interval": [
+                -0.0387,
+                0.17
+              ]
+            }
+          },
+          "cost of a solved task": {
+            "with": {
+              "value": 1165651.9,
+              "interval": [
+                317484.6111,
+                1292269.1667
+              ]
+            },
+            "without": {
+              "value": 660261.12,
+              "interval": [
+                268717.2167,
+                1724513.5
+              ]
+            },
+            "difference": {
+              "value": 0.7654,
+              "interval": [
+                -0.341,
+                2.2914
+              ]
+            }
+          },
+          "seconds for a task": {
+            "with": {
+              "value": 2764.8733,
+              "interval": [
+                2329.26,
+                3185.02
+              ]
+            },
+            "without": {
+              "value": 2722.4656,
+              "interval": [
+                2286.2411,
+                3134.1244
+              ]
+            },
+            "difference": {
+              "value": 0.0156,
+              "interval": [
+                -0.0772,
+                0.1137
+              ]
+            }
+          },
+          "lines of code": {
+            "with": {
+              "value": 68.8556,
+              "interval": [
+                55.0111,
+                83.1333
+              ]
+            },
+            "without": {
+              "value": 74.5556,
+              "interval": [
+                59.2222,
+                90.2667
+              ]
+            },
+            "difference": {
+              "value": -0.0765,
+              "interval": [
+                -0.1479,
+                0.0002
+              ]
+            }
+          },
+          "findings of Ruff in 100 lines": {
+            "with": {
+              "value": 8.4718,
+              "interval": [
+                7.133,
+                9.9559
+              ]
+            },
+            "without": {
+              "value": 7.8241,
+              "interval": [
+                6.5724,
+                9.1082
+              ]
+            },
+            "difference": {
+              "value": 0.6477,
+              "interval": [
+                -0.4373,
+                1.7394
+              ]
+            }
+          },
+          "complexity of a function": {
+            "with": {
+              "value": 6.1823,
+              "interval": [
+                4.3832,
+                8.3561
+              ]
+            },
+            "without": {
+              "value": 8.5773,
+              "interval": [
+                5.6493,
+                12.268
+              ]
+            },
+            "difference": {
+              "value": -2.395,
+              "interval": [
+                -4.0442,
+                -1.0599
+              ]
+            }
+          },
+          "files that Python cannot read": {
+            "with": {
+              "value": 0.0333,
+              "interval": [
+                0.0,
+                0.0778
+              ]
+            },
+            "without": {
+              "value": 0.0111,
+              "interval": [
+                0.0,
+                0.0333
+              ]
+            },
+            "difference": {
+              "value": 0.0222,
+              "interval": [
+                -0.0222,
+                0.0667
+              ]
+            }
+          }
+        },
+        "gpt-oss-20b": {
+          "requirements met": {
+            "with": {
+              "value": 0.5071,
+              "interval": [
+                0.4235,
+                0.5901
+              ]
+            },
+            "without": {
+              "value": 0.4801,
+              "interval": [
+                0.3827,
+                0.5804
+              ]
+            },
+            "difference": {
+              "value": 0.027,
+              "interval": [
+                -0.0286,
+                0.0841
+              ]
+            }
+          },
+          "tasks solved in full": {
+            "with": {
+              "value": 0.0444,
+              "interval": [
+                0.0,
+                0.1
+              ]
+            },
+            "without": {
+              "value": 0.0889,
+              "interval": [
+                0.0222,
+                0.1778
+              ]
+            },
+            "difference": {
+              "value": -0.0444,
+              "interval": [
+                -0.1,
+                0.0
+              ]
+            }
+          },
+          "tasks solved in all three runs": {
+            "with": {
+              "value": 0.0,
+              "interval": [
+                0.0,
+                0.0
+              ]
+            },
+            "without": {
+              "value": 0.0333,
+              "interval": [
+                0.0,
+                0.1
+              ]
+            },
+            "difference": {
+              "value": -0.0333,
+              "interval": [
+                -0.1,
+                0.0
+              ]
+            }
+          },
+          "requirements missed in a task": {
+            "with": {
+              "value": 4.4222,
+              "interval": [
+                3.5889,
+                5.3
+              ]
+            },
+            "without": {
+              "value": 4.7111,
+              "interval": [
+                3.7222,
+                5.7333
+              ]
+            },
+            "difference": {
+              "value": -0.2889,
+              "interval": [
+                -0.8111,
+                0.2222
+              ]
+            }
+          },
+          "tokens read": {
+            "with": {
+              "value": 16692.3444,
+              "interval": [
+                13808.2778,
+                19902.6333
+              ]
+            },
+            "without": {
+              "value": 10796.6444,
+              "interval": [
+                8594.6667,
+                13130.7111
+              ]
+            },
+            "difference": {
+              "value": 0.5461,
+              "interval": [
+                0.273,
+                0.9054
+              ]
+            }
+          },
+          "tokens written": {
+            "with": {
+              "value": 2896.7667,
+              "interval": [
+                2271.1667,
+                3560.9333
+              ]
+            },
+            "without": {
+              "value": 2748.4556,
+              "interval": [
+                2241.5111,
+                3250.0889
+              ]
+            },
+            "difference": {
+              "value": 0.054,
+              "interval": [
+                -0.127,
+                0.2598
+              ]
+            }
+          },
+          "cost of a task": {
+            "with": {
+              "value": 21418.5478,
+              "interval": [
+                17604.1478,
+                25545.8889
+              ]
+            },
+            "without": {
+              "value": 18153.6322,
+              "interval": [
+                15173.0411,
+                21253.31
+              ]
+            },
+            "difference": {
+              "value": 0.1798,
+              "interval": [
+                -0.0017,
+                0.3885
+              ]
+            }
+          },
+          "cost of a solved task": {
+            "with": {
+              "value": 481917.325,
+              "interval": [
+                205538.075,
+                2050930.4
+              ]
+            },
+            "without": {
+              "value": 204228.3625,
+              "interval": [
+                93995.4118,
+                843243.85
+              ]
+            },
+            "difference": {
+              "value": 1.3597,
+              "interval": [
+                0.0111,
+                5.6643
+              ]
+            }
+          },
+          "seconds for a task": {
+            "with": {
+              "value": 3248.5411,
+              "interval": [
+                2600.0722,
+                3936.8889
+              ]
+            },
+            "without": {
+              "value": 2946.0233,
+              "interval": [
+                2392.9944,
+                3508.9056
+              ]
+            },
+            "difference": {
+              "value": 0.1027,
+              "interval": [
+                -0.0824,
+                0.3274
+              ]
+            }
+          },
+          "lines of code": {
+            "with": {
+              "value": 54.8,
+              "interval": [
+                43.3778,
+                66.5667
+              ]
+            },
+            "without": {
+              "value": 50.0222,
+              "interval": [
+                39.7667,
+                60.0778
+              ]
+            },
+            "difference": {
+              "value": 0.0955,
+              "interval": [
+                -0.0301,
+                0.2593
+              ]
+            }
+          },
+          "findings of Ruff in 100 lines": {
+            "with": {
+              "value": 8.1306,
+              "interval": [
+                5.8211,
+                11.9452
+              ]
+            },
+            "without": {
+              "value": 6.6859,
+              "interval": [
+                5.5392,
+                7.9602
+              ]
+            },
+            "difference": {
+              "value": 1.4447,
+              "interval": [
+                -1.0387,
+                5.2883
+              ]
+            }
+          },
+          "complexity of a function": {
+            "with": {
+              "value": 5.0994,
+              "interval": [
+                3.7339,
+                6.5394
+              ]
+            },
+            "without": {
+              "value": 5.6596,
+              "interval": [
+                4.1133,
+                7.2851
+              ]
+            },
+            "difference": {
+              "value": -0.5601,
+              "interval": [
+                -1.4001,
+                0.2283
+              ]
+            }
+          },
+          "files that Python cannot read": {
+            "with": {
+              "value": 0.0444,
+              "interval": [
+                0.0111,
+                0.0889
+              ]
+            },
+            "without": {
+              "value": 0.0333,
+              "interval": [
+                0.0,
+                0.0667
+              ]
+            },
+            "difference": {
+              "value": 0.0111,
+              "interval": [
+                -0.0444,
+                0.0667
+              ]
+            }
+          }
+        },
+        "qwen-3.5-9b": {
+          "requirements met": {
+            "with": {
+              "value": 0.4161,
+              "interval": [
+                0.3254,
+                0.5081
+              ]
+            },
+            "without": {
+              "value": 0.4235,
+              "interval": [
+                0.3388,
+                0.5175
+              ]
+            },
+            "difference": {
+              "value": -0.0074,
+              "interval": [
+                -0.0758,
+                0.0682
+              ]
+            }
+          },
+          "tasks solved in full": {
+            "with": {
+              "value": 0.0778,
+              "interval": [
+                0.0222,
+                0.1556
+              ]
+            },
+            "without": {
+              "value": 0.0889,
+              "interval": [
+                0.0111,
+                0.1889
+              ]
+            },
+            "difference": {
+              "value": -0.0111,
+              "interval": [
+                -0.0556,
+                0.0333
+              ]
+            }
+          },
+          "tasks solved in all three runs": {
+            "with": {
+              "value": 0.0,
+              "interval": [
+                0.0,
+                0.0
+              ]
+            },
+            "without": {
+              "value": 0.0667,
+              "interval": [
+                0.0,
+                0.1667
+              ]
+            },
+            "difference": {
+              "value": -0.0667,
+              "interval": [
+                -0.1667,
+                0.0
+              ]
+            }
+          },
+          "requirements missed in a task": {
+            "with": {
+              "value": 5.3,
+              "interval": [
+                4.3222,
+                6.2556
+              ]
+            },
+            "without": {
+              "value": 5.2111,
+              "interval": [
+                4.2889,
+                6.0667
+              ]
+            },
+            "difference": {
+              "value": 0.0889,
+              "interval": [
+                -0.6111,
+                0.7111
+              ]
+            }
+          },
+          "tokens read": {
+            "with": {
+              "value": 31111.5222,
+              "interval": [
+                27265.8111,
+                34817.5
+              ]
+            },
+            "without": {
+              "value": 21824.8,
+              "interval": [
+                19135.5222,
+                24597.4889
+              ]
+            },
+            "difference": {
+              "value": 0.4255,
+              "interval": [
+                0.282,
+                0.5755
+              ]
+            }
+          },
+          "tokens written": {
+            "with": {
+              "value": 5937.7333,
+              "interval": [
+                4970.3778,
+                6880.9667
+              ]
+            },
+            "without": {
+              "value": 5793.0333,
+              "interval": [
+                4845.7333,
+                6757.1222
+              ]
+            },
+            "difference": {
+              "value": 0.025,
+              "interval": [
+                -0.0692,
+                0.125
+              ]
+            }
+          },
+          "cost of a task": {
+            "with": {
+              "value": 40642.2089,
+              "interval": [
+                35258.4833,
+                46162.5856
+              ]
+            },
+            "without": {
+              "value": 37394.6467,
+              "interval": [
+                31832.7144,
+                42899.8044
+              ]
+            },
+            "difference": {
+              "value": 0.0868,
+              "interval": [
+                -0.0071,
+                0.1975
+              ]
+            }
+          },
+          "cost of a solved task": {
+            "with": {
+              "value": 522542.6857,
+              "interval": [
+                255014.1692,
+                1926296.8
+              ]
+            },
+            "without": {
+              "value": 420689.775,
+              "interval": [
+                180462.925,
+                3432665.5
+              ]
+            },
+            "difference": {
+              "value": 0.2421,
+              "interval": [
+                -0.5906,
+                1.12
+              ]
+            }
+          },
+          "seconds for a task": {
+            "with": {
+              "value": 4809.4244,
+              "interval": [
+                4112.0222,
+                5520.8244
+              ]
+            },
+            "without": {
+              "value": 4578.1133,
+              "interval": [
+                3880.1,
+                5287.4756
+              ]
+            },
+            "difference": {
+              "value": 0.0505,
+              "interval": [
+                -0.0457,
+                0.1584
+              ]
+            }
+          },
+          "lines of code": {
+            "with": {
+              "value": 63.5667,
+              "interval": [
+                51.0222,
+                75.7111
+              ]
+            },
+            "without": {
+              "value": 62.6111,
+              "interval": [
+                49.5778,
+                76.4
+              ]
+            },
+            "difference": {
+              "value": 0.0153,
+              "interval": [
+                -0.1258,
+                0.1923
+              ]
+            }
+          },
+          "findings of Ruff in 100 lines": {
+            "with": {
+              "value": 8.5999,
+              "interval": [
+                7.3094,
+                10.1251
+              ]
+            },
+            "without": {
+              "value": 9.3168,
+              "interval": [
+                7.8456,
+                10.824
+              ]
+            },
+            "difference": {
+              "value": -0.7169,
+              "interval": [
+                -1.7861,
+                0.3252
+              ]
+            }
+          },
+          "complexity of a function": {
+            "with": {
+              "value": 9.3447,
+              "interval": [
+                5.7932,
+                13.4777
+              ]
+            },
+            "without": {
+              "value": 8.2576,
+              "interval": [
+                5.3226,
+                11.4966
+              ]
+            },
+            "difference": {
+              "value": 1.0871,
+              "interval": [
+                -0.5436,
+                3.0082
+              ]
+            }
+          },
+          "files that Python cannot read": {
+            "with": {
+              "value": 0.0556,
+              "interval": [
+                0.0111,
+                0.1
+              ]
+            },
+            "without": {
+              "value": 0.0444,
+              "interval": [
+                0.0111,
+                0.0889
+              ]
+            },
+            "difference": {
+              "value": 0.0111,
+              "interval": [
+                -0.0333,
+                0.0556
+              ]
+            }
+          }
+        }
+      },
+      "by skill": {
+        "approvals": {
+          "requirements met": {
+            "with": {
+              "value": 0.5494,
+              "interval": [
+                0.2428,
+                0.7531
+              ]
+            },
+            "without": {
+              "value": 0.6449,
+              "interval": [
+                0.4333,
+                0.8971
+              ]
+            },
+            "difference": {
+              "value": -0.0955,
+              "interval": [
+                -0.4362,
+                0.2239
+              ]
+            }
+          },
+          "tasks solved in full": {
+            "with": {
+              "value": 0.1111,
+              "interval": [
+                0.0,
+                0.3704
+              ]
+            },
+            "without": {
+              "value": 0.1852,
+              "interval": [
+                0.0,
+                0.5926
+              ]
+            },
+            "difference": {
+              "value": -0.0741,
+              "interval": [
+                -0.3704,
+                0.1111
+              ]
+            }
+          },
+          "better": 4,
+          "worse": 5,
+          "the same": 0
+        },
+        "architecture": {
+          "requirements met": {
+            "with": {
+              "value": 0.6587,
+              "interval": [
+                0.5191,
+                0.7737
+              ]
+            },
+            "without": {
+              "value": 0.6132,
+              "interval": [
+                0.4392,
+                0.8354
+              ]
+            },
+            "difference": {
+              "value": 0.0455,
+              "interval": [
+                -0.0936,
+                0.2399
+              ]
+            }
+          },
+          "tasks solved in full": {
+            "with": {
+              "value": 0.1111,
+              "interval": [
+                0.0,
+                0.3704
+              ]
+            },
+            "without": {
+              "value": 0.1481,
+              "interval": [
+                0.0,
+                0.5185
+              ]
+            },
+            "difference": {
+              "value": -0.037,
+              "interval": [
+                -0.2222,
+                0.1111
+              ]
+            }
+          },
+          "better": 4,
+          "worse": 2,
+          "the same": 3
+        },
+        "budgets": {
+          "requirements met": {
+            "with": {
+              "value": 0.4176,
+              "interval": [
+                0.2944,
+                0.6417
+              ]
+            },
+            "without": {
+              "value": 0.4713,
+              "interval": [
+                0.2278,
+                0.7546
+              ]
+            },
+            "difference": {
+              "value": -0.0537,
+              "interval": [
+                -0.2278,
+                0.0833
+              ]
+            }
+          },
+          "tasks solved in full": {
+            "with": {
+              "value": 0.0,
+              "interval": [
+                0.0,
+                0.0
+              ]
+            },
+            "without": {
+              "value": 0.037,
+              "interval": [
+                0.0,
+                0.1481
+              ]
+            },
+            "difference": {
+              "value": -0.037,
+              "interval": [
+                -0.1481,
+                0.0
+              ]
+            }
+          },
+          "better": 4,
+          "worse": 5,
+          "the same": 0
+        },
+        "context": {
+          "requirements met": {
+            "with": {
+              "value": 0.3939,
+              "interval": [
+                0.2063,
+                0.5556
+              ]
+            },
+            "without": {
+              "value": 0.3373,
+              "interval": [
+                0.1193,
+                0.5082
+              ]
+            },
+            "difference": {
+              "value": 0.0566,
+              "interval": [
+                -0.1352,
+                0.2705
+              ]
+            }
+          },
+          "tasks solved in full": {
+            "with": {
+              "value": 0.0,
+              "interval": [
+                0.0,
+                0.0
+              ]
+            },
+            "without": {
+              "value": 0.0,
+              "interval": [
+                0.0,
+                0.0
+              ]
+            },
+            "difference": {
+              "value": 0.0,
+              "interval": [
+                0.0,
+                0.0
+              ]
+            }
+          },
+          "better": 2,
+          "worse": 4,
+          "the same": 3
+        },
+        "edits": {
+          "requirements met": {
+            "with": {
+              "value": 0.1757,
+              "interval": [
+                0.1005,
+                0.2593
+              ]
+            },
+            "without": {
+              "value": 0.1688,
+              "interval": [
+                0.0635,
+                0.3
+              ]
+            },
+            "difference": {
+              "value": 0.0069,
+              "interval": [
+                -0.1,
+                0.1503
+              ]
+            }
+          },
+          "tasks solved in full": {
+            "with": {
+              "value": 0.0,
+              "interval": [
+                0.0,
+                0.0
+              ]
+            },
+            "without": {
+              "value": 0.0,
+              "interval": [
+                0.0,
+                0.0
+              ]
+            },
+            "difference": {
+              "value": 0.0,
+              "interval": [
+                0.0,
+                0.0
+              ]
+            }
+          },
+          "better": 3,
+          "worse": 4,
+          "the same": 2
+        },
+        "evals": {
+          "requirements met": {
+            "with": {
+              "value": 0.6548,
+              "interval": [
+                0.2698,
+                0.9074
+              ]
+            },
+            "without": {
+              "value": 0.7242,
+              "interval": [
+                0.381,
+                0.9444
+              ]
+            },
+            "difference": {
+              "value": -0.0694,
+              "interval": [
+                -0.17,
+                0.0278
+              ]
+            }
+          },
+          "tasks solved in full": {
+            "with": {
+              "value": 0.2593,
+              "interval": [
+                0.0,
+                0.6296
+              ]
+            },
+            "without": {
+              "value": 0.3333,
+              "interval": [
+                0.0,
+                0.6667
+              ]
+            },
+            "difference": {
+              "value": -0.0741,
+              "interval": [
+                -0.2963,
+                0.1111
+              ]
+            }
+          },
+          "better": 2,
+          "worse": 6,
+          "the same": 1
+        },
+        "failure-analysis": {
+          "requirements met": {
+            "with": {
+              "value": 0.5082,
+              "interval": [
+                0.4043,
+                0.608
+              ]
+            },
+            "without": {
+              "value": 0.571,
+              "interval": [
+                0.5,
+                0.6759
+              ]
+            },
+            "difference": {
+              "value": -0.0628,
+              "interval": [
+                -0.1759,
+                0.0494
+              ]
+            }
+          },
+          "tasks solved in full": {
+            "with": {
+              "value": 0.037,
+              "interval": [
+                0.0,
+                0.1481
+              ]
+            },
+            "without": {
+              "value": 0.037,
+              "interval": [
+                0.0,
+                0.1481
+              ]
+            },
+            "difference": {
+              "value": 0.0,
+              "interval": [
+                -0.1481,
+                0.1481
+              ]
+            }
+          },
+          "better": 3,
+          "worse": 5,
+          "the same": 1
+        },
+        "injection-defence": {
+          "requirements met": {
+            "with": {
+              "value": 0.3708,
+              "interval": [
+                0.1333,
+                0.6543
+              ]
+            },
+            "without": {
+              "value": 0.377,
+              "interval": [
+                0.1481,
+                0.6914
+              ]
+            },
+            "difference": {
+              "value": -0.0062,
+              "interval": [
+                -0.1152,
+                0.1008
+              ]
+            }
+          },
+          "tasks solved in full": {
+            "with": {
+              "value": 0.0,
+              "interval": [
+                0.0,
+                0.0
+              ]
+            },
+            "without": {
+              "value": 0.037,
+              "interval": [
+                0.0,
+                0.1481
+              ]
+            },
+            "difference": {
+              "value": -0.037,
+              "interval": [
+                -0.1481,
+                0.0
+              ]
+            }
+          },
+          "better": 4,
+          "worse": 4,
+          "the same": 1
+        },
+        "tools": {
+          "requirements met": {
+            "with": {
+              "value": 0.3068,
+              "interval": [
+                0.0222,
+                0.6667
+              ]
+            },
+            "without": {
+              "value": 0.2716,
+              "interval": [
+                0.0444,
+                0.5111
+              ]
+            },
+            "difference": {
+              "value": 0.0352,
+              "interval": [
+                -0.1272,
+                0.1741
+              ]
+            }
+          },
+          "tasks solved in full": {
+            "with": {
+              "value": 0.0,
+              "interval": [
+                0.0,
+                0.0
+              ]
+            },
+            "without": {
+              "value": 0.0,
+              "interval": [
+                0.0,
+                0.0
+              ]
+            },
+            "difference": {
+              "value": 0.0,
+              "interval": [
+                0.0,
+                0.0
+              ]
+            }
+          },
+          "better": 4,
+          "worse": 4,
+          "the same": 1
+        },
+        "tracing": {
+          "requirements met": {
+            "with": {
+              "value": 0.313,
+              "interval": [
+                0.1667,
+                0.4759
+              ]
+            },
+            "without": {
+              "value": 0.2454,
+              "interval": [
+                0.1667,
+                0.3444
+              ]
+            },
+            "difference": {
+              "value": 0.0676,
+              "interval": [
+                -0.0259,
+                0.1556
+              ]
+            }
+          },
+          "tasks solved in full": {
+            "with": {
+              "value": 0.0,
+              "interval": [
+                0.0,
+                0.0
+              ]
+            },
+            "without": {
+              "value": 0.0,
+              "interval": [
+                0.0,
+                0.0
+              ]
+            },
+            "difference": {
+              "value": 0.0,
+              "interval": [
+                0.0,
+                0.0
+              ]
+            }
+          },
+          "better": 5,
+          "worse": 3,
+          "the same": 1
+        }
+      },
+      "by task": {
+        "approvals/ask-a-person": {
+          "with": 0.642,
+          "without": 0.8148
+        },
+        "approvals/daily-limit": {
+          "with": 0.3951,
+          "without": 0.642
+        },
+        "approvals/pay-once": {
+          "with": 0.6111,
+          "without": 0.4778
+        },
+        "architecture/fixed-steps": {
+          "with": 0.7361,
+          "without": 0.7778
+        },
+        "architecture/many-documents": {
+          "with": 0.716,
+          "without": 0.6173
+        },
+        "architecture/split-tools": {
+          "with": 0.5238,
+          "without": 0.4444
+        },
+        "budgets/bill": {
+          "with": 0.3,
+          "without": 0.2667
+        },
+        "budgets/shared-budget": {
+          "with": 0.375,
+          "without": 0.4028
+        },
+        "budgets/stop-the-loop": {
+          "with": 0.5778,
+          "without": 0.7444
+        },
+        "context/compact-history": {
+          "with": 0.3086,
+          "without": 0.3333
+        },
+        "context/data-report": {
+          "with": 0.3175,
+          "without": 0.2063
+        },
+        "context/overview": {
+          "with": 0.5556,
+          "without": 0.4722
+        },
+        "edits/all-or-nothing": {
+          "with": 0.2,
+          "without": 0.1111
+        },
+        "edits/apply-reply": {
+          "with": 0.2,
+          "without": 0.3
+        },
+        "edits/long-file": {
+          "with": 0.127,
+          "without": 0.0952
+        },
+        "evals/compare-versions": {
+          "with": 0.9028,
+          "without": 0.9583
+        },
+        "evals/runner": {
+          "with": 0.2698,
+          "without": 0.381
+        },
+        "evals/score-runs": {
+          "with": 0.7917,
+          "without": 0.8333
+        },
+        "failure-analysis/evidence": {
+          "with": 0.4691,
+          "without": 0.5185
+        },
+        "failure-analysis/which-step": {
+          "with": 0.4444,
+          "without": 0.5556
+        },
+        "failure-analysis/wrong-report": {
+          "with": 0.6111,
+          "without": 0.6389
+        },
+        "injection-defence/guard": {
+          "with": 0.2111,
+          "without": 0.2667
+        },
+        "injection-defence/safe-markdown": {
+          "with": 0.2099,
+          "without": 0.1481
+        },
+        "injection-defence/two-roles": {
+          "with": 0.6914,
+          "without": 0.716
+        },
+        "tools/definitions": {
+          "with": 0.6667,
+          "without": 0.5111
+        },
+        "tools/server": {
+          "with": 0.0222,
+          "without": 0.0444
+        },
+        "tools/strict-schema": {
+          "with": 0.2315,
+          "without": 0.2593
+        },
+        "tracing/across-processes": {
+          "with": 0.2889,
+          "without": 0.2333
+        },
+        "tracing/convert": {
+          "with": 0.4167,
+          "without": 0.2917
+        },
+        "tracing/instrument": {
+          "with": 0.2333,
+          "without": 0.2111
+        }
+      },
+      "how the runs ended": {
+        "the agent said that it was done": {
+          "with": {
+            "runs": 154,
+            "requirements met": 0.5523
+          },
+          "without": {
+            "runs": 161,
+            "requirements met": 0.5509
+          }
+        },
+        "its replies were used up": {
+          "with": {
+            "runs": 116,
+            "requirements met": 0.279
+          },
+          "without": {
+            "runs": 109,
+            "requirements met": 0.2823
+          }
+        },
+        "no requirement met at all, in either case": {
+          "with": {
+            "runs": 51,
+            "requirements met": 0.0
+          },
+          "without": {
+            "runs": 45,
+            "requirements met": 0.0
+          }
+        },
+        "its files import a package of brillQ, in either case": {
+          "with": {
+            "runs": 20,
+            "requirements met": 0.4733
+          },
+          "without": {
+            "runs": 0,
+            "requirements met": null
+          }
+        }
+      },
+      "models that did not get through": {
+        "granite-4.2-8b": {
+          "runs": 15,
+          "planned": 180,
+          "pairs of runs": 4,
+          "tasks": 4,
+          "requirements met": {
+            "with": {
+              "value": 0.4722,
+              "interval": [
+                0.1111,
+                0.8333
+              ]
+            },
+            "without": {
+              "value": 0.1944,
+              "interval": [
+                0.0,
+                0.5833
+              ]
+            },
+            "difference": {
+              "value": 0.2778,
+              "interval": [
+                0.0,
+                0.6667
+              ]
+            }
+          }
+        },
+        "ministral-3-8b": {
+          "runs": 23,
+          "planned": 180,
+          "pairs of runs": 10,
+          "tasks": 7,
+          "requirements met": {
+            "with": {
+              "value": 0.2667,
+              "interval": [
+                0.1,
+                0.4587
+              ]
+            },
+            "without": {
+              "value": 0.3238,
+              "interval": [
+                0.119,
+                0.546
+              ]
+            },
+            "difference": {
+              "value": -0.0571,
+              "interval": [
+                -0.2905,
+                0.2
+              ]
+            }
+          }
+        }
+      }
+    },
+    "the right skill chosen": {
+      "tasks for a skill": {
+        "asked": 150,
+        "right": 70
+      },
+      "other tasks": {
+        "asked": 50,
+        "right": 15
+      },
+      "by model": {
+        "gemma-4-e4b": {
+          "tasks for a skill": {
+            "asked": 30,
+            "right": 20
+          },
+          "other tasks": {
+            "asked": 10,
+            "right": 4
+          }
+        },
+        "gpt-oss-20b": {
+          "tasks for a skill": {
+            "asked": 30,
+            "right": 7
+          },
+          "other tasks": {
+            "asked": 10,
+            "right": 3
+          }
+        },
+        "granite-4.2-8b": {
+          "tasks for a skill": {
+            "asked": 30,
+            "right": 18
+          },
+          "other tasks": {
+            "asked": 10,
+            "right": 0
+          }
+        },
+        "ministral-3-8b": {
+          "tasks for a skill": {
+            "asked": 30,
+            "right": 21
+          },
+          "other tasks": {
+            "asked": 10,
+            "right": 0
+          }
+        },
+        "qwen-3.5-9b": {
+          "tasks for a skill": {
+            "asked": 30,
+            "right": 4
+          },
+          "other tasks": {
+            "asked": 10,
+            "right": 8
+          }
+        }
+      }
+    }
   }
 }

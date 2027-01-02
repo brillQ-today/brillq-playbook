@@ -497,7 +497,12 @@ def quality(code: dict[str, str]) -> dict[str, float]:
 
 
 FIELDS = ("model", "task", "skill", "run", "finished", "replies", "read", "read_again", "written", "seconds", "waited", "checks", "asked", "failed",
-          "lines", "findings", "complexity", "broken")
+          "lines", "findings", "complexity", "broken", "packages")
+
+
+def packages(code: dict[str, str]) -> str:
+    """The packages of brillQ that the files import. All of them are installed for every agent."""
+    return " ".join(sorted({name for text in code.values() for name in re.findall(r"(?m)^[ \t]*(?:from|import)[ \t]+(brillq_\w+)", text)}))
 
 
 def collect(folders: Iterable[Path], into: Path) -> None:
@@ -508,12 +513,18 @@ def collect(folders: Iterable[Path], into: Path) -> None:
             last[row["model"], row["task"], row.get("run"), row.get("skill")] = row
     rows = list(last.values())
     runs = sorted((row for row in rows if "checks" in row), key=lambda row: (row["model"], row["task"], row["run"], not row["skill"]))
+
+    def graded(row: dict[str, Any]) -> dict[str, Any]:
+        task = Task(row["task"])
+        code = task.delivered(row["files"])
+        return {**row, **quality(code), "asked": task.asked, "failed": " ".join(row["failed"]), "packages": packages(code)}
+
     with ThreadPoolExecutor(4) as pool:
-        graded = list(pool.map(lambda row: {**row, **quality(Task(row["task"]).delivered(row["files"])), "asked": Task(row["task"]).asked, "failed": " ".join(row["failed"])}, runs))
+        done = list(pool.map(graded, runs))
     with open(into / TABLE, "w", encoding="utf-8", newline="") as file:
         table = csv.DictWriter(file, FIELDS, extrasaction="ignore", lineterminator="\n")
         table.writeheader()
-        table.writerows({**row, "skill": int(row["skill"]), "finished": int(row["finished"])} for row in graded)
+        table.writerows({**row, "skill": int(row["skill"]), "finished": int(row["finished"])} for row in done)
     with open(into / CHOICES, "w", encoding="utf-8", newline="") as file:
         table = csv.DictWriter(file, ("model", "task", "chosen"), lineterminator="\n")
         table.writeheader()
